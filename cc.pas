@@ -94,6 +94,8 @@ _var
    curId, fwdProcList, curRec, ptrType, setType,
    boolType, intType, realType, charType, alfaType, mainId:idptr;
    gInit:pInst;
+   bytes:bool;                                  % the byte helpers are needed
+   inv6, c40, c377, cHi, cAll:alfa;             % their constants in the pool
    rets: _array [3..8,1..6] _of alfa;
    extras: _array [1..17] _of alfa;
    idTable, idTabA: _array[0..127] _of idptr;
@@ -177,7 +179,7 @@ fPUSH=10;fCALL=11;fFIXRT=12;fST11=14;fVJM14=15;fSETREG=16;fEQ=17;fMATH=19;
 fMVSTK=20;fOVFL=22;fCALL1=23;
 % for cmd
 cLAB=0;cGOTO=1;call14=8;cLEA=11;call16=12;cCOPY=14;
-_var obj1, obj2: idptr;
+_var obj1, obj2: idptr; e1, e2:expr;
 v26, v27, v28, v2B, v2V, v2T:alfa;
 v2D:int;
 v2J:bool;
@@ -186,7 +188,15 @@ v2L, v25:idptr;
 caseN, swBase:int; swDef:alfa;
 caseL, caseC: _array [1..200] _of alfa;
 caseK: _array [1..200] _of int;
+% initializers of global char arrays: destination, source, type
+gsN:int; gsD, gsS: _array [1..32] _of alfa; gsT: _array [1..32] _of idptr;
 (*=c+*)
+_function inverse(i:int):int;                   % for division by a constant
+_var v31:int;v32,v33:real;
+_(
+v31 := e48; v33 := i; v32 := 1.0;
+code(PA3=3АД7,3АC5=ЦС13,); inverse:=;
+_);
 _procedure alfAdd(_var ret:alfa; val:int);
 _var i:int;
 _(
@@ -482,6 +492,7 @@ _( (* init *)
  curRec := _NIL;
  gInit := _NIL;
  mainId := _NIL;
+ bytes := F;
  alfaType := _NIL;
  realType := _NIL;
  setType := _NIL;
@@ -839,6 +850,7 @@ _var r, a:idptr; w:word; _(
    a@.eszoff := w.a;
  _);
  (*=m+*)a@.sz := elt@.sz*n;
+ _if elt = charType _then a@.sz := (n+5) _div 6;      % packed, six a word
  mkArr := a;
 _);
 (* L 3 *) _function isSpec:bool;               % the token starts a declaration
@@ -860,9 +872,13 @@ _var d:_array [1..8] _of int; n:int; _(
  n := 0;
  _while (tokKind = tk0) & (prev = obrack) _do _(
    getT;
-   _if (tokKind # tkInt) | (n = 8) _then prErr(sOPIS, 4)
-   _else _( n := n+1; d[n] := ival _);
-   getT;
+   _if n = 8 _then prErr(sOPIS, 4)
+   _else _if (tokKind = tk0) & (prev = cbrack) _then _( n := n+1; d[n] := 0 _)
+   _else _(
+     _if tokKind # tkInt _then prErr(sOPIS, 4);
+     n := n+1; d[n] := ival;
+     getT;
+   _);
    need(cbrack);
  _);
  _while n > 0 _do _( t := mkArr(t, d[n]); n := n-1 _);
@@ -1386,22 +1402,66 @@ _);
  putConst(e.off, F);
  _);
 (* L 3 *) _proced doExpr(_var e:expr);+
-% the address of an lvalue, in A
-(* L 3 *) _proced addr(_var e:expr);
+(* L 3 *) _proced binop(op:char; _var e, r:expr);+
+% A byte lvalue (a char of a packed array or under a char *) is the
+% expression of its byte address, word*6+k, marked with inv = 5;
+% the helpers ЛБ and ЗБ load and store it.
+(* L 3 *) _proced useByte;
  _(
+ _if ~bytes _then _(
+   bytes := T;
+   cv.i := inverse(6); putConst(inv6, F);
+   cv.i := 40; putConst(c40, F);
+   cv.i := 255; putConst(c377, F);
+   cv.i := 3770000000000000B; putConst(cHi, F);
+   cv.i := 7777777777777777B; putConst(cAll, F);
+ _)
+ _);
+% the address of an lvalue, in A; of a char, the byte address
+(* L 3 *) _proced addr(_var e:expr);
+_var r:expr; isCh:bool; _(
+ _if e.inv = 5 _then _(
+   e.inv := 0;
+   load(e);
+   e.ty := mkPtr(charType);
+   exit
+ _);
  _if (e.ek # ek1) & (e.ek # ek2) _then prErr(sVYR, 1);
+ isCh := e.ty = charType;
  L12445(e);
  e.ek := ek3;
  e.inv := 0;
- e.ty := mkPtr(e.ty);
+ _if isCh _then _(                              % a char word: its low byte
+   e.ty := intType;
+   cnst(r, 6, intType);
+   binop(star, e, r);
+   cnst(r, 5, intType);
+   binop(plus, e, r);
+   e.ty := mkPtr(charType);
+ _) _else e.ty := mkPtr(e.ty);
  _);
 % an arithmetic value: a condition becomes 0 or 1, an array its address
 (* L 3 *) _proced toInt(_var e:expr);
- _(
- _if e.ty = _NIL _then _( prErr(sVYR, 2); e.ty := intType _)
+_var r:expr; _(
+ _if e.inv = 5 _then _(                         % load a byte
+   useByte;
+   e.inv := 0;
+   load(e);
+   form2(fVJM14, e, 'ЛБ');
+   e.in@.au := auSETINT;
+   e.ek := ek3;
+   e.ty := charType;
+ _) _else _if e.ty = _NIL _then _( prErr(sVYR, 2); e.ty := intType _)
  _else _if e.ty = boolType _then _( load(e); e.ty := intType _)
- _else _if e.ty@.k = kArr _then _( addr(e); e.ty := mkPtr(e.ty@.bas@.bas) _)
- _else _if e.ty@.k = kRec _then prErr(sVYR, 3);
+ _else _if e.ty@.k = kArr _then _(
+   _if e.ty@.bas = charType _then _(            % a char array: a byte pointer
+     addr(e);
+     e.ty := intType;
+     cnst(r, 6, intType);
+     binop(star, e, r);
+     e.ty := mkPtr(charType);
+   _) _else _( addr(e); e.ty := mkPtr(e.ty@.bas@.bas) _)
+ _) _else _if e.ty@.k = kRec _then prErr(sVYR, 3);
  _);
 (* L 3 *) _proced rel(op:char; _var e, r:expr);  % comparison: a condition in e
 _var oc, v32:int; v34:bool; v35:alfa; _(
@@ -1416,19 +1476,20 @@ _var oc, v32:int; v34:bool; v35:alfa; _(
  apply(v35, v34, e, r, 1);
  e := [2, , , boolType, , oc];
 _);
-(* L 3 *) _proced toCond(_var e:expr);
-_var r:expr; _(
+(* L 3 *) _proced toCond(_var e:expr);           % a char is false at 0377
+_var r:expr; n:int; _(
  _if e.ty = boolType _then exit;
  toInt(e);
+ _if e.ty = charType _then n := 255 _else n := 0;
  _if e.ek = ekCONST _then _(
-   e.inv := ord(getConst(e.off) # 0);
+   e.inv := ord(getConst(e.off) # n);
    e.ty := boolType;
  _) _else _(
-   cnst(r, 0, intType);
+   cnst(r, n, intType);
    rel(oNE, e, r);
  _)
 _);
-(* L 3 *) _proced binop(op:char; _var e, r:expr);
+(* L 3 *) _proced binop(* op:char; _var e, r:expr *)+
 _var pt:idptr; s:int; v:expr; _(
  _if (op = oANDL) | (op = oORL) _then _(
    toCond(e); toCond(r);
@@ -1514,6 +1575,7 @@ _var pt:idptr; _(
  _else _if e.ty@.k # kPtr _then pt := _NIL
  _else pt := e.ty@.bas;
  _if pt = _NIL _then _( prErr(sVYR, 4); pt := intType _);
+ _if pt = charType _then _( e.inv := 5; e.ty := charType; exit _);
  _if (e.ek = ek1) & (e.in = _NIL) _then _(
    emit(e, auANY, e.reg, WTC, e.off);
  _) _else _(
@@ -1541,6 +1603,7 @@ _label 17254, 17266;
 _var v31, v32, v33:idptr; v3E, l3v15z:pInst; l3obj2z, l3v23z:int;
 _(
  toInt(v34);
+ _if (e.ty@.k = kArr) & (e.ty@.bas = charType) _then toInt(e);
  _if e.ty@.k = kPtr _then _(
    binop(plus, e, v34);
    deref(e);
@@ -1671,7 +1734,7 @@ _(
 _);
 (* L 3 *) _proced unary(_var e:expr);+
 (* L 3 *) _proced primary(_var e:expr);
-_var ct:idptr; fi:idptr; _(
+_var ct:idptr; fi:idptr; n:int; _(
  _if (tokKind = tkInt) | (tokKind = tkChar) _then _(
    _if tokKind = tkInt _then ct := intType _else ct := charType;
    cnst(e, ival, ct);
@@ -1687,6 +1750,10 @@ _var ct:idptr; fi:idptr; _(
      need(cparen);
    _) _else _( unary(e); ct := e.ty _);
    _if ct = _NIL _then cnst(e, 1, intType) _else cnst(e, ct@.sz, intType);
+ _) _else _if tokKind = tkStr _then _(
+   mapai(tok, n);
+   cnst(e, 6*n, mkPtr(charType));
+   getT;
  _) _else _if tokKind = tkIdent _then _(
    fi := curId;
    _if fi = _NIL _then _( prErr(sVYR, 8); cnst(e, 0, intType); getT _)
@@ -1699,6 +1766,29 @@ _var ct:idptr; fi:idptr; _(
      _else _( prErr(sVYZ, 0); cnst(e, 0, intType) _)
    _) _else _( prErr(sVYR, 9); cnst(e, 0, intType); getT _)
  _) _else _( prErr(sVYR, 10); cnst(e, 0, intType); getT _)
+_);
+% ++/-- inside an expression, for a simple variable: the list loads it,
+% stores the new value and leaves the old one (post) or the new one in A
+(* L 3 *) _function simpVar(_var e:expr):bool;
+ _(
+ simpVar := (e.ek = ek1) & (e.in = _NIL) & (e.inv # 5) & (e.ty # _NIL);
+ _);
+(* L 3 *) _proced incdec(_var e:expr; inc, post:bool);
+_var k:int; c:expr; opn:alfa; _(
+ _if ~simpVar(e) _then _( prErr(sVYR, 13); exit _);
+ k := 1;
+ _if (e.ty@.k = kPtr) & (e.ty@.bas # _NIL) _then k := e.ty@.bas@.sz;
+ cnst(c, k, intType);
+ _if inc _then opn := ADD _else opn := SUB;
+ emit(e, auANY, e.reg, XTA, e.off);
+ emit(e, auINT, O, opn, c.off);
+ emit(e, auANY, e.reg, ATX, e.off);
+ _if post _then _(
+   _if inc _then opn := SUB _else opn := ADD;
+   emit(e, auINT, O, opn, c.off);
+ _);
+ e.ek := ek3;
+ e.inv := 0;
 _);
 (* L 3 *) _proced postfix(_var e:expr);
 _var ix:expr; _(
@@ -1717,6 +1807,11 @@ _var ix:expr; _(
      curRec := e.ty;
      getT;
      field(e);
+     _goto loop;
+   _);
+   _if ((prev = oINC) | (prev = oDEC)) & simpVar(e) _then _(
+     incdec(e, prev = oINC, T);
+     getT;
      _goto loop;
    _)
  _)
@@ -1741,7 +1836,8 @@ _var op:char; ct:idptr; r:expr; _(
      postfix(e);
      exit
    _);
-   _if (op # minus) & (op # plus) & (op # excl) & (op # tilde) & (op # star) & (op # amp) _then _(
+   _if (op # minus) & (op # plus) & (op # excl) & (op # tilde) & (op # star) & (op # amp)
+   & (op # oINC) & (op # oDEC) _then _(
      prErr(sVYR, 12); cnst(e, 0, intType); getT; exit
    _);
    getT;
@@ -1755,6 +1851,7 @@ _var op:char; ct:idptr; r:expr; _(
    _else _if op = tilde _then _(
      toInt(e); load(e); cnst(r, -1, intType); apply(AEX, T, e, r, 0); e.ty := intType
    _) _else _if op = star _then deref(e)
+   _else _if (op = oINC) | (op = oDEC) _then incdec(e, op = oINC, F)
    _else addr(e);
    exit
  _);
@@ -1791,6 +1888,19 @@ _);
  _);
 (* L 3 *) _proced assign(_var e1, e2:expr);
  _(
+ _if e1.inv = 5 _then _(                        % store a byte: the address, then ЗБ
+   useByte;
+   toInt(e2);
+   e1.inv := 0;
+   load(e1);
+   form1(fPSH, e1);
+   load(e2);
+   append(e1.in, e2.in);
+   form2(fVJM14, e2, 'ЗБ');
+   e2.in@.au := auSETINT;
+   dump(e2.in);
+   exit
+ _);
  _if (e1.ek # ek1) & (e1.ek # ek2) _then prErr(sOPER, 1);
  _if (e2.ty = _NIL) | (e2.ty # e1.ty) | (e1.ty@.k # kRec) _then toInt(e2);
  P13734(e1, e2);
@@ -1798,8 +1908,18 @@ _);
 % e1 op= e2: the lvalue is used twice, so a computed address goes to a temporary
 (* L 3 *) _proced compnd(op:char; _var e1, e2:expr);
 _var e3, tm:expr; _(
- _if (e1.ek # ek1) & (e1.ek # ek2) _then _( prErr(sOPER, 1); exit _);
- _if e1.ek = ek2 _then _(
+ _if e1.inv = 5 _then _(
+   _if (e1.ek # ek1) | (e1.in # _NIL) _then _(
+     _if v2T = O _then _( v2T := v2B; alfAdd(v2B, 1) _);
+     e3 := e1;
+     e3.inv := 0;
+     e3.ty := intType;
+     tm := [ek1, v2T, level, intType, _NIL, 0];
+     P13734(tm, e3);
+     e1 := [ek1, v2T, level, charType, _NIL, 5];
+   _)
+ _) _else _if (e1.ek # ek1) & (e1.ek # ek2) _then _( prErr(sOPER, 1); exit _)
+ _else _if e1.ek = ek2 _then _(
    _if v2T = O _then _( v2T := v2B; alfAdd(v2B, 1) _);
    e3 := e1;
    addr(e3);
@@ -1811,23 +1931,46 @@ _var e3, tm:expr; _(
  _);
  e3 := e1;
  binop(op, e3, e2);
- P13734(e1, e3);
+ assign(e1, e3);
 _);
 (* L 3 *) _proced builtin(fi:idptr);
-_var e, w:expr; n:int; l, m:alfa; _(
+_var e, w:expr; n:int; l, m, k2:alfa; _(
  n := ord(fi@.bas);
  getT;
  need(oparen);
- _if n = 2 _then _(                             % puts("...")
-   _if tokKind # tkStr _then prErr(sVYZ, 2)
-   _else _(
+ _if n = 2 _then _(                             % puts
+   _if tokKind = tkStr _then _(
      mapia(strLen, l);
      P4511(6, tok, l);
-     putAlign('16ПВРR');
-     putIarg(XTA, zero);
-     putInsn('1ЗЧ12');
+     getT;
+   _) _else _(
+     doExpr(e);
+     toInt(e);
+     useByte;
+     l := v2B;
+     alfAdd(v2B, 1);
+     w := [ek1, l, level, intType, _NIL, 0];
+     setAUInt;
+     P13734(w, e);
+     TNL(m); TNL(k2);
+     metka(m);
+     e := [ek1, l, level, charType, _NIL, 5];
+     toInt(e);
+     L12635(e);
+     putIarg(AEX, c377);
+     putIarg('У0', k2);
+     putIarg(AEX, c377);
+     putInsn('1ЗЧ10');
+     putAlign('16ПВРО');
+     ГГ(level); putIarg(XTA, l);
+     putIarg(ADD, one);
+     ГГ(level); putIarg(ATX, l);
+     cmd(cGOTO, m);
+     cmd(cLAB, k2);
    _);
-   getT;
+   putAlign('16ПВРR');
+   putIarg(XTA, zero);
+   putInsn('1ЗЧ12');
  _) _else _(
    doExpr(e);
    toInt(e);
@@ -1897,7 +2040,8 @@ _var e1, e2:expr; op:char; _(
    getT;
    cnst(e2, 1, intType);
    compnd(op, e1, e2);
- _) _else prErr(sOPER, 2);
+ _) _else _if e1.ek = ek3 _then dump(e1.in)    % x++ or a call
+ _else prErr(sOPER, 2);
 _);
 (* L 3 *) _proced decl;+
 (*=c- L 3 *) _proced stmt;
@@ -2215,6 +2359,24 @@ _var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr;
  alfAdd(v2B, t2@.sz);
  _if (tokKind = tk0) & (prev = eq) _then _(
    getT;
+   _if (tokKind = tkStr) & (t2@.k = kArr) & (t2@.bas = charType) _then _(
+     _if t2@.sz = 0 _then _(                    % char s[] = "...": its length
+       t2 := mkArr(charType, strLen+1);
+       v@.vty := t2;
+       alfAdd(v2B, t2@.sz);
+     _);
+     e1 := [ek1, v@.off, level, t2, _NIL, 0];
+     e2 := [ek1, tok, O, t2, _NIL, 0];
+     _if level = '1' _then _(
+       _if gsN = 32 _then sysErr(25);
+       gsN := gsN+1;
+       gsD[gsN] := v@.off;
+       gsS[gsN] := tok;
+       gsT[gsN] := t2;
+     _) _else _( setAUInt; P13734(e1, e2) _);
+     getT;
+     exit
+   _);
    doExpr(e2);
    toInt(e2);
    e1 := [ek1, v@.off, level, t2, _NIL, 0];
@@ -2291,6 +2453,21 @@ _( (* header *)
   write('Н;КД,К;');
   programme(v33, prog);
   P3330;
+  _if bytes _then _(
+    % ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the
+    % reciprocal), k = p - 6q, the byte is word q >> (40 - 8k) & 0377.
+    write('ЛБ:17ЗЧ=АУ'); ГГ(inv6);
+    write(',17ЗЧ=СД77,17АС-1=СД77,17ОВ-2=СД75,ОВ'); ГГ(c40);
+    write('=17ЗЧ,17ИК-2=СЧ,17ИК-1=СД100,ЛУ'); ГГ(c377);
+    write('=17СА-3,14ПБ=,');
+    % ЗБ: stack top = p, A = the byte; pops p. t = 8k; the word gets
+    % (w & ~(0377<<40 >> t)) | (c<<40 >> t).
+    write('ЗБ:ЛУ'); ГГ(c377);
+    write('=17ЗЧ,17СЧ-2=АУ'); ГГ(inv6);
+    write(',17ЗЧ=СД77,17АС-1=СД77,17ОВ-3=СД75,17ЗЧ=СЧ'); ГГ(cHi);
+    write(',17ИК-1=СД100,СР'); ГГ(cAll);
+    write('=17ИК-2,ЛУ=17ЗЧ,17СЧ-4=СД30,17ИК-2=СД100,17ЛС=17ИК-2,ЗЧ=17СА-4,14ПБ=,');
+  _);
   write('Х:Н;11,С;');
   dumpConst(pool[9], pool[poolIdx]);
   write('Н;1,С;');
@@ -2312,6 +2489,7 @@ _( (* programme *)
  v2T := O;
  caseN := 0;
  swBase := -1;
+ gsN := 0;
  curAU := 1;
  _if level = '1' _then _(
    alfAdd(v2B, 1);                              % 1:12, the last character written
@@ -2333,6 +2511,13 @@ _( (* programme *)
  _if level = '1' _then _(
    putIarg(XTA, zero);
    putInsn('1ЗЧ12');
+   v2D := 1;
+   _while v2D <= gsN _do _(                     % global char arrays from strings
+     e1 := [ek1, gsD[v2D], level, gsT[v2D], _NIL, 0];
+     e2 := [ek1, gsS[v2D], O, gsT[v2D], _NIL, 0];
+     P13734(e1, e2);
+     v2D := v2D+1;
+   _);
    dump(gInit);
    _if mainId # _NIL _then cmd(call16, mainId@.orignm);
    curAU := 0;

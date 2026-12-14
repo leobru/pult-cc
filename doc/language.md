@@ -26,10 +26,20 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 ## Types and declarations
 
 - `int`: one 48-bit word, 41-bit two's complement value.
-- `char`: a GOST code; a scalar `char` takes a word.
-- Pointers (word addresses), arrays (zero-based), `struct`, `typedef`.
+- `char`: a GOST code; a scalar `char` (variable, parameter, field) takes a
+  word. A `char` is false when it equals 0377 (`'\0'`), not 0.
+- Arrays are zero-based. Arrays of `char` are the only packed type: six
+  characters a word, the first in the high byte, (n+5)/6 words. Other
+  arrays take a word per element (or the element's size).
+- Pointers to word types are word addresses. A `char *` is a byte address,
+  word*6+k with k = 0 for the high byte. The address of a scalar `char` is
+  word*6+5, its low byte. Pointer arithmetic counts elements; `p - q` of two
+  `char *` counts bytes.
+- `struct`, `typedef`.
 - `void` as a function result, and `f(void)` for no parameters.
-- Global and local variables, with initializers. Locals may be declared
+- Global and local variables, with initializers; a `char` array can be
+  initialized by a string literal (`char s[] = "..."` takes its length,
+  terminator included). Locals may be declared
   anywhere in a function body; their scope is the rest of the function.
 - Struct tags share the name space of ordinary identifiers, and a tag can
   be used as a type name. `typedef struct s {...} s;` is accepted (the
@@ -38,18 +48,21 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored.
 
-Not yet: packed `char` arrays and `char *` byte pointers (only `puts` takes
-a string), unions, enums, `unsigned`, floating point, function pointers,
-`?:`, assignments inside expressions, `goto`.
+Not yet: unions, enums, `unsigned`, floating point, function pointers, `?:`,
+assignments inside expressions, `goto`.
 
 ## Statements and expressions
 
 - `if`/`else`, `while`, `do`/`while`, `for`, `break`, `continue`, `return`,
   `switch` with `case`/`default` and fall-through, blocks.
 - Expression statements: `=`, `op=`, `++`/`--` (prefix or postfix), calls.
+  Inside expressions, `++`/`--` apply to simple variables only (`*p++`,
+  `n++`); `a[i]++` and `p->n++` are statements.
 - Operators with C precedence: `* / %`, `+ -`, `<< >>`, `< <= > >=`,
   `== !=`, `&`, `^`, `|`, `&&`, `||` (short-circuit); unary `- + ! ~ * &`,
-  casts, `sizeof` (in words, of a type or an expression), `[]`, `.`, `->`.
+  casts, `sizeof` (in words, of a type or an expression; a `char` array
+  counts its words), `[]`, `.`, `->`. A string literal is a `char *` to its
+  packed words.
 - `/` truncates toward zero and `%` has the sign of the dividend, as in C;
   `/` goes through floating point, exact for quotients below 2^40.
 - `>>` shifts in zeros.
@@ -59,7 +72,14 @@ a string), unions, enums, `unsigned`, floating point, function pointers,
 - `putchar(c)`: `'\n'` prints the line. A last line without `'\n'` is
   printed when the program ends.
 - `printi(n)`: the decimal value, no padding.
-- `puts("text")`: the string literal and a line end.
+- `puts(s)`: the characters of `s` up to 0377, and a line end. With a
+  literal the runtime prints the words directly.
+
+Bytes are loaded and stored by two helpers emitted once into the program
+when used: `ЛБ` (A = byte address, returns the byte) and `ЗБ` (stack top =
+byte address, A = the byte). They divide by 6 with a reciprocal multiply
+(`inverse`, as Pascal-autocode does for division by a constant), checked
+exact for every byte address 0..196607.
 
 ## Diagnostics
 
