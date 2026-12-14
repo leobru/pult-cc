@@ -45,3 +45,8 @@ Write Git commit subjects in the past tense.
   showing `1 1 1 0` / `.ОR51` came from another build.
 - `пас нов - па ...` sends the compiler's messages to the printout, which
   dispak `-q` suppresses; pult.py therefore runs dispak without `-q`.
+- The translator image is full: 12276 of 12288 words in pages 0-13 are
+  nonzero (the installed one also ends at 27777), and MAXADR=30000 is
+  exclusive. Every front-end addition must be paid for by removed Pascal
+  code (sets, files, `with`, reals, Pascal standard procedures), unless
+  the patched ПАСК of phase 3 loads more pages.

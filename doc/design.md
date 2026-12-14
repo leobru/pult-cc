@@ -46,8 +46,11 @@ code generator.
    the date word and 16 decompilation differences listed in
    `tests/baseline-diff.txt` may differ from 2248:01101–01114. (pasauto-re's
    «identical» `verification.json` compared against its own build.)
-3. Record the translator's size budget: 014 zones, pages 0–13, against ПАСК
-   in page 33 and АДСИС in page 36. Print the size on every build.
+3. Size budget: the image fills pages 0–13 (12276 of 12288 words nonzero),
+   so there is no headroom. The C front end must fit in the space freed by
+   removed Pascal features. Otherwise the patched ПАСК (phase 3) must also
+   load page 14 and beyond, and the compiler's heap must move up. Every
+   build prints MAXADR.
 4. `tests/pascal/packtest`: packed boolean and char arrays work with the
    installed and rebuilt translators (`1 0 1 0`, `АВZ`).
 

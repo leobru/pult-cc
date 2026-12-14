@@ -209,7 +209,7 @@ def run_one(src, translator=None, options=(), timeout=60, log=None):
 
 
 def test(args):
-    tests = [Path(t) for t in args.tests] or sorted(
+    tests = [Path(t).resolve() for t in args.tests] or sorted(
         [*ROOT.glob("tests/pascal/*.pas"), *ROOT.glob("tests/c/*.c")])
     failed = 0
     logs = BUILD / "tests"
