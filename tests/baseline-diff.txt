@@ -1,7 +1,9 @@
 # Words of the translator built from pasauto.pas 92d39cb (tag pasauto-92d39cb)
 # that differ from the installed May translator 2248:01101-01114.
-# 00002 is the compilation date; the rest are unresolved decompilation
-# differences: shifted padding halves and changed operand fields.
+# 00002 is the compilation date. 16152 and 16163 are binary patches in 2248
+# (the empty-set load `СЧ ,` zeroed in mkElem/mkRng). cc.pas expresses them
+# as `bits := bits + [x]`. The rest are unresolved: shifted padding halves
+# and operand fields that did not change the compiler's output.
 # address  built             2248
 00002    0020200100401006  0020400001204010
 07524    7650000616300003  7650000600000000

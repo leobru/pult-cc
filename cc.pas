@@ -2956,14 +2956,13 @@ l4v13z:pInst; bits:bitset; l4v15z, l4v16z:int;
 
 (* L 5 *) _proced mkElem(x:int);
 _(
- bits := bits;                  % ???
- bits := [x];
+ bits := bits + [x];            % 2248 zeroes the empty-set load
+                                % after `bits := bits` (16152) instead
 _);
 
 (* L 5 *) _proced mkRng(x, y:int);
 _(
- bits := bits;                  % ???
- bits := [x..y];
+ bits := bits + [x..y];         % likewise at 16163
 _);
 
 (* L 5 *) _proced L16170(_var a51:expr);

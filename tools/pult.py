@@ -11,9 +11,11 @@ The source disks are hashed before and after each run.
       (default build/cc.img). --compare checks it word by word against
       the installed translator, 2248:01101-01114; with --expect FILE,
       exactly the word addresses listed in FILE must differ.
+      --translator IMG compiles with IMG installed (see run); --same-as IMG
+      requires the result to equal IMG except the date word 00002.
   tools/pult.py test [TEST ...]
-      Run tests/pascal/*.pas with the installed translator and
-      tests/c/*.c with build/cc.img (or --translator IMG); compare the
+      Run tests/pascal/*.pas and tests/c/*.c with build/cc.img (or
+      --translator IMG, or --installed for the 2248 one); compare the
       output with the .expected file beside each test.
   tools/pult.py run SRC [--translator IMG] [--keep-log LOG] [-- ПАС options]
       Compile and run SRC with `пас`. With --translator, IMG is first
@@ -166,7 +168,7 @@ def extract(out):
 
 def build(args):
     src = Path(args.src)
-    with Session() as s:
+    with Session(args.translator) as s:
         n = s.put_source(src)
         out = s.dispak("арх вася,50,100\nпас нов - па зонгп 500300 20\nконец\n",
                        timeout=args.timeout)
@@ -183,6 +185,13 @@ def build(args):
     print(f"{src}: {n} GOST bytes; МАХАDR={maxadr and maxadr.group(1)}, "
           f"{saved.group(1)} zones saved; first {TRANSLATOR_ZONES:o} in {args.output}, "
           f"last nonzero word {used - 1:05o}")
+    if args.same_as:
+        other = Path(args.same_as).read_bytes()
+        diff = [f"{i:05o}" for i in range(1, len(words))
+                if i != 2 and words[i] != other[6*i:6*i+6]]
+        if diff:
+            sys.exit(f"{len(diff)} words differ from {args.same_as}: {' '.join(diff[:40])}")
+        print(f"identical to {args.same_as} except the date word")
     if args.compare or args.expect:
         diff = [f"{i:05o}" for i in range(len(words))
                 if words[i] != reference[6*i:6*i+6]]
@@ -215,8 +224,8 @@ def test(args):
     logs = BUILD / "tests"
     logs.mkdir(parents=True, exist_ok=True)
     for t in tests:
-        translator = args.translator or (None if t.suffix == ".pas"
-                                         else str(BUILD / "cc.img"))
+        translator = None if args.installed else (args.translator
+                                                  or str(BUILD / "cc.img"))
         log = logs / (t.stem + ".log")
         got = extract(run_one(t, translator, log=log))
         want = t.with_suffix(".expected").read_text()
@@ -248,6 +257,8 @@ def main():
     b.add_argument("-o", "--output", default=str(BUILD / "cc.img"))
     b.add_argument("--compare", action="store_true")
     b.add_argument("--expect", help="file of word addresses expected to differ")
+    b.add_argument("--translator", help="compile with IMG installed on a private 2248")
+    b.add_argument("--same-as", help="require the image to equal IMG except the date word 00002")
     b.add_argument("--timeout", type=int, default=300)
     b.set_defaults(func=build)
     r = sub.add_parser("run")
@@ -261,6 +272,7 @@ def main():
     t = sub.add_parser("test")
     t.add_argument("tests", nargs="*")
     t.add_argument("--translator")
+    t.add_argument("--installed", action="store_true")
     t.set_defaults(func=test)
     args = ap.parse_args()
     args.func(args)
