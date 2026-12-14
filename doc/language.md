@@ -37,7 +37,9 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   `char *` counts bytes.
 - `struct`, `typedef`.
 - `void` as a function result, and `f(void)` for no parameters.
-- Global and local variables, with initializers; a `char` array can be
+- Global and local variables, with initializers. Globals start as zero
+  (every word, so an uninitialized `char` array holds the character `0`,
+  not empty strings); locals start undefined; a `char` array can be
   initialized by a string literal (`char s[] = "..."` takes its length,
   terminator included). Locals may be declared
   anywhere in a function body; their scope is the rest of the function.
@@ -63,8 +65,10 @@ assignments inside expressions, `goto`.
   casts, `sizeof` (in words, of a type or an expression; a `char` array
   counts its words), `[]`, `.`, `->`. A string literal is a `char *` to its
   packed words.
-- `/` truncates toward zero and `%` has the sign of the dividend, as in C;
-  `/` goes through floating point, exact for quotients below 2^40.
+- `/` truncates toward zero and `%` has the sign of the dividend, as in C.
+  `/` divides in floating point and truncates, as Pascal-autocode `div`
+  does (which rounds toward minus infinity instead); `%` uses the runtime
+  MOD on absolute values.
 - `>>` shifts in zeros.
 
 ## Built-in output

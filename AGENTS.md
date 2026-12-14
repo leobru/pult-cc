@@ -52,15 +52,25 @@ Write Git commit subjects in the past tense.
   compiler emits the empty-set load `СЧ ,`, so the set constructor starts
   from `bits`, which `bits := bits` left in A. Without this, a compiler
   built from the decompiled source loses set elements, and the compiler it
-  builds from itself rejects its own first line. cc.pas writes
-  `bits := bits + [x]` instead. The tag keeps the original text, and that
-  difference stays in tests/baseline-diff.txt. The other differences
+  builds from itself rejects its own first line. (cc.pas fixed this as
+  `bits := bits + [x]` while it was still Pascal.) The tag keeps the
+  original text, and the difference stays in tests/baseline-diff.txt. The other differences
   (padding shifts, `сч 0` against `сч 12`, `мода 0`) did not change the
   compiler's output in a one-word bisection. tests/pascal/sets fails
   (prints only 47) with the tag's image.
-- Packed arrays of boolean and char work with the installed and the rebuilt
-  translators (tests/pascal/packtest). pasauto-re's build/packtest.log
-  showing `1 1 1 0` / `.ОR51` came from another build.
+- Pascal-autocode never packs arrays (`_packed` only affects files), so
+  tests/pascal/packtest passes trivially. pasauto-re's build/packtest.log
+  showing `1 1 1 0` / `.ОR51` came from another build. C char arrays are
+  packed by СИ itself (ЛБ/ЗБ, doc/language.md).
+- `пас нов - па ...` sends the compiler's messages to the printout, which
+  dispak `-q` suppresses; pult.py therefore runs dispak without `-q`.
+- The C translator image is about 7 zones (MAXADR ~14000 of the 014
+  zones ПАСК loads). The build's "last nonzero word" includes leftover data
+  of the seed 2345 beyond the saved zones and measures nothing.
+- Pascal-autocode never packs arrays (`_packed` only affects files), so
+  tests/pascal/packtest passes trivially. pasauto-re's build/packtest.log
+  showing `1 1 1 0` / `.ОR51` came from another build. C char arrays are
+  packed by СИ itself (ЛБ/ЗБ, doc/language.md).
 - `пас нов - па ...` sends the compiler's messages to the printout, which
   dispak `-q` suppresses; pult.py therefore runs dispak without `-q`.
 - The translator image is full. The build prints MAXADR: 27777 for the
@@ -86,6 +96,8 @@ Write Git commit subjects in the past tense.
   no mapping for them.
 - `code(...)` blocks address frames by nesting level (`4СЧ3` in `getId`), so
   keep those routines at the same depth.
+- The level-1 frame (C globals) lies where the translator was, so the
+  program prologue clears it (a `15КЦ` loop from 1:12).
 - Output is line-buffered by АДСИС and printed only by `РR`; C `putchar('\n')`
   calls `РR`, and the program epilogue flushes a pending line (1:12 holds
   the last character written).

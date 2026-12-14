@@ -1413,7 +1413,7 @@ _);
    cv.i := inverse(6); putConst(inv6, F);
    cv.i := 40; putConst(c40, F);
    cv.i := 255; putConst(c377, F);
-   cv.i := 3770000000000000B; putConst(cHi, F);
+   cv.i := 7760000000000000B; putConst(cHi, F);    % 0377 << 40
    cv.i := 7777777777777777B; putConst(cAll, F);
  _)
  _);
@@ -2456,17 +2456,17 @@ _( (* header *)
   _if bytes _then _(
     % ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the
     % reciprocal), k = p - 6q, the byte is word q >> (40 - 8k) & 0377.
-    write('ЛБ:17ЗЧ=АУ'); ГГ(inv6);
-    write(',17ЗЧ=СД77,17АС-1=СД77,17ОВ-2=СД75,ОВ'); ГГ(c40);
-    write('=17ЗЧ,17ИК-2=СЧ,17ИК-1=СД100,ЛУ'); ГГ(c377);
-    write('=17СА-3,14ПБ=,');
+    write('ЛБ:РА3=17ЗЧ,АУ'); ГГ(inv6);
+    write('=17ЗЧ,СД77=17АС-1,СД77=17ОВ-2,СД75=ОВ'); ГГ(c40);
+    write(',17ЗЧ=17ИК-2,СЧ=17ИК-1,СД100=ЛУ'); ГГ(c377);
+    write(',17СА-3=14ПБ,');
     % ЗБ: stack top = p, A = the byte; pops p. t = 8k; the word gets
     % (w & ~(0377<<40 >> t)) | (c<<40 >> t).
-    write('ЗБ:ЛУ'); ГГ(c377);
-    write('=17ЗЧ,17СЧ-2=АУ'); ГГ(inv6);
-    write(',17ЗЧ=СД77,17АС-1=СД77,17ОВ-3=СД75,17ЗЧ=СЧ'); ГГ(cHi);
-    write(',17ИК-1=СД100,СР'); ГГ(cAll);
-    write('=17ИК-2,ЛУ=17ЗЧ,17СЧ-4=СД30,17ИК-2=СД100,17ЛС=17ИК-2,ЗЧ=17СА-4,14ПБ=,');
+    write('ЗБ:РА3=ЛУ'); ГГ(c377);
+    write(',17ЗЧ=17СЧ-2,АУ'); ГГ(inv6);
+    write('=17ЗЧ,СД77=17АС-1,СД77=17ОВ-3,СД75=17ЗЧ,СЧ'); ГГ(cHi);
+    write('=17ИК-1,СД100=СР'); ГГ(cAll);
+    write(',17ИК-2=ЛУ,17ЗЧ=17СЧ-4,СД30=17ИК-2,СД100=17ЛС,17ИК-2=ЗЧ,17СА-4=14ПБ,');
   _);
   write('Х:Н;11,С;');
   dumpConst(pool[9], pool[poolIdx]);
@@ -2509,8 +2509,20 @@ _( (* programme *)
  L4225(0);
  curLab := O;
  _if level = '1' _then _(
+   % C globals start as zero: 1:12 (the last character written) and up
    putIarg(XTA, zero);
-   putInsn('1ЗЧ12');
+   mapai(v2B, v2D);
+   v2D := v2D-10;
+   mapia(v2D, v26);
+   ГГ('15ПА-', v26);
+   putSep;
+   TNL(v28);
+   metka(v28);
+   mapia(v2D+10, v26);
+   putIarg('1ИА', v26);
+   putInsn('15ЗЧ');
+   ГГ('15КЦ', v28);
+   putSep;
    v2D := 1;
    _while v2D <= gsN _do _(                     % global char arrays from strings
      e1 := [ek1, gsD[v2D], level, gsT[v2D], _NIL, 0];
