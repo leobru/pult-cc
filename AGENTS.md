@@ -11,8 +11,12 @@ Write Git commit subjects in the past tense.
 
 ## Files
 
-- `cc.pas`: the compiler. Tag `pasauto-92d39cb` is the unmodified import of
-  pasauto.pas; the next commit adds pasauto-re's two December fixes.
+- `cc.pas`: the C compiler, written in Pascal-autocode and built by the
+  installed translator. Tag `pasauto-92d39cb` is the unmodified import of
+  pasauto.pas. The Pascal front end has been replaced; the back end
+  (instruction lists, `form1`/`form2`, `load`/`store`/`apply`, `dump`,
+  `L4225` prologues, the constant pool) is kept verbatim. The language is
+  described in doc/language.md.
 - `tools/pult.py`: builds the translator and runs programs on private
   volumes. Each run has its own HOME in build/tmp; source disks
   (/usr/local/share/besm6/2248, ~/.besm6/2345) are hashed before and after.
@@ -27,9 +31,10 @@ Write Git commit subjects in the past tense.
 - `make baseline`: rebuilds tag pasauto-92d39cb and requires that exactly
   the words in tests/baseline-diff.txt differ from 2248:01101-01114: the date
   (00002), the two binary patches and 14 unresolved differences.
-- `make selfcheck`: build/cc.img compiles cc.pas into the same image
-  (except the date word). Run it after every change to cc.pas.
-- `make test`: builds build/cc.img and runs all tests with it.
+- `make test`: builds build/cc.img; runs tests/c with it and tests/pascal
+  with the installed translator.
+- `/*=L*/` at the start of a C source requests the autocode listing
+  (`tools/pult.py run --raw`).
 
 ## Facts established here
 
@@ -66,3 +71,21 @@ Write Git commit subjects in the past tense.
   front-end addition must be paid for by removed Pascal code (sets, files,
   `with`, reals, Pascal standard procedures), unless the patched ПАСК of
   phase 3 loads more pages.
+
+## Writing cc.pas
+
+- Identifiers are significant to 6 characters and case-insensitive: a local
+  `t`, `f` or `o` hides the constants `T`, `F`, `O`.
+- Keep `(*=c+*)` in routine bodies: under `c-` a record assignment copies
+  one word only. Use `(*=c-*)` around single statements that mix types.
+- String literals in code are ITM under `(*=a0*)` (autocode output) and GOST
+  under `(*=a1*)` (compared with the input). Characters compared with the
+  input are constants declared under `a1`. An `alfa` literal has at most 6
+  characters; longer text goes through `write`.
+- The source must not contain `{` or `}`, even in comments: togost has
+  no mapping for them.
+- `code(...)` blocks address frames by nesting level (`4СЧ3` in `getId`), so
+  keep those routines at the same depth.
+- Output is line-buffered by АДСИС and printed only by `РR`; C `putchar('\n')`
+  calls `РR`, and the program epilogue flushes a pending line (1:12 holds
+  the last character written).

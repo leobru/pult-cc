@@ -14,8 +14,8 @@ The source disks are hashed before and after each run.
       --translator IMG compiles with IMG installed (see run); --same-as IMG
       requires the result to equal IMG except the date word 00002.
   tools/pult.py test [TEST ...]
-      Run tests/pascal/*.pas and tests/c/*.c with build/cc.img (or
-      --translator IMG, or --installed for the 2248 one); compare the
+      Run tests/pascal/*.pas with the installed translator and
+      tests/c/*.c with build/cc.img (or both with --translator IMG); compare the
       output with the .expected file beside each test.
   tools/pult.py run SRC [--translator IMG] [--keep-log LOG] [-- ПАС options]
       Compile and run SRC with `пас`. With --translator, IMG is first
@@ -131,7 +131,11 @@ class Session:
 
     def put_source(self, src):
         """Create archive ВАСЯ on u50 z0100 with file НОВ(30) holding SRC."""
-        r = subprocess.run([str(togost())], input=Path(src).read_bytes(),
+        text = Path(src).read_bytes()
+        if Path(src).suffix == ".c":
+            # GOST has no braces: C blocks are written _( and _)
+            text = text.replace(b"{", b"_(").replace(b"}", b"_)")
+        r = subprocess.run([str(togost())], input=text,
                            capture_output=True, check=True)
         if r.stderr:
             sys.exit(f"{src}: {r.stderr.decode(errors='replace')}")
@@ -224,8 +228,10 @@ def test(args):
     logs = BUILD / "tests"
     logs.mkdir(parents=True, exist_ok=True)
     for t in tests:
-        translator = None if args.installed else (args.translator
-                                                  or str(BUILD / "cc.img"))
+        if t.suffix == ".pas":
+            translator = args.translator     # the installed Pascal translator by default
+        else:
+            translator = args.translator or str(BUILD / "cc.img")
         log = logs / (t.stem + ".log")
         got = extract(run_one(t, translator, log=log))
         want = t.with_suffix(".expected").read_text()
@@ -272,7 +278,6 @@ def main():
     t = sub.add_parser("test")
     t.add_argument("tests", nargs="*")
     t.add_argument("--translator")
-    t.add_argument("--installed", action="store_true")
     t.set_defaults(func=test)
     args = ap.parse_args()
     args.func(args)
