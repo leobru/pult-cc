@@ -16,7 +16,8 @@ The source disks are hashed before and after each run.
   tools/pult.py test [TEST ...]
       Run tests/pascal/*.pas with the installed translator and
       tests/c/*.c with build/cc.img (or both with --translator IMG); compare the
-      output with the .expected file beside each test.
+      output with the .expected file beside each test. With a .diagnostics
+      file instead, each of its lines must occur in the session output.
   tools/pult.py run SRC [--translator IMG] [--keep-log LOG] [-- ПАС options]
       Compile and run SRC with `пас`. With --translator, IMG is first
       written over u40 0101-0114 of a private copy of 2248, so `пас`
@@ -215,7 +216,9 @@ def run_one(src, translator=None, options=(), timeout=60, log=None):
     with Session(translator) as s:
         s.put_source(src)
         cmd = " ".join(["пас нов", *options])
-        out = s.dispak(f"арх вася,50,100\n{cmd}\nконец\n", timeout=timeout)
+        # empty lines answer the runtime's paging prompt «ИДТИ?»
+        out = s.dispak(f"арх вася,50,100\n{cmd}\n" + "\n" * 8 + "конец\n",
+                       timeout=timeout)
         if log:
             Path(log).write_text("\n".join(s.log))
     return out
@@ -233,8 +236,17 @@ def test(args):
         else:
             translator = args.translator or str(BUILD / "cc.img")
         log = logs / (t.stem + ".log")
-        got = extract(run_one(t, translator, log=log))
-        want = t.with_suffix(".expected").read_text()
+        out = run_one(t, translator, log=log)
+        got = extract(out)
+        diag = t.with_suffix(".diagnostics")
+        if diag.exists():
+            # every line must occur in the session; the program does not run
+            lines = [l for l in diag.read_text().splitlines() if l.strip()]
+            missing = [l for l in lines if l not in out]
+            got = "".join(l + "\n" for l in missing)
+            want = ""
+        else:
+            want = t.with_suffix(".expected").read_text()
         ok = got == want
         failed += not ok
         print(f"{'PASS' if ok else 'FAIL'} {t.relative_to(ROOT)}"

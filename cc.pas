@@ -302,6 +302,7 @@ _);
 (* L 3 *) _proced prErr(a31:alfa; a32:int);
  _(
  _if silent _then exit;
+ rewrite(output);                               % drop the autocode, keep the messages
  (*=a1 error messages *)
  ГГ('***ОШ.', a31, '='); wrInt(a32);
  ГГ(' СТР.='); wrInt(lineNum); ГГ('.NLЕХ='); wrInt(nLex);
@@ -1668,6 +1669,7 @@ _(
   _);
   ret := [ek3, O, O, a31@.vty, v31.in, 0];
 _);
+(* L 3 *) _proced unary(_var e:expr);+
 (* L 3 *) _proced primary(_var e:expr);
 _var ct:idptr; fi:idptr; _(
  _if (tokKind = tkInt) | (tokKind = tkChar) _then _(
@@ -1676,12 +1678,14 @@ _var ct:idptr; fi:idptr; _(
    getT;
  _) _else _if (tokKind = tkWord) & (tok = ksizeo) _then _(
    getT;
-   need(oparen);
-   _if isSpec _then _(
-     spec(ct);
-     _while (tokKind = tk0) & (prev = star) _do _( ct := mkPtr(ct); getT _);
-   _) _else _( doExpr(e); ct := e.ty _);
-   need(cparen);
+   _if (tokKind = tk0) & (prev = oparen) _then _(
+     getT;
+     _if isSpec _then _(
+       spec(ct);
+       _while (tokKind = tk0) & (prev = star) _do _( ct := mkPtr(ct); getT _);
+     _) _else _( doExpr(e); ct := e.ty _);
+     need(cparen);
+   _) _else _( unary(e); ct := e.ty _);
    _if ct = _NIL _then cnst(e, 1, intType) _else cnst(e, ct@.sz, intType);
  _) _else _if tokKind = tkIdent _then _(
    fi := curId;
@@ -1717,7 +1721,7 @@ _var ix:expr; _(
    _)
  _)
 _);
-(* L 3 *) _proced unary(_var e:expr);
+(* L 3 *) _proced unary(* _var e:expr *)+
 _var op:char; ct:idptr; r:expr; _(
  _if tokKind = tk0 _then _(
    op := prev;
@@ -2098,7 +2102,8 @@ _( (* stmt *)
  setup(m);
  simple;
  rollup(m);
- need(semi);
+ _if (tokKind = tk0) & (prev = semi) _then getT
+ _else _( prErr(sSIN, ord(semi)); skipSt _);
 _);
 (* L 3 *) _proced trim(_var table:_array [0..127] _of idptr);
  _(
@@ -2230,6 +2235,7 @@ _(
    getT;
    spec(bt);
    declr(bt, nm, t2, h, old);
+   _if (old # _NIL) & (old = t2) _then _( need(semi); exit _);   % typedef struct s ... s;
    _if old # _NIL _then prErr(sOPIS, 1);
    new(v; k);
    v@ := [nm, level, idTable[h], t2, cType, 1, kAlias];

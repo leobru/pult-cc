@@ -31,7 +31,9 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - `void` as a function result, and `f(void)` for no parameters.
 - Global and local variables, with initializers. Locals may be declared
   anywhere in a function body; their scope is the rest of the function.
-- Struct tags share the name space of ordinary identifiers.
+- Struct tags share the name space of ordinary identifiers, and a tag can
+  be used as a type name. `typedef struct s {...} s;` is accepted (the
+  typedef names the tag's own type).
 - Parameters are passed by value and must be one word.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored.
@@ -47,7 +49,7 @@ a string), unions, enums, `unsigned`, floating point, function pointers,
 - Expression statements: `=`, `op=`, `++`/`--` (prefix or postfix), calls.
 - Operators with C precedence: `* / %`, `+ -`, `<< >>`, `< <= > >=`,
   `== !=`, `&`, `^`, `|`, `&&`, `||` (short-circuit); unary `- + ! ~ * &`,
-  casts, `sizeof` (in words), `[]`, `.`, `->`.
+  casts, `sizeof` (in words, of a type or an expression), `[]`, `.`, `->`.
 - `/` truncates toward zero and `%` has the sign of the dividend, as in C;
   `/` goes through floating point, exact for quotients below 2^40.
 - `>>` shifts in zeros.
@@ -58,3 +60,11 @@ a string), unions, enums, `unsigned`, floating point, function pointers,
   printed when the program ends.
 - `printi(n)`: the decimal value, no padding.
 - `puts("text")`: the string literal and a line end.
+
+## Diagnostics
+
+Errors are printed as `***ОШ.<section>=<n> СТР.=<line>...` with the source
+context, then `ОБНАРУЖЕНО <k> ОШИБ.`; no code is produced. Sections: ЛЕКС
+(characters), СИНТ (an expected delimiter; n is its GOST code), ОПИС
+(declarations), ВЫР (expressions), ОПЕР (statements), ВЫЗОВ (calls). After a
+few errors the runtime asks «ИДТИ?»; an empty line continues.
