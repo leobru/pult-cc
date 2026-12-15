@@ -96,7 +96,7 @@ _var
    % pas2c: a pointer to a struct is pinned in the register ord(bas), М7
    % (else bas is NIL), and its frame word is the spill slot; pinR counts
    % pinned
-   pinN, pinR:int; pinV:_array [1..8] _of idptr; lastVar:idptr; lastInit, pinUsed, deep7:bool;
+   pinN, pinR:int; pinV:_array [1..8] _of idptr; lastVar:idptr; lastInit:bool;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
    boolType, intType, realType, charType, alfaType, mainId:idptr;
@@ -399,10 +399,6 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  _if level # '1' _then _(
    mapai(level, a31);
    extras[a31] := UTC;
-   _if a31 = 7 _then _(                         % М7 is this display now
-     _if pinUsed _then prErr(sOPIS, 26);
-     deep7 := true
-   _)
  _);
  _if ~v2J  _then write(istar);
  ГГ(v32@.orignm);
@@ -541,7 +537,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- exitLab := O; heapUse := F; pinN := 0; pinR := 0; pinUsed := F; deep7 := F; pinR := 0;
+ exitLab := O; heapUse := F; pinN := 0; pinR := 0;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -2630,15 +2626,13 @@ _( (* stmt *)
        _if (lastVar # _NIL) & (pinN < 8) _then _(
          pinN := pinN+1;
          pinV[pinN] := lastVar;
-         % М7 only: АДСИС works in М3, М5, М6 and М10, and a display
-         % register above this level may be a deeper caller's, but М7 is
-         % nobody's unless a function sits at level 7 (deep7), which then
-         % may not follow a pin either (pinUsed); one pin at a time
+         % М7 only: АДСИС works in М3, М5, М6 and М10, a display register
+         % above this level may be a deeper caller's, and functions nest
+         % no deeper than level 4 (funDef); one pin at a time
          k := 7;
-         _if (lastVar@.vty@.k = kPtr) & (pinR = 0) & ~deep7 _then
+         _if (lastVar@.vty@.k = kPtr) & (pinR = 0) _then
          _if lastVar@.vty@.bas@.k = kRec _then _(
            pinR := pinR+1;
-           pinUsed := true;
            lastVar@.bas := ptr(k);
            _if ~lastInit _then _( ГГ(level); putIarg(XTA, lastVar@.off) _);
            mapia(k, l1); putIarg('УИ', l1);
@@ -2973,6 +2967,10 @@ _var skip, sb, sc:alfa; pn, r:int; _(
  _) _else obj1 := old;
  v28 := level;
  alfAdd(level, 1);
+ % functions nest at most two deep (level 4), as deep as СИ's own source;
+ % so М5..М7 are never a display, and М7 is free for register pointers
+ mapai(level, pn);
+ _if pn > 4 _then prErr(sOPIS, 26);
  v27 := '3';
  setup(v2L);
  params(obj1, v27);

@@ -402,8 +402,6 @@ int pinR;
 struct ident *pinV[8];
 struct ident *lastVar;
 int lastInit;
-int pinUsed;
-int deep7;
 int known;
 int leftInsn;
 int errSeen;
@@ -837,13 +835,6 @@ void programme(unsigned *a21, struct ident **a22)
           {
             a31 = mapai(level);
             extras[a31 - 1] = utc;
-            if (a31 == 7)
-              {
-                /* М7 is this display now */
-                if (pinUsed)
-                  prErr(sOPIS, 26);
-                deep7 = 1;
-              }
           }
         if (!v2J)
           putchar(istar);
@@ -1082,9 +1073,6 @@ void programme(unsigned *a21, struct ident **a22)
     exitLab = O;
     heapUse = F;
     pinN = 0;
-    pinR = 0;
-    pinUsed = F;
-    deep7 = F;
     pinR = 0;
     basReg = O;
     brkLab = O;
@@ -5247,16 +5235,14 @@ void programme(unsigned *a21, struct ident **a22)
                   {
                     pinN = pinN + 1;
                     pinV[pinN - 1] = lastVar;
-                    /* М7 only: АДСИС works in М3, М5, М6 and М10, and a display */
-                    /* register above this level may be a deeper caller's, but М7 is */
-                    /* nobody's unless a function sits at level 7 (deep7), which then */
-                    /* may not follow a pin either (pinUsed); one pin at a time */
+                    /* М7 only: АДСИС works in М3, М5, М6 and М10, a display register */
+                    /* above this level may be a deeper caller's, and functions nest */
+                    /* no deeper than level 4 (funDef); one pin at a time */
                     k = 7;
-                    if ((((lastVar->vty->k == kPtr)) && ((pinR == 0))) && (!deep7))
+                    if (((lastVar->vty->k == kPtr)) && ((pinR == 0)))
                       if (lastVar->vty->bas->k == kRec)
                         {
                           pinR = pinR + 1;
-                          pinUsed = 1;
                           lastVar->bas = k;
                           if (!lastInit)
                             {
@@ -5806,6 +5792,11 @@ void programme(unsigned *a21, struct ident **a22)
       obj1 = old;
     v28 = level;
     alfAdd(&level, 1);
+    /* functions nest at most two deep (level 4), as deep as СИ's own source; */
+    /* so М5..М7 are never a display, and М7 is free for register pointers */
+    pn = mapai(level);
+    if (pn > 4)
+      prErr(sOPIS, 26);
     v27 = /*=A0*/ '3';
     v2L = mark();
     params(obj1, &v27);

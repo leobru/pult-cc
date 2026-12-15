@@ -110,16 +110,17 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   typedef names the tag's own type).
 - Parameters are passed by value and must be one word.
 - Nested functions, as in Pascal-autocode (and the GNU C extension): a
-  function may be defined inside a function body, to any depth up to level
-  7. It sees the enclosing functions' parameters and locals, through the
-  display registers M2…M7 and the static link in frame word 2; its name is
+  function may be defined inside a function body, two deep at most: a
+  top-level function is level 2, and level 4 is the limit, as deep as
+  СИ's own source goes (deeper: ОПИС=26). It sees the enclosing functions'
+  parameters and locals through the display registers М2…М4. Its name is
   scoped like any other, so nested functions of different parents may
-  share a name. After a call made from level 3 or deeper the caller
-  restores its display registers from M13 and the static links.
+  share a name. The display registers are callee-saved: the entry helper
+  Zi keeps the old Mi in frame word 2 and ВЫХi restores it.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored.
 
-Not yet: `unsigned`, floating point, function pointers,
+Not yet: floating point, function pointers,
 the comma operator.
 
 ## Statements and expressions
@@ -133,11 +134,10 @@ the comma operator.
   `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
   М7 until the block ends, so `p->f` is one instruction; its frame word
   is also kept up to date and reloads М7 after every call of a C function.
-  One such pointer at a time; any other `register` declaration, or one
-  in a program with a function nested 7 levels deep, is an ordinary
-  variable. The names end with the block. Only М7 is safe: АДСИС works in
-  М3, М5, М6 and М10, and the other display registers belong to callers
-  deeper than the function. A function at level 7 after a pin: ОПИС=26.
+  One such pointer at a time; any other `register` declaration is an
+  ordinary variable. The names end with the block. Only М7 is safe: АДСИС
+  works in М3, М5, М6 and М10, a display register above a function's
+  level may be a deeper caller's, and functions nest only to level 4.
 - `goto name;` and labeled statements `name: statement`, anywhere in the
   function. Label names are separate from other names. A label is
   recognized by the `:` after the name at the start of a statement; at
