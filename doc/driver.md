@@ -55,14 +55,15 @@ still takes the translator from file X.
 archive file НОВ:
 
 ```
-з ситран(7)
+з ситран(10)
 пас нов - па зонгп ситран
 ```
 
-Allocate as many zones as `пас` reports for ЗОНГП (МАХАDR/02000 + 1;
+Allocate as many zones as `пас` reports for ЗОНГП, in octal like every
+number СЛУЖ reads (8 zones are `(10)`; МАХАDR/02000 + 1;
 too few gives «В МАССИВЕ НЕ ХВАТАЕТ ЗОН»). ЗОНГП writes the compiled
 translator into the file («НА БОБ ... ЗАПИСЬ
-0007 ЗОН С ... ЗОНЫ(СИТРАН)»). СИ has no such path: it is written into a
+0010 ЗОН С ... ЗОНЫ(СИТРАН)»). СИ has no such path: it is written into a
 one-zone archive file from build/si.img (tools/pult.py uses besmtool,
 which writes words with the instruction tag, as on the system volumes).
 

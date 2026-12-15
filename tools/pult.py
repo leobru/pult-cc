@@ -149,7 +149,7 @@ class Session:
             sys.exit(f"{src}: {len(r.stdout)} GOST bytes exceed {ARCHIVE_SRC_MAX:o} zones")
         images = [(name, Path(f).read_bytes()) for name, f in files]
         out = self.dispak("дай новарх,50,100,вася\nарх вася,50,100,100\nз нов(30)\n"
-                          + "".join(f"з {name}({len(data) // ZONE_BYTES})\n"
+                          + "".join(f"з {name}({len(data) // ZONE_BYTES:o})\n"
                                     for name, data in images)
                           + "конец\n")
         zones = {n.lower(): 0o100 + int(z, 8)

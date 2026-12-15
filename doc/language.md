@@ -43,7 +43,10 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   - Characters typed literally are converted, and so are `\\`, `\'`,
     `\"` and any other `\c`. `\n` and the octal escapes are taken as
     written, so `\n` is 0175 in every encoding.
-- Integers: decimal, or octal with a leading 0.
+- Integers: decimal, or octal with a leading 0. An octal constant may
+  have up to 16 digits, a whole 48-bit word (`07760000000000377`). The
+  bits above the 41-bit value are for masks, `==` and the logical
+  operators; arithmetic on such words is undefined.
 - Character constants `'c'` have the GOST code of `c`. The escape character
   `≡` is typed as a backslash: `\n` is 0175 (line end), `\ooo` one to three
   octal digits, `\0` alone is 0377 (the string terminator), and `\c` is `c`
@@ -94,12 +97,22 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   the program; its result is ignored.
 
 Not yet: unions, `unsigned`, floating point, function pointers,
-the comma operator, `goto`.
+the comma operator.
 
 ## Statements and expressions
 
 - `if`/`else`, `while`, `do`/`while`, `for`, `break`, `continue`, `return`,
   `switch` with `case`/`default` and fall-through, blocks.
+- `goto name;` and labeled statements `name: statement`, anywhere in the
+  function. Label names are separate from other names. A label is
+  recognized by the `:` after the name at the start of a statement; at
+  most 32 labels per function. Errors: ОПЕР=9 (not a name), 10 (a label
+  defined twice), 11 (never defined, reported at the end of the function).
+- `asm("text");` copies the text into the autocode, converted to ITM and
+  without spaces. It starts in a left half and must end a word (`…=,` or
+  `…,`); the AU mode is unknown afterwards. Globals are at `1` plus their
+  offset (the first at 013), parameters and locals at `2` plus theirs
+  (the parameters from 3).
 - Expression statements: `=`, `op=`, `++`/`--` (prefix or postfix), calls,
   and operator expressions such as `p && f();` or `c ? f() : g();` (the
   operands of `?:` may then be void calls). A statement `s = t;` copies a

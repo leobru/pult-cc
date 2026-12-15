@@ -48,16 +48,16 @@ In order of need:
      (`(*=a0*)`) and the messages are in GOST (`(*=a1*)`); the switch
      occurs 13 times. So the pragma is needed for self-hosting, not
      afterwards.
-3. **Full 48-bit octal constants**, for masks applied to alfa words:
+3. **Full 48-bit octal constants** (done), for masks applied to alfa words:
    `070000`, `77774T`, `01603777T`, `6400000000000006C`.
-   - Now a 16-digit octal is ЛЕКС=7.
+   - A 16-digit octal used to give ЛЕКС=7.
    - Only the logical operators and `==` need to be exact for them. Such
      words don't have to make sense as arithmetic values.
 4. **Forward struct tags** (fixed). After `struct a { struct b *p; };
    struct b { int y; };`, `s.p->y` gave ВЫР=7. The later definition has
    to complete the type object that `struct b *` already refers to. `ident`
    and `inst` refer to each other through `expr` and `typchain`.
-5. **`goto`** to a label within the function.
+5. **`goto`** to a label within the function (done).
    - The source has 76 gotos and about 45 labels in 12 label lists, most
      of them in decompiled back-end routines (`addInst`, `cmd`, `form2`,
      …). Restructuring those routines would be a separate job.
@@ -66,7 +66,8 @@ In order of need:
      start of a statement.
    - The one nonlocal goto, `_GOTO 27721` from `prErr` to the main body,
      becomes a call of `fatal(1)`, which does not return.
-6. **Inline autocode**: `asm("text")`, the text copied into the output.
+6. **Inline autocode**: `asm("text")`, the text copied into the output
+   (done; converted to ITM, spaces dropped).
    - There are 21 `code()` blocks and 10 `x := ;` (store A).
    - Most of them become C or built-ins:
      - `getId`'s shift-and-or;
@@ -159,7 +160,8 @@ compiler calls. Names are at most 6 characters.
    (GOST/ITM/KOI-7). This is enough to translate the whole declaration
    part. Fix forward struct tags (item 4) at the same time. Done in
    December 2026 (tests 16_literals, 17_enum, 92_enumerr).
-2. 48-bit octal constants, `goto`, `asm`.
+2. 48-bit octal constants, `goto`, `asm`. Done in December 2026 (tests
+   18_goto, 93_gotoerr). The compiler grew to 8 zones (МАХАDR 16126).
 3. Unions, and the built-ins in the table.
 4. Translate `cc.pas` to `cc.c` and compile it with the Pascal-built СИ.
    - Fixpoint, step 1: the C-built compiler gives the same autocode as the
