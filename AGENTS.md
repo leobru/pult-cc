@@ -5,7 +5,8 @@
 (~/git/besm6/pasauto-re/pasauto.pas). It keeps that translator's autocode
 back end, the АДСИС runtime and the ПАСК driver, and replaces the Pascal front
 end with a minimal C front end. The plan and the language decisions are in
-doc/design.md.
+doc/design.md; the `си` command (a patched ПАСК in the archive) in
+doc/driver.md.
 
 Write Git commit subjects in the past tense.
 
@@ -20,8 +21,12 @@ Write Git commit subjects in the past tense.
 - `tools/pult.py`: builds the translator and runs programs on private
   volumes. Each run has its own HOME in build/tmp; source disks
   (/usr/local/share/besm6/2248, ~/.besm6/2345) are hashed before and after.
-  `run --translator IMG` writes IMG over u40 0101-0114 of a private copy
-  of 2248, so `пас` runs that translator.
+  A .c source is run with `си нов`: the archive also gets СИ (build/si.img)
+  and СИТРАН (build/cc.img, or `--cc IMG`). For a .pas source,
+  `--translator IMG` writes IMG over u40 0101- of a private copy of 2248,
+  so `пас` runs that translator.
+- `tools/mksi.py`: makes build/si.img, the СИ driver, from 2248:01050
+  (ПАСК), checking each old word (doc/driver.md).
 - `tools/togost.c`: UTF-8 to GOST, copied from pasauto-re.
 - `tests/pascal/*.pas`, `tests/c/*.c` with `.expected`: program output
   between the last autocode page header and «ВСЕ СДЕЛАНО.».
@@ -31,8 +36,10 @@ Write Git commit subjects in the past tense.
 - `make baseline`: rebuilds tag pasauto-92d39cb and requires that exactly
   the words in tests/baseline-diff.txt differ from 2248:01101-01114: the date
   (00002), the two binary patches and 14 unresolved differences.
-- `make test`: builds build/cc.img; runs tests/c with it and tests/pascal
-  with the installed translator.
+- `make test`: builds build/cc.img and build/si.img; runs tests/c through
+  `си` and tests/pascal with the installed translator.
+- `make checkdriver`: the `си` driver's error and `комп` paths, and
+  building СИТРАН with `зонгп ситран` inside ПУЛЬТ (tests/driver.py).
 - `/*=L*/` at the start of a C source requests the autocode listing
   (`tools/pult.py run --raw`).
 
@@ -41,8 +48,8 @@ Write Git commit subjects in the past tense.
 - The installed May translator is 2248:01101-01114; 2148:01101 differs in
   10168 words.
 - ЗОНГП needs 015 zones once MAXADR reaches 030000 («В МАССИВЕ НЕ ХВАТАЕТ
-  ЗОН» with 014). Build with `зонгп 500300 20` and take the first 014 zones,
-  which are what ПАСК loads (pages 0-13).
+  ЗОН» with 014). Build with `зонгп 500300 20` and keep the zones ЗОНГП
+  reports (at most 014, what ПАСК loads into pages 0-13).
 - pasauto-re's build/verification.json says "identical", but it compared
   its build of build/pasauto-stripped.pas (a trimmed source, which differs
   from pasauto.pas beyond comments) with its own earlier output
@@ -64,23 +71,18 @@ Write Git commit subjects in the past tense.
   packed by СИ itself (ЛБ/ЗБ, doc/language.md).
 - `пас нов - па ...` sends the compiler's messages to the printout, which
   dispak `-q` suppresses; pult.py therefore runs dispak without `-q`.
-- The C translator image is about 7 zones (MAXADR ~14000 of the 014
-  zones ПАСК loads). The build's "last nonzero word" includes leftover data
-  of the seed 2345 beyond the saved zones and measures nothing.
-- Pascal-autocode never packs arrays (`_packed` only affects files), so
-  tests/pascal/packtest passes trivially. pasauto-re's build/packtest.log
-  showing `1 1 1 0` / `.ОR51` came from another build. C char arrays are
-  packed by СИ itself (ЛБ/ЗБ, doc/language.md).
-- `пас нов - па ...` sends the compiler's messages to the printout, which
-  dispak `-q` suppresses; pult.py therefore runs dispak without `-q`.
-- The translator image is full. The build prints MAXADR: 27777 for the
-  tag, 30000 for the December fixes alone (ЗОНГП then wants 015 zones,
-  and ПАСК loads only 014), and 27776 for the current cc.pas. MAXADR
-  appears to be inclusive. Word 27777 is nonzero in every build, and the 12
-  zero words inside the image are padding, not free space. Every
-  front-end addition must be paid for by removed Pascal code (sets, files,
-  `with`, reals, Pascal standard procedures), unless the patched ПАСК of
-  phase 3 loads more pages.
+- The C translator is 7 zones (MAXADR 14164 of the 014 zones ПАСК can
+  load); only those zones are saved and put into СИТРАН. ПАСК reads as many
+  zones as the descriptor (or the archive entry) gives, so the rest of
+  pages 0-13 is free for the compiler's data.
+- ПАСК runs from an archive as it is: word 7 carries the `:::` signature
+  that БАВТ checks, and its start copies the zone into page 33 with Э75.
+  Its option `комп NAME` reads the translator from archive file NAME, so
+  `пас нов - комп ситран` compiles C on the stock 2248.
+- An archive needs its length in `арх NAME,U,Z,LEN`; without it every `з`
+  answers «АРХИВ ПЕРЕПОЛНЕН».
+- besmtool write gives words the instruction tag (1), as on the system
+  volumes, so images written with it run.
 
 ## Writing cc.pas
 

@@ -174,27 +174,23 @@ runs under ПУЛЬТ:
 9. globals and initializers
 10. diagnostics
 
-## Phase 3: Driver `СИ` (patched ПАСК on a private volume)
+## Phase 3: Driver `СИ` (done)
 
-1. Read `pasauto-re/paskal.b6` and re-pult `doc/bavt.md` to find:
-   - the descriptor of the translator zones (0101–0114) in ПАСК;
-   - the banner, and the post-compile handling of `Н;66005,`;
-   - how an archive-loaded program is started (76006 → 1(М11)).
-2. Build a private volume from 2250 using the method of re-pult
-   `tools/patchvol.py` (each old word checked):
-   - the C translator image goes in free zones outside the catalog; find
-     them with the zone inventory in re-pult `doc/pult-remaining.md`;
-   - a copy of ПАСК gets only its translator descriptor, magic check and
-     messages patched.
-3. Expose it as `си`:
-   - Preferred: a ПАСК copy that the user's archive provides, found through
-     the БАВТ archive-catalog lookup. Verify that the lookup loads it into
-     page 33 and enters it correctly.
-   - Fallback: the БАВТ table at 66074–66177 is full (34 pairs, sentinel at
-     66200). On the private volume only, reuse the `демос` or `энт` entry.
-     Both read the unmapped unit 66 and abort with АВОСТ 42.
-4. Keep the original disks and 2250 unchanged, and check their hashes in
-   tests.
+Done without touching any volume: `си` is an archive file. See
+doc/driver.md.
+
+- БАВТ runs an archive file named like the command if its word 7 has the
+  `:::` signature. ПАСК (2248:01050) has it and relocates itself to page 33,
+  so a copy of ПАСК in the archive runs as `си`.
+- ПАСК's option `комп NAME` already loads the translator from an archive
+  file. The copy (tools/mksi.py, 10 words) makes `комп СИТРАН` the default:
+  descriptor 01144-01145 becomes СИТРАН / 0, and a hook in the free area
+  at 01700 looks the name up through ПАСК's own filenm when no `комп` was
+  given.
+- СИТРАН is the 7-zone C translator image. Everything else (options, ЗОНГП,
+  running the program, the autocode error message) is ПАСК's.
+- The fallbacks considered (free u40 zones on a patched volume, reusing the
+  БАВТ `демос`/`энт` entries) were not needed.
 
 ## Phase 4 (later): self-hosting in C
 
@@ -223,7 +219,7 @@ images of themselves. Plan this in detail only after Phase 3.
 
 - `make baseline`: the unmodified import rebuilds the May translator except for the pinned words.
 - `make test`: for each `tests/*.c`, ctogost writes the source to a
-  disposable archive copy and runs `пас NAME` (Phase 0.5), later `си NAME`,
+  disposable archive copy and runs `си NAME` (with `пас NAME` before Phase 3),
   under dispak (`--725`,
   `timeout`, private HOME). Output is compared with `.expected`; for
   `.diagnostics`, every line must appear in the compiler's messages. Runs are
