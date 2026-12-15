@@ -122,7 +122,8 @@ Write Git commit subjects in the past tense.
 - In pasauto, `ord(a = b)` and `ord(a >= b)` on integers give an
   unnormalized condition, not 0/1; write `if … then x := 1 else x := 0`.
   `&` and `|` on integers are refused even with `c-`; use the `word`
-  record's `bitset` field (`*` is ЛУ, `+` is ЛС).
+  record's `bitset` field (`*` is ЛУ, `+` is ЛС). For shifts there is
+  `shw(w, k)`, one `СД` through `code()` (k = 64-s left, 64+s right).
 - GOST has one case: a local `f` hides the constant `F` (= false), as
   in `spec`; write `false` there. ПАРАМ=5 is the symptom.
 - In emitted autocode text a word with only a left instruction is written

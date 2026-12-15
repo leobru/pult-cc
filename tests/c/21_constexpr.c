@@ -1,4 +1,6 @@
 /* constant expressions, evaluated at compile time */
+enum { HI = 'ABCDEF' >> 40, LO = 'ABCDEF' & 0377, W = 07760000000000377 >> 44 };
+int h[HI];
 enum { N = 3, M = N * 2 + 1, B = 1 << 4, C = B | 3, D = ~0, E = 'A' + 1 };
 int t[N + 1];
 char s[M * 6 - 1];
@@ -15,6 +17,9 @@ int main() {
   ok = ok & same(~5, ~(x - 1)) & same(-(2 + 3) * 4, -(y + 2) * 4);
   ok = ok & same(3 < 4, y < 4) & same(3 >= 4, y >= 4) & same(!0, !(x - 6));
   ok = ok & same((1 < 2) + (2 == 2) * 2, (y < x) + (y == y) * 2);
+  x = 'ABCDEF'; y = -1;
+  ok = ok & same(HI, x >> 40) & same(LO, x & 0377) & same(sizeof(h), 32) & same(W, 15);
+  ok = ok & same((1 << 40) >> 38, 4) & same(-1 << 3, y << 3) & same(('AB' << 8) | 'C', x >> 24);
   printi(ok); putchar(' ');
   printi(N); printi(M); printi(B); printi(C); printi(D); printi(E); putchar(' ');
   printi(sizeof(t)); printi(sizeof(s)); printi(sizeof(a)); putchar(' ');

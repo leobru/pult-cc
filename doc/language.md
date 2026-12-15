@@ -89,9 +89,9 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   evaluated at compile time (`int t[N + 1]`, `case 'A' + 1:`,
   `enum { M = N * 2 + 1 }`). Every operator with constant integer operands
   is folded, anywhere: `+ - * / % & | ^ << >> ~ !` and the comparisons,
-  with C's rules for `/` and `%`. A word that is not an integer (any of its
-  top 7 bits set, such as `'ABCDEF'`) is folded only by `& | ^`; other
-  operators on it are left to run time.
+  with C's rules for `/` and `%`. Folding uses the machine operations of
+  the run-time code, so whole words fold as well: `'ABCDEF' >> 40` is the
+  constant 32 (`<<` and `>>` are `СД` on all 48 bits, as at run time).
 - `void` as a function result, and `f(void)` for no parameters.
 - Global and local variables, with initializers. Globals start as zero
   (every word, so an uninitialized `char` array holds the character `0`,

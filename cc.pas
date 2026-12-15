@@ -162,6 +162,10 @@ _(
   СОDЕ(Э050114=,2СБ4=2РБ5,СД120=2ЗЧ4,МР=СД70,2ЗЧ5=МР,2СМ5=СД140,17ЛС=2СМ4,СД60=17ЛС,);
   getDate:=;
 _);
+% w shifted as by СД k, the instruction << and >> compile to: k = 64-s
+% shifts left s bits, 64+s right, all 48 bits of the word
+_function shw(w, k:int):int;
+_( code(=2СЧ4,2ИК5=СД,); shw := ; _);
 _procedure printOct(v:alfa);
 _(
   code(=11ПА-17,qqq1:2СЧ3=СД/-3/,2ЗЧ3=МР,); output@:=;put(output);code(11КЦqqq1=)
@@ -1688,14 +1692,10 @@ _var pt:idptr; s, a, b:int; v:expr; ok:bool; x, y:word; _(
  toInt(e); toInt(r);
  _if (e.ek = ekCONST) & (r.ek = ekCONST) & (e.ty@.k # kPtr) & (r.ty@.k # kPtr) _then _(
    % both constant: evaluated now, as C requires (cf. ccom's mkExprFold)
-   a := getConst(e.off); b := getConst(r.off);
-   % arithmetic only on integers: a word with any of its top 7 bits set
-   % (set elements 0..6) is not one, as 'ABCDEF' or 07760000000000377
-   x.i := a; y.i := b;
-   ok := (x.b*[0..6] = []) & (y.b*[0..6] = []);
-   _if (op = amp) | (op = bar) | (op = caret) _then ok := T;
-   _if ~ok _then
-   _else _if op = plus _then a := a+b
+   % with the same machine operations as at run time, so that words such
+   % as 'ABCDEF' >> 40 fold too
+   a := getConst(e.off); b := getConst(r.off); ok := T;
+   _if op = plus _then a := a+b
    _else _if op = minus _then a := a-b
    _else _if op = star _then a := a*b
    _else _if (op = slash) | (op = percnt) _then _(
@@ -1712,8 +1712,10 @@ _var pt:idptr; s, a, b:int; v:expr; ok:bool; x, y:word; _(
      _else x.b := (x.b+y.b)-(x.b*y.b);
      a := x.i
    _)
-   _else _if op = oSHL _then _( _while b > 0 _do _( a := a*2; b := b-1 _) _)
-   _else _if (op = oSHR) & (a >= 0) _then _( _while b > 0 _do _( a := a _div 2; b := b-1 _) _)
+   _else _if op = oSHL _then _(                  % СД, then & -1 as at run time
+     x.i := shw(a, 64-b); y.i := -1; x.b := x.b*y.b; a := x.i
+   _)
+   _else _if op = oSHR _then a := shw(a, 64+b)
    _else _if (op = oEQ) | (op = oNE) | (op = lt) | (op = gt) | (op = chr(78))
    | (op = chr(79)) _then _(
      % not ord(a = b): pasauto leaves such a condition unnormalized
