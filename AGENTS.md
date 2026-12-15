@@ -102,6 +102,11 @@ Write Git commit subjects in the past tense.
   keep those routines at the same depth.
 - The level-1 frame (C globals) lies where the translator was, so the
   program prologue clears it (a `15КЦ` loop from 1:12).
+- Registers are octal everywhere (autocode prefixes, BEMSH `М10`, disbesm6).
+  АДСИС works in М3, М5, М6, М10 (and М11 as the print-to-file flag) without
+  saving them; СБОЙ's print entry 76005 saves all. A display register above
+  a function's level can still be a deeper caller's, so the only free
+  register is М7 (`register` pins use it; see doc/language.md).
 - Output is line-buffered by АДСИС and printed only by `РR`; C `putchar('\n')`
   calls `РR`, and the program epilogue flushes a pending line, which it
   reads from АДСИС itself: the OUTPUT pointer 75224 is past the start 75205
