@@ -198,7 +198,8 @@ Once the language grows enough (unions or word casts, `code()`-style inline
 autocode, external routines), translate `cc.pas` into its own C subset. Then
 reach a fixpoint under ПУЛЬТ: the C-built compiler and the Pascal-built
 compiler produce identical autocode for the test suite, and then identical
-images of themselves. Plan this in detail only after Phase 3.
+images of themselves. The inventory of what that needs, and the order
+of work, is in [selfhost.md](selfhost.md).
 
 Requirements for that rewrite (December 2026):
 - A C-style way to switch the encoding of character and string literals,
