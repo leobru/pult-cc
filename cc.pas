@@ -1167,8 +1167,10 @@ _(
            % type, lo the shift of its low bit, hi its width (1..40)
            getT;
            _if ~constant(i) _then prErr(sOPIS, 27)
-           _else _if (ft2 # intType) & (ft2 # charType) & (ft2 # alfaType) _then prErr(sOPIS, 28)
+           _else _if (ft2 # intType) & (ft2 # charType) & (ft2 # alfaType) & (ft2@.k # kPtr)
+           _then prErr(sOPIS, 28)
            _else _if (i < 0) | (i > 40) | ((i = 0) & (fn # O)) _then prErr(sOPIS, 29)
+           _else _if (ft2@.k = kPtr) & (i # 15) _then prErr(sOPIS, 29)  % a pointer: :15
            _else _if i = 0 _then bl := 0
            _else _(
              _if un _then _( bs := 0; k := 48-i; _if sz < 1 _then sz := 1 _)
@@ -1998,6 +2000,9 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
 _);
 (* L 3 *) _proced deref(_var e:expr);
 _var pt:idptr; _(
+ _if isBits(e.ty) _then                         % a pointer bit field
+   _if (e.ty@.lo = 0) & (e.ty@.bas@.k = kPtr) _then e.ty := e.ty@.bas
+   _else toInt(e);                              % at shift 0, ИК takes its 15 bits
  _if e.ty = _NIL _then pt := _NIL
  _else _if e.ty@.k = kArr _then _( toInt(e); pt := e.ty@.bas _)
  _else _if e.ty@.k # kPtr _then pt := _NIL
@@ -2031,6 +2036,7 @@ _label 17254, 17266;
 _var v31, v32, v33:idptr; v3E, l3v15z:pInst; l3obj2z, l3v23z, k:int;
 _(
  toInt(v34);
+ _if isBits(e.ty) _then toInt(e);              % a pointer bit field: its value
  _if (e.ty@.k = kArr) & (e.ty@.bas = charType) _then toInt(e);
  _if e.ty@.k = kPtr _then _(
    binop(plus, e, v34);

@@ -2305,66 +2305,69 @@ void programme(unsigned *a21, struct ident **a22)
                                   if (!constant(&i))
                                     prErr(sOPIS, 27);
                                   else
-                                    if ((((ft2 != intType)) && ((ft2 != charType))) && ((ft2 != alfaType)))
+                                    if (((((ft2 != intType)) && ((ft2 != charType))) && ((ft2 != alfaType))) && ((ft2->k != kPtr)))
                                       prErr(sOPIS, 28);
                                     else
                                       if ((((i < 0)) || ((i > 40))) || ((((i == 0)) && ((fn != O)))))
                                         prErr(sOPIS, 29);
                                       else
-                                        if (i == 0)
-                                          bl = 0;
+                                        if (((ft2->k == kPtr)) && ((i != 15)))
+                                          prErr(sOPIS, 29);
                                         else
-                                          {
-                                            if (un)
-                                              {
-                                                bs = 0;
-                                                k = 48 - i;
-                                                if (sz < 1)
-                                                  sz = 1;
-                                              }
-                                            else
-                                              {
-                                                if (i > bl)
+                                          if (i == 0)
+                                            bl = 0;
+                                          else
+                                            {
+                                              if (un)
+                                                {
+                                                  bs = 0;
+                                                  k = 48 - i;
+                                                  if (sz < 1)
+                                                    sz = 1;
+                                                }
+                                              else
+                                                {
+                                                  if (i > bl)
+                                                    {
+                                                      bw = sz;
+                                                      sz = sz + 1;
+                                                      bl = 48;
+                                                    }
+                                                  bl = bl - i;
+                                                  k = bl;
+                                                  bs = bw;
+                                                }
+                                              if (fn != O)
+                                                {
+                                                  bt = (struct ident *)malloc(13);
                                                   {
-                                                    bw = sz;
-                                                    sz = sz + 1;
-                                                    bl = 48;
+                                                    register struct ident *rp = bt;
+                                                    rp->nm = O;
+                                                    rp->lev = level;
+                                                    rp->nxt = 0;
+                                                    rp->bas = ft2;
+                                                    rp->cl = cType;
+                                                    rp->sz = 1;
+                                                    rp->k = kRng;
                                                   }
-                                                bl = bl - i;
-                                                k = bl;
-                                                bs = bw;
-                                              }
-                                            if (fn != O)
-                                              {
-                                                bt = (struct ident *)malloc(13);
-                                                {
-                                                  register struct ident *rp = bt;
-                                                  rp->nm = O;
-                                                  rp->lev = level;
-                                                  rp->nxt = 0;
-                                                  rp->bas = ft2;
-                                                  rp->cl = cType;
-                                                  rp->sz = 1;
-                                                  rp->k = kRng;
+                                                  bt->lo = k;
+                                                  bt->hi = i;
+                                                  f = (struct ident *)malloc(9);
+                                                  {
+                                                    register struct ident *rp = f;
+                                                    rp->nm = fn;
+                                                    rp->lev = level;
+                                                    rp->nxt = idTabA[h];
+                                                    rp->bas = 0;
+                                                    rp->cl = cField;
+                                                    rp->sz = 0;
+                                                    rp->lo = r;
+                                                  }
+                                                  idTabA[h] = f;
+                                                  f->fld6 = bt;
+                                                  f->hi = bs;
                                                 }
-                                                bt->lo = k;
-                                                bt->hi = i;
-                                                f = (struct ident *)malloc(9);
-                                                {
-                                                  register struct ident *rp = f;
-                                                  rp->nm = fn;
-                                                  rp->lev = level;
-                                                  rp->nxt = idTabA[h];
-                                                  rp->bas = 0;
-                                                  rp->cl = cField;
-                                                  rp->sz = 0;
-                                                  rp->lo = r;
-                                                }
-                                                idTabA[h] = f;
-                                                f->fld6 = bt;
-                                                f->hi = bs;
-                                              }
-                                          }
+                                            }
                                 }
                               else
                                 {
@@ -4138,6 +4141,12 @@ void programme(unsigned *a21, struct ident **a22)
   void deref(struct expr *e)
   {
     struct ident *pt;
+    if (isBits((*e).ty))
+      if ((((*e).ty->lo == 0)) && (((*e).ty->bas->k == kPtr)))
+        (*e).ty = (*e).ty->bas;
+      else
+        toInt(e);
+    /* at shift 0, ИК takes its 15 bits */
     if ((*e).ty == 0)
       pt = 0;
     else
@@ -4200,6 +4209,9 @@ void programme(unsigned *a21, struct ident **a22)
     int l3v23z;
     int k;
     toInt(v34);
+    if (isBits((*e).ty))
+      toInt(e);
+    /* a pointer bit field: its value */
     if ((((*e).ty->k == kArr)) && (((*e).ty->bas == charType)))
       toInt(e);
     if ((*e).ty->k == kPtr)

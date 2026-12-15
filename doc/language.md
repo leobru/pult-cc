@@ -100,8 +100,13 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   value, does not mask v at all. A computed address goes to a frame word
   first, so `p->f++`,
   `a[i].f += 2` and `x = (s.f = 5)` work. `&` of a bit field: ВЫР=16.
-  Errors: ОПИС=27 (no constant width), 28 (not int, unsigned or char),
-  29 (width out of 1..40, or 0 with a name).
+  A pointer member may be a bit field of width 15 (`struct n *nxt : 15`).
+  Placed at shift 0, the low bits of its word (the fields above fill the
+  rest: `unsigned tag : 33; struct n *nxt : 15;`), it is dereferenced, as
+  pas2c's shift 0 case, by a bare `ИК` on the word, which takes its low 15
+  bits; elsewhere `->`, `*` and `[]` extract it first.
+  Errors: ОПИС=27 (no constant width), 28 (not int, unsigned, char or a
+  pointer), 29 (width out of 1..40, 0 with a name, or a pointer not 15).
 - `enum [tag] { name [= c], ... }` declares `int` constants, numbered from
   0 or from the previous value plus 1. `enum tag` is `int`, and the tag is
   not checked.
