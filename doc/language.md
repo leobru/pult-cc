@@ -76,6 +76,12 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - `struct`, `typedef`. A struct tag may be used in a declaration before
   its definition (`struct a { struct b *p; }; struct b { ... };`). The
   definition later at the same level completes that type.
+- `union`: every member at offset 0, the size of the largest. A struct
+  or union may have no tag (`struct { int a, b; } pair;`). A member
+  without a name that is itself a struct or union (C11 anonymous member)
+  adds its fields to the enclosing type at its offset, so
+  `struct id { int cl; union { struct { int sz; }; struct { struct id
+  *vty; }; }; }` has `p->sz` and `p->vty` in the same word.
 - `enum [tag] { name [= c], ... }` declares `int` constants, numbered from
   0 or from the previous value plus 1. `enum tag` is `int`, and the tag is
   not checked.
@@ -96,7 +102,7 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored.
 
-Not yet: unions, `unsigned`, floating point, function pointers,
+Not yet: `unsigned`, floating point, function pointers,
 the comma operator.
 
 ## Statements and expressions

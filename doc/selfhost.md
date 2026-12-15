@@ -81,7 +81,8 @@ In order of need:
    - The blocks address variables through the frame register of a Pascal
      level (`4СЧ3`, `2СЧ3`). Every C function is level 2, so each block is
      rewritten in any case.
-7. **Unions**, for the variant record `ident`.
+7. **Unions**, for the variant record `ident` (done, with anonymous
+   members).
    - The alternative is a flat struct, but that wastes heap: every
      identifier and type is an `ident`, and `new(p; field)` allocates only
      the words up to `field`.

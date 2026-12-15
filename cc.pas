@@ -12,7 +12,7 @@ of='of';end='end';array='array';file='file';set='set';
 % C keywords, truncated to 6 characters like every identifier
 kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
-kenum='enum';kasm='asm';
+kenum='enum';kasm='asm';kunion='union';
 % token codes kept in prev for the multi-character operators and the braces
 obrace='≡241';cbrace='≡242';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
@@ -711,6 +711,7 @@ _( (* getT *)
    | (tok = if) | (tok = else) | (tok = while) | (tok = do) | (tok = for)
    | (tok = kret) | (tok = kbreak) | (tok = kcont) | (tok = kswit) | (tok = case)
    | (tok = kdefau) | (tok = ksizeo) | (tok = kenum) | (tok = goto) | (tok = kasm)
+   | (tok = kunion)
    _then _goto 3;
    tokKind := tkIdent;
    known := F;
@@ -972,7 +973,7 @@ _);
 (* L 3 *) _function isSpec:bool;               % the token starts a declaration
  _(
  isSpec := ((tokKind = tkWord) & ((tok = kint) | (tok = kchar) | (tok = kvoid) | (tok = kstruc)
-     | (tok = kenum)))
+     | (tok = kenum) | (tok = kunion)))
    | ((tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cType));
  _);
 % '*'... [name] ['[' n ']']...; old = the same name defined at this level
@@ -1003,7 +1004,7 @@ _);
 % Declaration specifiers: int, char, void (t = nil), struct, a typedef name.
 % Reads the next token with lookup 0, for a declarator name.
 (*=c- L 3 *) _proced spec(_var t:idptr);
-_var r, f, ft, ft2, old:idptr; nm, fn:alfa; sz, h:int; more:bool;
+_var r, f, ft, ft2, old, g:idptr; nm, fn:alfa; sz, h, bs, i:int; more, un:bool;
 (*=c+*)
 _(
  _if tokKind = tkIdent _then _(
@@ -1039,12 +1040,16 @@ _(
      _if (tokKind = tk0) & (prev = comma) _then _( lookup := 0; getT _);
    _);
    _if (tokKind # tk0) | (prev # cbrace) _then prErr(sSIN, ord(cbrace));
- _) _else _(                                    % struct tag [_( fields _)]
+ _) _else _(                                    % struct|union [tag] [_( fields _)]
+   un := tok = kunion;
    getT;
-   _if tokKind # tkIdent _then _( prErr(sOPIS, 5); t := intType; exit _);
-   nm := tok; h := hash; r := curId;
-   lookup := 0;
-   getT;
+   _if (tokKind = tk0) & (prev = obrace) _then _( nm := O; h := 0; r := _NIL _)
+   _else _if tokKind # tkIdent _then _( prErr(sOPIS, 5); t := intType; exit _)
+   _else _(
+     nm := tok; h := hash; r := curId;
+     lookup := 0;
+     getT;
+   _);
    _if (tokKind = tk0) & (prev = obrace) _then _(
      % a tag used before at this level (sz = -1) is completed in place
      _if (r = _NIL) | (r@.lev # level) | (r@.cl # cType) _then old := _NIL
@@ -1052,8 +1057,8 @@ _(
      _else old := r;
      _if old = _NIL _then _(
        new(r; k);
-       r@ := [nm, level, idTable[h], _NIL, cType, 0, kRec];
-       idTable[h] := r;
+       _if nm = O _then r@ := [nm, level, _NIL, _NIL, cType, 0, kRec]
+       _else _( r@ := [nm, level, idTable[h], _NIL, cType, 0, kRec]; idTable[h] := r _);
      _);
      sz := 0;
      getT;
@@ -1062,12 +1067,32 @@ _(
        _repeat
          declr(ft, fn, ft2, h, old);
          _if ft2 = _NIL _then _( prErr(sOPIS, 2); ft2 := intType _);
-         new(f; fld8);
-         f@ := [fn, level, idTabA[h], _NIL, cField, _NIL, , r];
-         idTabA[h] := f;
-         f@.fld6 := ft2;
-         f@.hi := sz;
-         sz := sz+ft2@.sz;
+         _if un _then bs := 0 _else bs := sz;     % the offset of this member
+         _if (fn = O) & (ft2@.k = kRec) _then _(  % an anonymous struct or union:
+           i := 0;                              % its fields become ours
+           _while i <= 127 _do _(
+             f := idTabA[i];
+             _while f # _NIL _do _(
+               _if (f@.cl = cField) & (f@.fld7 = ft2) _then _(
+                 new(g; fld8);
+                 g@ := [f@.nm, level, idTabA[i], _NIL, cField, _NIL, , r];
+                 idTabA[i] := g;
+                 g@.fld6 := f@.fld6;
+                 g@.hi := f@.hi+bs;
+               _);
+               f := f@.nxt;
+             _);
+             i := i+1;
+           _);
+         _) _else _(
+           new(f; fld8);
+           f@ := [fn, level, idTabA[h], _NIL, cField, _NIL, , r];
+           idTabA[h] := f;
+           f@.fld6 := ft2;
+           f@.hi := bs;
+         _);
+         _if ~un _then sz := sz+ft2@.sz
+         _else _if ft2@.sz > sz _then sz := ft2@.sz;
          more := (tokKind = tk0) & (prev = comma);
          _if more _then _( lookup := 0; getT _)
        _until ~more;
