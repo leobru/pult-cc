@@ -1,0 +1,6025 @@
+/*=K9*/
+/* cc.c: СИ in C, made from cc.pas by tools/p2c.py and tools/ccfix.py */
+
+enum {
+  spaces = '      ',
+  sp = ' ',
+  asg = '\200',
+  c4096 = 4096,
+  T = 1,
+  F = 0,
+  O = '0',
+  branch = 'branch',
+  back = 'back',
+  kexit = 'exit',
+  select = 'select',
+  not = 'not',
+  and = 'and',
+  or = 'or',
+  label = 'label',
+  type = 'type',
+  with = 'with',
+  downto = 'downto',
+  kfor = 'for',
+  repeat = 'repeat',
+  until = 'until',
+  kwhile = 'while',
+  kdo = 'do',
+  to = 'to',
+  go = 'go',
+  kif = 'if',
+  then = 'then',
+  kelse = 'else',
+  kgoto = 'goto',
+  begin = 'begin',
+  in = 'in',
+  kdiv = 'div',
+  mod = 'mod',
+  extern = 'extern',
+  const = 'const',
+  var = 'var',
+  functi = 'functi',
+  proced = 'proced',
+  nil = 'nil',
+  record = 'record',
+  kcase = 'case',
+  of = 'of',
+  end = 'end',
+  array = 'array',
+  file = 'file',
+  set = 'set',
+  kint = 'int',
+  kchar = 'char',
+  kvoid = 'void',
+  kstruc = 'struct',
+  ktyped = 'typede',
+  kret = 'return',
+  kbreak = 'break',
+  kcont = 'contin',
+  kswit = 'switch',
+  kdefau = 'defaul',
+  ksizeo = 'sizeof',
+  kenum = 'enum',
+  kasm = 'asm',
+  kunion = 'union',
+  kunsig = 'unsign',
+  obrace = '\241',
+  cbrace = '\242',
+  oEQ = '\243',
+  oNE = '\244',
+  oANDL = '\245',
+  oORL = '\246',
+  oINC = '\247',
+  oDEC = '\250',
+  oSHL = '\251',
+  oSHR = '\252',
+  oARROW = '\253',
+  oASG = '\254',
+  eofc = '\172',
+  dquote = '\134',
+  escc = '\125',
+  excl = '\133',
+  amp = '\121',
+  bar = '\120',
+  caret = '\115',
+  tilde = '\123',
+  percnt = '\126',
+  termc = '\377',
+  undsc = '_',
+  chn = 'n',
+  chL = 'L',
+  chA = 'A',
+  chK = 'K',
+  qmark = '\136',
+  icomma = /*=A0*/ ',',
+  icolon = ':',
+  ieq = '=',
+  e050 = 'Э050',
+  asn = 'СД',
+  vm = 'ВМ',
+  yta = 'МР',
+  xts = 'СМ',
+  mv = 'МВ',
+  utm = 'СА',
+  pi = 'ПИ',
+  aox = 'ЛС',
+  wtc = 'ИК',
+  ntr = 'РА',
+  mul = 'АУ',
+  div = 'АД',
+  add = 'АС',
+  rsub = 'ОВ',
+  xxta = 'СЧ',
+  utc = 'ИА',
+  sub = 'АВ',
+  vtm = 'ПА',
+  ita = 'ВИ',
+  uj = 'ПБ',
+  u1a = 'У1',
+  uza = 'У0',
+  avx = 'ИЗ',
+  aex = 'СР',
+  vjm = 'ПВ',
+  atx = 'ЗЧ',
+  aax = 'ЛУ',
+  z64 = 'Z64',
+  bp = '10',
+  bputc = '10ИА',
+  istar = '*',
+  zz = /*=A1*/ 'z',
+  c127 = 127,
+  i6 = 06400000000000006,
+  c100 = 100,
+  auANY = 0,
+  auINT = 1,
+  auSETINT = 2,
+  auFL = 3,
+  auSETFL = 4,
+  cType = 0,
+  cConst = 1,
+  cVar = 2,
+  cFun = 3,
+  cField = 4,
+  cCase = 5,
+  c6 = 6,
+  kSc = 0,
+  kRng = 1,
+  kPtr = 2,
+  kSet = 3,
+  kArr = 4,
+  kRec = 5,
+  kFile = 6,
+  kAlias = 7,
+  ekCONST = 0,
+  ek1 = 1,
+  ek2 = 2,
+  ek3 = 3,
+  tk0 = 0,
+  tkIdent = 1,
+  tkWord = 2,
+  tkInt = 3,
+  tkStr = 4,
+  tkReal = 5,
+  tkChar = 6,
+  tkField = 7,
+  block = 'БЛОК',
+  arrow = '@',
+  dot = '.',
+  oparen = '(',
+  colon = ':',
+  semi = ';',
+  lt = '<',
+  gt = '>',
+  star = '*',
+  slash = '/',
+  minus = '-',
+  plus = '+',
+  eq = '=',
+  neq = '#',
+  qu = '\'',
+  comma = ',',
+  cparen = ')',
+  obrack = '[',
+  cbrack = ']',
+  sLEX = 'ЛЕКС',
+  sSIN = 'СИНТ',
+  sOPIS = 'ОПИС',
+  sVYR = 'ВЫР',
+  sOPER = 'ОПЕР',
+  sVYZ = 'ВЫЗОВ',
+  iso0 = /*=A0*/ '\060\061\062\063\064\065',
+  iso1 = '\066\067\070\071\053\055',
+  iso2 = '\057\054\056\040\027\100',
+  iso3 = '\050\051\006\075\073\133',
+  iso4 = '\135\052\140\047\043\074',
+  iso5 = '\076\072\101\142\102\147',
+  iso6 = '\144\105\166\172\151\152',
+  iso7 = '\113\154\115\110\117\160',
+  iso8 = '\120\103\124\131\146\130',
+  iso9 = '\143\176\173\175\171\170',
+  iso10 = '\174\140\161\104\106\107',
+  iso11 = '\111\112\114\116\121\122',
+  iso12 = '\123\125\126\127\132\136',
+  iso13 = '\016\017\174\046\034\176',
+  iso14 = '\032\134\045\044\077\055',
+  iso15 = '\137\041\042\005\077\047',
+  oneЖ1 = '13',
+  zero = '12',
+  e48 = 04000000000000000,
+  imod = 'MOD',
+  fLD = 3,
+  fTRUNC = 4,
+  fNEG = 6,
+  fSUB = 7,
+  fZERO = 8,
+  fLDSTK = 10,
+  fLEA = 11,
+  fUVTM15 = 12,
+  fVTM11 = 13,
+  fAU23 = 15,
+  fORZ64 = 16,
+  fIMUL = 17,
+  fTOREAL = 18,
+  fPSH = 19,
+  fMOD2 = 20,
+  fADD1 = 21,
+  fSUB1 = 22,
+  fCHKPARM = 24,
+  fWTC = 25,
+  fEMPTY = 26,
+  fXTS = 27,
+  fLAB = 0,
+  fGOTO = 1,
+  fU1A = 2,
+  fUZA = 3,
+  fCMD = 4,
+  fBCALL = 5,
+  fVTM15 = 7,
+  fBVTM15 = 8,
+  fSTKOP = 9,
+  fPUSH = 10,
+  fCALL = 11,
+  fFIXRT = 12,
+  fST11 = 14,
+  fVJM14 = 15,
+  fSETREG = 16,
+  fEQ = 17,
+  fMATH = 19,
+  fMVSTK = 20,
+  fOVFL = 22,
+  fCALL1 = 23,
+  c2iM = 'ЛЧ',
+  cLAB = 0,
+  cGOTO = 1,
+  call14 = 8,
+  cLEA = 11,
+  call16 = 12,
+  cCOPY = 14,
+  mask = '070000',
+  max = 1000000000000,
+  ENDENUM
+};
+struct word {
+  union {
+    struct {
+      unsigned a;
+    };
+    struct {
+      int b;
+    };
+    struct {
+      int i;
+    };
+    struct {
+      struct ident *id;
+    };
+    struct {
+      int r;
+    };
+  };
+};
+struct typchain {
+  struct typchain *nxt;
+  struct ident *t1;
+  struct ident *t2;
+};
+struct ident {
+  unsigned nm;
+  unsigned lev;
+  struct ident *nxt;
+  struct ident *bas;
+  int cl;
+  union {
+    struct {
+      int sz;
+      int k;
+      union {
+        struct {
+          int lo;
+          int hi;
+        };
+        struct {
+          int max;
+          unsigned lstoff;
+        };
+        struct {
+          struct ident *rng;
+          unsigned eszoff;
+        };
+        struct {
+          int pck;
+        };
+      };
+    };
+    struct {
+      struct ident *vty;
+      unsigned off;
+      int trace;
+    };
+    struct {
+      struct ident *ety;
+      unsigned eoff;
+      struct ident *nxtelt;
+    };
+    struct {
+      struct ident *fld5;
+      struct ident *fld6;
+      struct ident *fld7;
+      struct ident *fld8;
+    };
+    struct {
+      struct word cs5;
+      int cs6;
+      struct word cs7;
+      struct word cs8;
+    };
+    struct {
+      struct ident *fty;
+      unsigned desc;
+      struct ident *alist;
+      unsigned lbl;
+      unsigned orignm;
+      int args;
+      struct ident *chain;
+      struct ident *setup;
+    };
+  };
+};
+struct expr {
+  int ek;
+  unsigned off;
+  unsigned reg;
+  struct ident *ty;
+  struct inst *in;
+  int inv;
+};
+struct inst {
+  struct inst *nxt;
+  int au;
+  unsigned m;
+  unsigned op;
+  unsigned a;
+};
+int ich, och;                 /* input@, output@ */
+/* Pascal-autocode built-ins without a СИ counterpart */
+int isletr(int c) { return c >= 040 && c <= 0114; }
+int iabs(int x) { if (x < 0) return -x; return x; }
+/* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
+int pck(int *v) { int w, k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
+void unpck(int *v, int w) { int k; for (k = 5; k >= 0; k--) { v[k] = w & 0377; w = w >> 8; } }
+int errcnt;
+int maxerr;
+int nLex;
+int lineNum;
+int hash;
+int ival;
+int poolIdx;
+int strLen;
+int poolStart;
+int poolAddr;
+int modeK;
+int reqAU;
+int curAU;
+unsigned XTA;
+unsigned tok;
+unsigned level;
+unsigned curOff;
+unsigned curLab;
+unsigned basReg;
+unsigned brkLab;
+unsigned contLab;
+int endl;
+int seqGOST;
+int seqITM;
+int prev;
+int asgOp;
+int tokKind;
+int lookup;
+struct word cv;
+int known;
+int leftInsn;
+int errSeen;
+int modeC;
+int modeL;
+int modeM;
+int silent;
+int modeX;
+struct ident *curId;
+struct ident *fwdProcList;
+struct ident *curRec;
+struct ident *ptrType;
+struct ident *setType;
+struct ident *boolType;
+struct ident *intType;
+struct ident *realType;
+struct ident *charType;
+struct ident *alfaType;
+struct ident *mainId;
+struct inst *gInit;
+int bytes;
+int litEnc;
+int labN;
+int labB;
+unsigned labNm[32];
+unsigned labA[32];
+int labD[32];
+unsigned exitLab;
+int heapUse;
+unsigned inv6;
+unsigned c40;
+unsigned c377;
+unsigned cHi;
+unsigned cAll;
+unsigned rets[6][6];
+unsigned extras[17];
+struct ident *idTable[128];
+struct ident *idTabA[128];
+int pool[4096];
+struct typchain *tchain;
+int elapsed;
+void wrInt(int i)
+{
+  printi(i);
+}
+void fatal(int i)
+{
+  rewrite();
+  if (i == 0)
+    putstr(/*=A1*/ "ВСТРЕТИЛСЯ КОНЕЦ ФАЙЛА");
+  else
+    {
+      putstr("ОБНАРУЖЕНО ");
+      printi(errcnt);
+      putstr(" ОШИБ.");
+    }
+  putchar('\n');
+  asm("ПБ76002=,");                      /* back to ПУЛЬТ */
+}
+void P3330(void)
+{
+  int i;
+  int j;
+  int ii;
+  int m;
+  unsigned a;
+  /* P3330 */
+  putstr(/*=A0*/ "У;А1,К;");
+  for (i = 3; i <= 8; i++)
+    for (j = 1; j <= i - 2; j++)
+      {
+        a = rets[i - 3][j - 1];
+        if (a != O)
+          {
+            ГГ(a);
+            putchar(icolon);
+            ii = i;
+            ГГ('13ПИ');
+            a = mapia(i);
+            ГГ(a);
+            while (ii >= j + 2)
+              {
+                { ГГ('='); ГГ(a); ГГ('СЧ2,УИ'); }
+                m = ii - 1;
+                a = mapia(m);
+                ГГ(a);
+                ii = ii - 1;
+              }
+            ГГ('=16ПБ,');
+          }
+      }
+  /* Routine entry helpers Z2..Z7, for the levels in use */
+  i = 2;
+  while (i <= 7)
+    {
+      if (extras[i - 1] != O)
+        { putchar('Z'); printi(i); putstr(":РА3=ВИ13,17ПИ13=17ПИ"); printi(i); putstr(",ВМ16=ВМ"); printi((i - 1)); putstr(",13ЗЧ2=14ПБ,"); }
+      i = i + 1;
+    }
+  putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,");
+}
+unsigned getDate(void)
+{
+  unsigned rsl;
+  int k;
+  unsigned l;
+  k = 00000377777600000;
+  l = '3 1   ';
+  /* the date from Э050 114 into l; rsl is slot 3, k 4, l 5, as in Pascal */
+  asm("Э050114=,2СБ4=2РБ5,СД120=2ЗЧ4,МР=СД70,2ЗЧ5=МР,2СМ5=СД140,17ЛС=2СМ4,СД60=17ЛС,ПБВЫХ=,");
+  return rsl;
+}
+void printOct(unsigned v)               /* 16 octal digits */
+{
+  int k;
+  for (k = 0; k < 16; k++) {
+    putchar((v >> 45) & 7);
+    v = v << 3;
+  }
+}
+void programme(unsigned *a21, struct ident **a22)
+{
+  struct ident *obj1;
+  struct ident *obj2;
+  struct expr e1;
+  struct expr e2;
+  unsigned v26;
+  unsigned v27;
+  unsigned v28;
+  unsigned v2B;
+  unsigned v2V;
+  unsigned v2T;
+  int v2D;
+  int lb0;
+  int lb1;
+  int v2J;
+  struct ident *v2L;
+  struct ident *v25;
+  int caseN;
+  int swBase;
+  unsigned swDef;
+  unsigned caseL[200];
+  unsigned caseC[200];
+  int caseK[200];
+  int gsN;
+  unsigned gsD[32];
+  unsigned gsS[32];
+  struct ident *gsT[32];
+  void doExpr(struct expr *e);
+  void binop(int op, struct expr *e, struct expr *r);
+  void unary(struct expr *e);
+  void decl(void);
+  int inverse(int i)
+  {
+    int rsl;
+    int v31;
+    int v32;
+    int v33;
+    /* 1.0/real(i) + 2^47, plus 1 cyclically: i is slot 3, rsl 4, v31 5,
+       v32 6, v33 7 (Pascal: result 3, i 4); R makes i real */
+    v31 = e48;
+    v32 = 04050000000000000;              /* 1.0 */
+    asm("3СЧ3=16ПВR,");
+    asm("3ЗЧ7=3СЧ6,РА3=3АД7,3АС5=ЦС13,ПБВЫХ=,");
+    return rsl;
+  }
+  void alfAdd(unsigned *ret, int val)
+  {
+    int i;
+    i = mapai((*ret));
+    (*ret) = mapia(val + i);
+  }
+  void putSep(void)
+  {
+    if (leftInsn)
+      och = ieq;
+    else
+      och = icomma;
+    leftInsn = !leftInsn;
+    curLab = O;
+    putchar(och);
+  }
+  void putInsn(unsigned a31)
+  {
+    ГГ(a31);
+    putSep();
+  }
+  void modBase(void)
+  {
+    if (modeX)
+      putInsn(bputc);
+  }
+  void idxBase(void)
+  {
+    if (modeX)
+      ГГ(bp);
+  }
+  void basInsn(unsigned a31)
+  {
+    idxBase();
+    putInsn(a31);
+  }
+  void putIarg(unsigned a31, unsigned a32)
+  {
+    { ГГ(a31); ГГ(a32); }
+    putSep();
+  }
+  void putAlign(unsigned a31)
+  {
+    ГГ(a31);
+    if (leftInsn)
+      putstr("=,");
+    else
+      {
+        putchar(icomma);
+        leftInsn = T;
+      }
+    curLab = O;
+  }
+  void align(void)
+  {
+    if (!leftInsn)
+      {
+        putchar(icomma);
+        leftInsn = !leftInsn;
+      }
+  }
+  void setAUInt(void)
+  {
+    if (curAU != 1)
+      {
+        putInsn('РА7');
+        curAU = 1;
+      }
+  }
+  void metka(unsigned a31)
+  {
+    align();
+    ГГ(a31);
+    putchar(icolon);
+    setAUInt();
+    curLab = a31;
+  }
+  void dump(struct inst *K)
+  {
+    unsigned T;
+    struct inst *N;
+   q:
+    if (K == 0)
+      return;
+   qX: ;
+    if (K->nxt != 0)
+      {
+        if (((((K->op == XTA)) && ((K->nxt->op == atx))) && ((K->nxt->m == '17'))) && ((K->nxt->a == O)))
+          {
+            K->op = xts;
+            if (K->m == O)
+              K->m = basReg;
+            N = K->nxt;
+            K->nxt = K->nxt->nxt;
+          }
+        else
+          if (((((K->nxt->op == wtc)) || ((K->nxt->op == utc)))) && ((K->au != auANY)))
+            {
+              N = K->nxt;
+             loop:
+              while (N->nxt != 0)
+                {
+                  T = N->nxt->op;
+                  if (((T == utc)) || ((T == wtc)))
+                    N = N->nxt;
+                  else
+                    goto loopX;
+                }
+             loopX: ;
+              N->au = K->au;
+            }
+        dump(K->nxt);
+      }
+    /* 4017 */
+    switch (K->au) {
+    case auANY:
+
+      break;
+    case auINT:
+      if (curAU != 1)
+        {
+          putInsn('РА3');
+          curAU = 1;
+        }
+      break;
+    case auSETINT:
+      curAU = 1;
+      break;
+    case auFL:
+      if (curAU != 2)
+        {
+          putInsn('РА');
+          curAU = 2;
+        }
+      break;
+    case auSETFL:
+      curAU = 2;
+      break;
+    }
+    /* 4050 */
+    if (K->m == c2iM)
+      {
+        /* The jump lands on a left-half load of the false value; on the */
+        /* fall-through ИА (in the right half before it) moves the load to the */
+        /* other constant: no ПБ, one label. */
+        T = K->a;
+        if (T == O)
+          {
+            T = tnl();
+            if (basReg != O)
+              ГГ(basReg);
+            putIarg(K->op, T);
+          }
+        setAUInt();
+        if (leftInsn)
+          putInsn(utc);
+        if (K->op == '1')
+          putIarg(utc, '-1');
+        else
+          putIarg(utc, '1');
+        metka(T);
+        if (basReg != O)
+          ГГ(basReg);
+        if (K->op == '1')
+          putIarg(XTA, oneЖ1);
+        else
+          putIarg(XTA, zero);
+      }
+    else
+      if (K->m == label)
+        if (K->a != O)
+          metka(K->a);
+        else
+          {
+            T = tnl();
+            align();
+            putstr("10ПВУРЕГ=,");
+            { ГГ(T); ГГ(':10СА-'); }
+            putInsn(T);
+          }
+      else
+        {
+          if ((K->m != O))
+            ГГ(K->m);
+          /* There is a way to write the condition below without resorting to */
+          /* disabling type checking, by using unions and bit sets; */
+          /* it results in differences using const 0 in location 0 vs the constant pool. */
+          if ((((((((K->a & mask) != 0)) && (((K->a & 07777400000000000) == 0))) && (((K->a & mask) != mask))) && ((K->op != utm))) && ((K->op != utc))) && ((K->op != wtc)))
+            {
+              ГГ(utc);
+              if (K->a != O)
+                putInsn(K->a);
+              ГГ(K->op);
+            }
+          else
+            {
+              ГГ(K->op);
+              if (K->a != O)
+                ГГ(K->a);
+            }
+          putSep();
+          if (((K->op == vjm)) || ((K->op == 'Э050')))
+            align();
+        }
+  }
+  void prErr(unsigned a31, int a32)
+  {
+    if (silent)
+      return;
+    rewrite();
+    /* drop the autocode, keep the messages */
+    /* error messages */
+    { ГГ(/*=A1*/ '***ОШ.'); ГГ(a31); ГГ('='); }
+    wrInt(a32);
+    ГГ(' СТР.=');
+    wrInt(lineNum);
+    ГГ('.NLЕХ=');
+    wrInt(nLex);
+    { ГГ('.ИД='); ГГ(tok); ГГ('.СИМ='); ГГ(prev); }
+    { putstr(".КОНТЕКСТ"); putchar('\n'); }
+    asm("16ПВСТХТ=,");                    /* АДСИС: the source context */
+    errSeen = T;
+    errcnt = errcnt + 1;
+    if (errcnt > maxerr)
+      fatal(1);
+  }
+  void error(unsigned a31, int a32)
+  {
+    silent = F;
+    prErr(a31, a32);
+    fatal(1);
+  }
+  void sysErr(int n)
+  {
+    error('SУS', n);
+  }
+  void L4225(int a31)
+  {
+    unsigned v31;
+    struct ident *v32;
+    curLab = O;
+    switch (a31) {
+    case 1:
+      if (level != /*=A0*/ '1')
+        ГГ('ПБВЫХ');
+      else
+        {
+          ГГ('ПБЕ');
+          if (v2V != O)
+            ГГ('F');
+        }
+      break;
+    case 0:
+      {
+        v32 = (*a22);
+        align();
+        if (level != '1')
+          {
+            a31 = mapai(level);
+            extras[a31 - 1] = utc;
+          }
+        if (!v2J)
+          putchar(istar);
+        ГГ(v32->orignm);
+        putchar(icolon);
+        v31 = МАРЯГА(v32->nm);
+        if ((v31 == v32->orignm))
+          {
+            putstr("10ПВУРЕГ=,10СА-");
+            ГГ(v32->orignm);
+            putstr("(1)=14ПВСН,");
+          }
+        a31 = 3;
+        /* [0..2] links, then the parameters */
+        v31 = a31;
+        if (v32->args > 1)
+          {
+            v31 = mapia(-(a31 + v32->args));
+            a31 = mapai(level);
+          }
+        if (v32->args == 0)
+          {
+            ГГ('14ПВZ');
+            putAlign(level);
+          }
+        else if (v32->args == 1)
+          {
+            { ГГ('17ЗЧ'); ГГ(v31); ГГ('=14ПВZ'); ГГ(level); }
+            putchar(icomma);
+          }
+        else
+          {
+            putstr("ВМ13=17СА");
+            ГГ(v31);
+            { putstr(",РА3=17ПИ13,17ПИ"); printi(a31); putstr("=ВМ16,ВМ"); printi((a31 - 1)); putstr("=13ЗЧ2,"); }
+          }
+        v31 = МАРЯГА(v32->nm);
+        { ГГ('`'); ГГ(v31); ГГ('`17СА'); ГГ(v32->lbl); }
+        curAU = 1;
+      }
+      break;
+    }
+    putSep();
+  }
+  void cmd(int a31, unsigned a32)
+  {
+    unsigned v31;
+    if (modeX)
+      if ((a31 < 4))
+        if ((a31 != 0))
+          ГГ(bp);
+      else if ((((a31 == 11)) || ((a31 == 10))) || ((a31 == 8)))
+        putInsn(bputc);
+    switch (a31) {
+    case cLAB:
+      {
+        align();
+        ГГ(a32);
+        putchar(icolon);
+        curLab = a32;
+        return;
+      }
+      break;
+    case cGOTO:
+      {
+        ГГ(uj);
+       L4412:
+        ГГ(a32);
+      }
+      break;
+    case 2:
+      {
+        ГГ('У1');
+        goto L4412;
+      }
+      break;
+    case 3:
+      {
+        ГГ('У0');
+        goto L4412;
+      }
+      break;
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 9:
+      error(in, a31);
+      break;
+    case 8:
+      {
+        ГГ('14ПВ');
+       L4424:
+        putAlign(a32);
+        return;
+      }
+      break;
+    case 10:
+      {
+        ГГ('12ПА');
+        goto L4412;
+      }
+      break;
+    case 11:
+     L4431:
+      {
+        ГГ('15ПА');
+        goto L4412;
+      }
+      break;
+    case 12:
+      {
+        ГГ('16ПВ');
+        goto L4424;
+      }
+      break;
+    case 13:
+      goto L4431;
+      break;
+    case cCOPY:
+      {
+        { ГГ('15ПА-'); ГГ(a32); }
+        putSep();
+        v31 = tnl();
+        metka(v31);
+        putstr("12ИА=15СЧ");
+        ГГ(a32);
+        putstr(",16ИА=15ЗЧ");
+        ГГ(a32);
+        putchar(icomma);
+        if (modeX)
+          {
+            putstr("10ИА=15КЦ");
+            ГГ(v31);
+            putchar(icomma);
+            return;
+          }
+        else
+          {
+            { ГГ('15КЦ'); ГГ(v31); }
+          }
+      }
+      break;
+    }
+    putSep();
+  }
+  void P4511(int a31, unsigned a32, unsigned a33)
+  {
+    if (a31 == 5)
+      {
+        align();
+        modBase();
+        { ГГ('15ПА'); ГГ(a32); }
+        putstr("=ВИ15,СД");
+        ГГ(a33);
+        putstr("=13ЛС1,13ЗЧ1");
+        putSep();
+      }
+    else if (a31 == 6)
+      {
+        { ГГ('12ПА-'); ГГ(a33); }
+        putSep();
+        modBase();
+        { ГГ('15ПА'); ГГ(a32); }
+        putSep();
+        putAlign('14ПВГТ');
+      }
+    else
+      { ГГ('Э;'); ГГ(a32); ГГ(icolon); ГГ(a33); ГГ(',К;'); }
+  }
+  void init(void)
+  {
+    int i;
+    int j;
+    void preDecl(unsigned a41, struct ident **a42)
+    {
+      int v41;
+      struct ident *v42;
+      v42 = (struct ident *)malloc(9);
+      /* predeclared objects are made of same size 9 */
+      v41 = mapai((a41 & '177'));
+      {
+        v42->nm = a41;
+        v42->lev = 0;
+        v42->nxt = idTable[v41];
+        v42->bas = 0;
+        v42->cl = 0;
+        v42->sz = 1;
+        v42->k = 0;
+      }
+      idTable[v41] = v42;
+      (*a42) = v42;
+    }
+    void declStFun(unsigned name)
+    {
+      struct ident *p;
+      p = (struct ident *)malloc(6);
+      i = mapai((name & '177'));
+      {
+        p->nm = name;
+        p->lev = 0;
+        p->nxt = idTable[i];
+        p->cl = cFun;
+        p->sz = curId;
+      }
+      p->bas = ival;
+      ival = ival + 1;
+      idTable[i] = p;
+    }
+    /* init */
+    i = 0;
+    while (i <= 127)
+      {
+        idTable[i] = 0;
+        idTabA[i] = 0;
+        i = i + 1;
+      }
+    lineNum = 1;
+    level = lineNum;
+    leftInsn = T;
+    modeM = T;
+    curAU = 1;
+    reqAU = 0;
+    lookup = 0;
+    nLex = 0;
+    errSeen = F;
+    silent = F;
+    modeX = F;
+    modeC = F;
+    modeL = F;
+    litEnc = 1;
+    labN = 0;
+    labB = 0;
+    exitLab = O;
+    heapUse = F;
+    basReg = O;
+    brkLab = O;
+    contLab = O;
+    XTA = xxta;
+    endl = 0175;
+    modeK = 100;
+    poolStart = (int)&pool[9 - 1];
+    poolAddr = poolStart - 9;
+    tchain = 0;
+    curRec = 0;
+    gInit = 0;
+    mainId = 0;
+    bytes = F;
+    alfaType = 0;
+    realType = 0;
+    setType = 0;
+    errcnt = 0;
+    maxerr = 10;
+    pool[9 - 1] = 0;
+    pool[9 + 1 - 1] = 0;
+    pool[9 + 2 - 1] = 1;
+    poolIdx = 11;
+    seqGOST = /*=A1*/ 'А';
+    seqITM = МАРГА(seqGOST);
+    tnlset(seqITM);
+    i = 1;
+    while (i <= 17)
+      {
+        extras[i - 1] = O;
+        i = i + 1;
+      }
+    i = 3;
+    while (i <= 8)
+      {
+        j = 1;
+        while (j <= i - 2)
+          {
+            rets[i - 3][j - 1] = O;
+            j = j + 1;
+          }
+        i = i + 1;
+      }
+    preDecl(O, &boolType);
+    preDecl(O, &intType);
+    preDecl(O, &alfaType);
+    /* unsigned: a whole word */
+    preDecl(O, &charType);
+    preDecl(O, &ptrType);
+    ptrType->k = kPtr;
+    fwdProcList = intType;
+    /* sentinel: no prototype pending */
+    curId = 0;
+    ival = 0;
+    declStFun('putcha');
+    /* 0 */
+    declStFun('printi');
+    /* 1 */
+    declStFun('puts');
+    /* 2 */
+    declStFun('putstr');
+    /* 3, statements */
+    declStFun('ГГ');
+    /* 4 */
+    declStFun('rewrit');
+    /* 5 */
+    declStFun('releas');
+    /* 6 */
+    declStFun('exit');
+    /* 7 */
+    declStFun('getcha');
+    /* 8, values */
+    declStFun('malloc');
+    /* 9 */
+    declStFun('mark');
+    /* 10 */
+    declStFun('tnl');
+    /* 11 */
+    declStFun('МАРГА');
+    /* 12 */
+    declStFun('МАРЯГА');
+    /* 13 */
+    declStFun('mapia');
+    /* 14 */
+    declStFun('mapai');
+    /* 15 */
+    declStFun('tnlset');
+  }
+  unsigned withSp(unsigned a31)
+  {
+    unsigned rsl;
+    int a[13];
+    int i;
+    unpck(&a[1], a31);
+    a31 = spaces;
+    unpck(&a[7], a31);
+    i = 1;
+    while (i <= 6)
+      {
+        if (a[i] != 0)
+          {
+            a31 = pck(&a[i]);
+            rsl = a31;
+            return rsl;
+          }
+        i = i + 1;
+      }
+    return rsl;
+  }
+  void orExp64(int *a31, int *a32)
+  {
+    (*a32) = (*a31) | 06400000000000000;  /* 015 shifted out through Y */
+  }
+  void putConst(unsigned *offset, int force)
+  {
+    int i;
+    if (!force)                           /* the same word already in the pool */
+      for (i = 9; i <= poolIdx; i++)
+        if (pool[i - 1] == cv.i) {
+          (*offset) = mapia(i);
+          return;
+        }
+    poolIdx = poolIdx + 1;
+    if (poolIdx >= 4096)
+      sysErr(23);
+    pool[poolIdx - 1] = cv.i;
+    (*offset) = mapia(poolIdx);
+  }
+  int encCh(int c)
+  {
+    int rsl;
+    int v[6];
+    unsigned w;
+    if (litEnc == 1)
+      rsl = c;
+    else
+      if (litEnc == 0)
+        {
+          c = МАРГА(c);
+          rsl = c;
+        }
+      else
+        if (c > 95)
+          rsl = c;
+        else
+          {
+            switch (c / 6) {
+            case 0:
+              w = iso0;
+              break;
+            case 1:
+              w = iso1;
+              break;
+            case 2:
+              w = iso2;
+              break;
+            case 3:
+              w = iso3;
+              break;
+            case 4:
+              w = iso4;
+              break;
+            case 5:
+              w = iso5;
+              break;
+            case 6:
+              w = iso6;
+              break;
+            case 7:
+              w = iso7;
+              break;
+            case 8:
+              w = iso8;
+              break;
+            case 9:
+              w = iso9;
+              break;
+            case 10:
+              w = iso10;
+              break;
+            case 11:
+              w = iso11;
+              break;
+            case 12:
+              w = iso12;
+              break;
+            case 13:
+              w = iso13;
+              break;
+            case 14:
+              w = iso14;
+              break;
+            case 15:
+              w = iso15;
+              break;
+            }
+            unpck(&v[0], w);
+            rsl = v[c % 6];
+          }
+    return rsl;
+  }
+  int litCh(void)
+  {
+    int rsl;
+    int n;
+    int k;
+    if (ich != escc)
+      {
+        rsl = encCh(ich);
+        ich = getchar();
+        return rsl;
+      }
+    ich = getchar();
+    if (ich == chn)
+      {
+        rsl = endl;
+        ich = getchar();
+        return rsl;
+      }
+    if (ich > /*=A0*/ '7')
+      {
+        rsl = encCh(ich);
+        ich = getchar();
+        return rsl;
+      }
+    n = 0;
+    k = 0;
+    while (((ich <= '7')) && ((k < 3)))
+      {
+        n = n * 8 + ich;
+        k = k + 1;
+        ich = getchar();
+      }
+    if ((((k == 1)) && ((n == 0))) && ((litEnc != 2)))
+      n = 255;
+    /* \0: the terminator */
+    if (n > 255)
+      prErr(sLEX, 3);
+    rsl = n;
+    return rsl;
+  }
+  void getT(void)
+  {
+    int v31[13];
+    int i;
+    int k;
+    int lk;
+    int c;
+    unsigned w;
+    int first;
+    void scanErr(int n)
+    {
+      prErr(sLEX, n);
+    }
+    void getId(void)
+    {
+      unsigned t;
+      int i;
+      t = O;
+      i = 1;
+      while ((isletr(ich)) || ((ich < 10)))
+        {
+          if (i < 7)
+            {
+              i = i + 1;
+              t = (t << 8) | ich;
+              /* t := (t << 8) | input@ */
+            }
+          ich = getchar();
+        }
+      tok = t;
+    }
+    void skipCm(void)
+    {
+      int c;
+      if (ich == eq)
+        {
+          ich = getchar();
+          if (ich == chL)
+            modeL = T;
+          else
+            if (ich == chA)
+              {
+                ich = getchar();
+                if (ich > '2')
+                  scanErr(8);
+                else
+                  litEnc = ich;
+              }
+            else
+              if (ich == chK)
+                {
+                  /* /*=Kn* /: a heap of n K words */
+                  ich = getchar();
+                  modeK = 0;
+                  while (ich <= '9')
+                    {
+                      modeK = modeK * 10 + ich;
+                      ich = getchar();
+                    }
+                  if (((modeK == 0)) || ((modeK > 25)))
+                    {
+                      scanErr(8);
+                      modeK = 100;
+                    }
+                }
+        }
+     L1:
+      c = ich;
+      if (c == eofc)
+        fatal(0);
+      ich = getchar();
+      if (c == endl)
+        {
+          lineNum = lineNum + 1;
+          nLex = 0;
+        }
+      else
+        if (((c == star)) && ((ich == slash)))
+          {
+            ich = getchar();
+            return;
+          }
+      goto L1;
+    }
+    /* getT */
+    lk = lookup;
+    /* lookup applies to this token only */
+    lookup = 1;
+   L1:
+    while (((ich == sp)) || ((ich > asg)))
+      ich = getchar();
+    if (ich == endl)
+      {
+        lineNum = lineNum + 1;
+        nLex = 0;
+        ich = getchar();
+        goto L1;
+      }
+    tokKind = tk0;
+    if (ich == slash)
+      {
+        ich = getchar();
+        if (ich == star)
+          {
+            ich = getchar();
+            skipCm();
+            goto L1;
+          }
+        prev = slash;
+        goto L2;
+      }
+    nLex = nLex + 1;
+    if (isletr(ich))
+      {
+        getId();
+        tokKind = tkWord;
+        if (((((((((((((((((((((((tok == kint)) || ((tok == kchar))) || ((tok == kvoid))) || ((tok == kstruc))) || ((tok == ktyped))) || ((tok == kif))) || ((tok == kelse))) || ((tok == kwhile))) || ((tok == kdo))) || ((tok == kfor))) || ((tok == kret))) || ((tok == kbreak))) || ((tok == kcont))) || ((tok == kswit))) || ((tok == kcase))) || ((tok == kdefau))) || ((tok == ksizeo))) || ((tok == kenum))) || ((tok == kgoto))) || ((tok == kasm))) || ((tok == kunion))) || ((tok == kunsig)))
+          goto L3;
+        tokKind = tkIdent;
+        known = F;
+        hash = mapai((tok & '000177'));
+        switch (lk) {
+        case 0:
+          {
+            /* definition: the current level only */
+            curId = idTable[hash];
+            while (curId != 0)
+              {
+                if (curId->lev == level)
+                  {
+                    if (curId->nm != tok)
+                      curId = curId->nxt;
+                    else
+                      {
+                        known = T;
+                        goto L3;
+                      }
+                  }
+                else
+                  goto L3;
+              }
+          }
+          break;
+        case 1:
+        case 2:
+          {
+            curId = idTable[hash];
+            while (curId != 0)
+              {
+                if (curId->nm != tok)
+                  curId = curId->nxt;
+                else
+                  goto L3;
+              }
+          }
+          break;
+        case 3:
+          {
+            /* a field of curRec */
+            curId = idTabA[hash];
+            tokKind = tkField;
+            while (curId != 0)
+              {
+                if (curId->nm != tok)
+                  curId = curId->nxt;
+                else
+                  if (curRec == curId->nxtelt)
+                    goto L3;
+                  else
+                    curId = curId->nxt;
+              }
+          }
+          break;
+        }
+       L3:
+        lookup = 1;
+        prev = 254;
+        return;
+      }
+    if (ich <= '9')
+      {
+        tokKind = tkInt;
+        ival = 0;
+        if (ich == '0')
+          {
+            /* octal: up to 16 digits, a whole word */
+            i = 0;
+            k = 0;
+            /* the high and the low 24 bits */
+            do {
+              if (ich > '7')
+                scanErr(9);
+              i = i * 8 + (k / 2097152);
+              k = ((k % 2097152)) * 8 + ich;
+              ich = getchar();
+            } while (!(ich > '9'));
+            if (i >= 16777216)
+              {
+                scanErr(7);
+                i = 0;
+              }
+            v31[0] = i / 65536;
+            v31[1] = (i / 256) % 256;
+            v31[2] = i % 256;
+            v31[3] = k / 65536;
+            v31[4] = (k / 256) % 256;
+            v31[5] = k % 256;
+            cv.a = pck(&v31[0]);
+            ival = cv.i;
+            goto L3;
+          }
+        i = 10;
+        do {
+          if (ival > max)
+            {
+              scanErr(7);
+              ival = 0;
+            }
+          ival = i * ival + ich;
+          ich = getchar();
+        } while (!(ich > '9'));
+        goto L3;
+      }
+    if (ich == qu)
+      {
+        /* 'c', or up to 6 characters packed as a word like an alfa: right- */
+        /* justified, with leading zero bytes; such a constant is an int */
+        ich = getchar();
+        i = 0;
+        while ((((ich != qu)) && ((ich != endl))) && ((ich != eofc)))
+          {
+            c = litCh();
+            if (i < 6)
+              v31[i] = c;
+            i = i + 1;
+          }
+        if ((((ich != qu)) || ((i == 0))) || ((i > 6)))
+          scanErr(2);
+        if (ich == qu)
+          ich = getchar();
+        if (i > 6)
+          i = 6;
+        if (i <= 1)
+          {
+            ival = v31[0];
+            tokKind = tkChar;
+          }
+        else
+          {
+            while (i < 6)
+              {
+                for (k = 5; k >= 1; k--)
+                  v31[k] = v31[k - 1];
+                v31[0] = 0;
+                i = i + 1;
+              }
+            cv.a = pck(&v31[0]);
+            ival = cv.i;
+            tokKind = tkInt;
+          }
+        goto L3;
+      }
+    if (ich == dquote)
+      {
+        /* packed 6 characters a word, then the terminator; tok = the first word */
+        ich = getchar();
+        tokKind = tkStr;
+        strLen = 0;
+        known = F;
+        first = T;
+        i = 0;
+       loop:
+        {
+          if (ich == eofc)
+            fatal(0);
+          if (ich == dquote)
+            {
+              if (litEnc == 2)
+                c = 0;
+              else
+                c = termc;
+              /* KOI-7 ends with 000 */
+              known = T;
+              ich = getchar();
+            }
+          else
+            {
+              c = litCh();
+              strLen = strLen + 1;
+            }
+          v31[i] = c;
+          i = i + 1;
+          if (((i == 6)) || known)
+            {
+              while (i < 6)
+                {
+                  v31[i] = 0;
+                  i = i + 1;
+                }
+              cv.a = pck(&v31[0]);
+              putConst(&w, T);
+              if (first)
+                tok = w;
+              first = F;
+              i = 0;
+            }
+          if (!known)
+            goto loop;
+        }
+       loopX: ;
+        goto L3;
+      }
+    c = ich;
+    prev = c;
+    if (c == eofc)
+      return;
+    ich = getchar();
+    if (c == undsc)
+      {
+        if (ich == oparen)
+          prev = obrace;
+        else
+          if (ich == cparen)
+            prev = cbrace;
+          else
+            {
+              scanErr(1);
+              return;
+            }
+        ich = getchar();
+        return;
+      }
+    if (c == eq)
+      {
+        if (ich == eq)
+          {
+            prev = oEQ;
+            ich = getchar();
+          }
+        return;
+      }
+    if (c == excl)
+      {
+        if (ich == eq)
+          {
+            prev = oneЖ1;
+            ich = getchar();
+          }
+        return;
+      }
+    if (c == lt)
+      {
+        if (ich == eq)
+          {
+            prev = 78;
+            ich = getchar();
+          }
+        else
+          if (ich == lt)
+            {
+              prev = oSHL;
+              ich = getchar();
+              goto L2;
+            }
+        return;
+      }
+    if (c == gt)
+      {
+        if (ich == eq)
+          {
+            prev = 79;
+            ich = getchar();
+          }
+        else
+          if (ich == gt)
+            {
+              prev = oSHR;
+              ich = getchar();
+              goto L2;
+            }
+        return;
+      }
+    if (c == amp)
+      {
+        if (ich == amp)
+          {
+            prev = oANDL;
+            ich = getchar();
+            return;
+          }
+        goto L2;
+      }
+    if (c == bar)
+      {
+        if (ich == bar)
+          {
+            prev = oORL;
+            ich = getchar();
+            return;
+          }
+        goto L2;
+      }
+    if (c == plus)
+      {
+        if (ich == plus)
+          {
+            prev = oINC;
+            ich = getchar();
+            return;
+          }
+        goto L2;
+      }
+    if (c == minus)
+      {
+        if (ich == minus)
+          {
+            prev = oDEC;
+            ich = getchar();
+            return;
+          }
+        if (ich == gt)
+          {
+            prev = oARROW;
+            ich = getchar();
+            return;
+          }
+        goto L2;
+      }
+    if ((((c != star)) && ((c != percnt))) && ((c != caret)))
+      return;
+   L2:
+    if (ich == eq)
+      {
+        asgOp = prev;
+        prev = oASG;
+        ich = getchar();
+      }
+  }
+  void skipSt(void)
+  {
+    do {
+      getT();
+    } while (!(((tokKind == tk0)) && (((((prev == semi)) || ((prev == cbrace))) || ((prev == eofc))))));
+    if (prev == semi)
+      getT();
+  }
+  void need(int c)
+  {
+    if (((tokKind == tk0)) && ((prev == c)))
+      getT();
+    else
+      prErr(sSIN, c);
+  }
+  int getConst(unsigned a31)
+  {
+    int rsl;
+    int v31;
+    if (a31 == O)
+      rsl = 0;
+    else
+      {
+        v31 = mapai(a31);
+        rsl = pool[v31 - 1];
+      }
+    return rsl;
+  }
+  int constant(int *v)
+  {
+    int rsl;
+    struct expr e;
+    doExpr(&e);
+    if (((e.ek == ekCONST)) && ((e.ty == boolType)))
+      {
+        (*v) = e.inv;
+        rsl = T;
+      }
+    else
+      if (((e.ek == ekCONST)) && ((e.in == 0)))
+        {
+          (*v) = getConst(e.off);
+          rsl = T;
+        }
+      else
+        {
+          (*v) = 0;
+          rsl = F;
+        }
+    return rsl;
+  }
+  int typeCheck(struct ident *t1, struct ident *t2)
+  {
+    int rsl;
+    struct typchain *v31;
+    struct ident *v32;
+    struct ident *v33;
+    void chain(void)
+    {
+      v31 = (struct typchain *)malloc(3);
+      {
+        v31->nxt = tchain;
+        v31->t1 = v32;
+        v31->t2 = v33;
+      }
+      tchain = v31;
+      rsl = typeCheck(v32, v33);
+    }
+    /* typeCheck */
+   align:
+    if (((!modeC)) || ((t1 == t2)))
+      {
+       L7355:
+        rsl = T;
+        return rsl;
+      }
+    else
+      if (t1->k == t2->k)
+        switch (t1->k) {
+        case kSc:
+          {
+            if (((((t1 == alfaType)) && ((t2 == charType)))) || ((((t1 == charType)) && ((t2 == alfaType)))))
+              goto L7355;
+          }
+          break;
+        case kRng:
+          if ((((t1->lo == t2->lo)) && ((t1->hi == t2->hi))) && (typeCheck(t1->bas, t2->bas)))
+            goto L7355;
+          break;
+        case kPtr:
+          {
+            if (((t1 == ptrType)) || ((t2 == ptrType)))
+              goto L7355;
+            else
+              {
+                v32 = t1->bas;
+                v33 = t2->bas;
+                if (tchain != 0)
+                  {
+                    v31 = tchain;
+                    while (v31 != 0)
+                      {
+                        if ((((v31->t1 == v32)) && ((v31->t2 == v33))) || (((v31->t2 == v32)) && ((v31->t1 == v33))))
+                          goto L7355;
+                        else
+                          v31 = v31->nxt;
+                      }
+                    chain();
+                  }
+                else
+                  {
+                    t1 = mark();
+                    chain();
+                    tchain = 0;
+                    release(t1);
+                  }
+                return rsl;
+              }
+          }
+          break;
+        case kSet:
+          goto L7355;
+          break;
+        case kArr:
+          if ((typeCheck(t1->bas, t2->bas)) && (typeCheck(t1->rng, t2->rng)))
+            goto L7355;
+          break;
+        case kAlias:
+          sysErr(2);
+          break;
+        case kFile:
+          if ((typeCheck(t1->bas, t2->bas)) && ((t1->pck == t2->pck)))
+            goto L7355;
+          break;
+        case kRec:
+
+          break;
+        }
+   alignX: ;
+    rsl = F;
+    return rsl;
+  }
+  struct ident *mkPtr(struct ident *t)
+  {
+    struct ident *rsl;
+    struct ident *p;
+    p = (struct ident *)malloc(7);
+    {
+      p->nm = 0;
+      p->lev = level;
+      p->nxt = 0;
+      p->bas = t;
+      p->cl = cType;
+      p->sz = 1;
+      p->k = kPtr;
+    }
+    rsl = p;
+    return rsl;
+  }
+  struct ident *mkArr(struct ident *elt, int n)
+  {
+    struct ident *rsl;
+    struct ident *r;
+    struct ident *a;
+    struct word w;
+    r = (struct ident *)malloc(9);
+    {
+      r->nm = 0;
+      r->lev = level;
+      r->nxt = 0;
+      r->bas = intType;
+      r->cl = cType;
+      r->sz = 1;
+      r->k = kRng;
+      r->lo = 0;
+      r->hi = n - 1;
+    }
+    a = (struct ident *)malloc(9);
+    {
+      a->nm = 0;
+      a->lev = level;
+      a->nxt = 0;
+      a->bas = elt;
+      a->cl = cType;
+      a->sz = 1;
+      a->k = kArr;
+      a->lo = r;
+    }
+    if (elt->sz == 1)
+      a->eszoff = O;
+    else
+      {
+        w.i = elt->sz;
+        orExp64(&w.i, &cv.i);
+        putConst(&w.a, F);
+        a->eszoff = w.a;
+      }
+    a->sz = elt->sz * n;
+    if (elt == charType)
+      a->sz = ((n + 5)) / 6;
+    /* packed, six a word */
+    rsl = a;
+    return rsl;
+  }
+  int isSpec(void)
+  {
+    int rsl;
+    rsl = ((((tokKind == tkWord)) && (((((((((tok == kint)) || ((tok == kchar))) || ((tok == kvoid))) || ((tok == kstruc))) || ((tok == kenum))) || ((tok == kunion))) || ((tok == kunsig)))))) || (((((tokKind == tkIdent)) && ((curId != 0))) && ((curId->cl == cType))));
+    return rsl;
+  }
+  void declr(struct ident *base, unsigned *nm, struct ident **t, int *h, struct ident **old)
+  {
+    int d[8];
+    int n;
+    (*t) = base;
+    while (((tokKind == tk0)) && ((prev == star)))
+      {
+        (*t) = mkPtr((*t));
+        lookup = 0;
+        getT();
+      }
+    (*nm) = O;
+    (*h) = 0;
+    (*old) = 0;
+    if (tokKind == tkIdent)
+      {
+        (*nm) = tok;
+        (*h) = hash;
+        if (known)
+          (*old) = curId;
+        getT();
+      }
+    n = 0;
+    while (((tokKind == tk0)) && ((prev == obrack)))
+      {
+        getT();
+        if (n == 8)
+          prErr(sOPIS, 4);
+        else
+          if (((tokKind == tk0)) && ((prev == cbrack)))
+            {
+              n = n + 1;
+              d[n - 1] = 0;
+            }
+          else
+            {
+              n = n + 1;
+              if (!(constant(&d[n - 1])))
+                prErr(sOPIS, 4);
+            }
+        need(cbrack);
+      }
+    while (n > 0)
+      {
+        (*t) = mkArr((*t), d[n - 1]);
+        n = n - 1;
+      }
+  }
+  void spec(struct ident **t)
+  {
+    struct ident *r;
+    struct ident *f;
+    struct ident *ft;
+    struct ident *ft2;
+    struct ident *old;
+    struct ident *g;
+    unsigned nm;
+    unsigned fn;
+    int sz;
+    int h;
+    int bs;
+    int i;
+    int more;
+    int un;
+    if (tokKind == tkIdent)
+      {
+        if (curId->k == kAlias)
+          (*t) = curId->bas;
+        else
+          (*t) = curId;
+      }
+    else
+      if (tok == kint)
+        (*t) = intType;
+      else
+        if (tok == kunsig)
+          {
+            /* unsigned [int] */
+            (*t) = alfaType;
+            lookup = 0;
+            getT();
+            if (((tokKind != tkWord)) || ((tok != kint)))
+              return;
+          }
+        else
+          if (tok == kchar)
+            (*t) = charType;
+          else
+            if (tok == kvoid)
+              (*t) = 0;
+            else
+              if (tok == kenum)
+                {
+                  /* enum [tag] [_( name [= c], ... _)]: int */
+                  (*t) = intType;
+                  getT();
+                  if (tokKind == tkIdent)
+                    getT();
+                  /* the tag is not kept */
+                  if (((tokKind != tk0)) || ((prev != obrace)))
+                    return;
+                  sz = 0;
+                  lookup = 0;
+                  getT();
+                  while (tokKind == tkIdent)
+                    {
+                      if (known)
+                        prErr(sOPIS, 1);
+                      nm = tok;
+                      h = hash;
+                      getT();
+                      if (((tokKind == tk0)) && ((prev == eq)))
+                        {
+                          getT();
+                          if (!constant(&sz))
+                            prErr(sOPIS, 11);
+                        }
+                      r = (struct ident *)malloc(7);
+                      {
+                        r->nm = nm;
+                        r->lev = level;
+                        r->nxt = idTable[h];
+                        r->bas = 0;
+                        r->cl = cConst;
+                      }
+                      idTable[h] = r;
+                      r->ety = intType;
+                      cv.i = sz;
+                      putConst(&nm, 0);
+                      r->eoff = nm;
+                      sz = sz + 1;
+                      if (((tokKind == tk0)) && ((prev == comma)))
+                        {
+                          lookup = 0;
+                          getT();
+                        }
+                    }
+                  if (((tokKind != tk0)) || ((prev != cbrace)))
+                    prErr(sSIN, cbrace);
+                }
+              else
+                {
+                  /* struct|union [tag] [_( fields _)] */
+                  un = tok == kunion;
+                  getT();
+                  if (((tokKind == tk0)) && ((prev == obrace)))
+                    {
+                      nm = O;
+                      h = 0;
+                      r = 0;
+                    }
+                  else
+                    if (tokKind != tkIdent)
+                      {
+                        prErr(sOPIS, 5);
+                        (*t) = intType;
+                        return;
+                      }
+                    else
+                      {
+                        nm = tok;
+                        h = hash;
+                        r = curId;
+                        lookup = 0;
+                        getT();
+                      }
+                  if (((tokKind == tk0)) && ((prev == obrace)))
+                    {
+                      /* a tag used before at this level (sz = -1) is completed in place */
+                      if ((((r == 0)) || ((r->lev != level))) || ((r->cl != cType)))
+                        old = 0;
+                      else
+                        if (((r->k != kRec)) || ((r->sz != -1)))
+                          old = 0;
+                        else
+                          old = r;
+                      if (old == 0)
+                        {
+                          r = (struct ident *)malloc(7);
+                          if (nm == O)
+                            {
+                              r->nm = nm;
+                              r->lev = level;
+                              r->nxt = 0;
+                              r->bas = 0;
+                              r->cl = cType;
+                              r->sz = 0;
+                              r->k = kRec;
+                            }
+                          else
+                            {
+                              {
+                                r->nm = nm;
+                                r->lev = level;
+                                r->nxt = idTable[h];
+                                r->bas = 0;
+                                r->cl = cType;
+                                r->sz = 0;
+                                r->k = kRec;
+                              }
+                              idTable[h] = r;
+                            }
+                        }
+                      sz = 0;
+                      getT();
+                      while (((tokKind != tk0)) || ((((prev != cbrace)) && ((prev != eofc)))))
+                        {
+                          spec(&ft);
+                          do {
+                            declr(ft, &fn, &ft2, &h, &old);
+                            if (ft2 == 0)
+                              {
+                                prErr(sOPIS, 2);
+                                ft2 = intType;
+                              }
+                            if (un)
+                              bs = 0;
+                            else
+                              bs = sz;
+                            /* the offset of this member */
+                            if (((fn == O)) && ((ft2->k == kRec)))
+                              {
+                                /* an anonymous struct or union: */
+                                i = 0;
+                                /* its fields become ours */
+                                while (i <= 127)
+                                  {
+                                    f = idTabA[i];
+                                    while (f != 0)
+                                      {
+                                        if (((f->cl == cField)) && ((f->fld7 == ft2)))
+                                          {
+                                            g = (struct ident *)malloc(9);
+                                            {
+                                              g->nm = f->nm;
+                                              g->lev = level;
+                                              g->nxt = idTabA[i];
+                                              g->bas = 0;
+                                              g->cl = cField;
+                                              g->sz = 0;
+                                              g->lo = r;
+                                            }
+                                            idTabA[i] = g;
+                                            g->fld6 = f->fld6;
+                                            g->hi = f->hi + bs;
+                                          }
+                                        f = f->nxt;
+                                      }
+                                    i = i + 1;
+                                  }
+                              }
+                            else
+                              {
+                                f = (struct ident *)malloc(9);
+                                {
+                                  f->nm = fn;
+                                  f->lev = level;
+                                  f->nxt = idTabA[h];
+                                  f->bas = 0;
+                                  f->cl = cField;
+                                  f->sz = 0;
+                                  f->lo = r;
+                                }
+                                idTabA[h] = f;
+                                f->fld6 = ft2;
+                                f->hi = bs;
+                              }
+                            if (!un)
+                              sz = sz + ft2->sz;
+                            else
+                              if (ft2->sz > sz)
+                                sz = ft2->sz;
+                            more = ((tokKind == tk0)) && ((prev == comma));
+                            if (more)
+                              {
+                                lookup = 0;
+                                getT();
+                              }
+                          } while (!(!more));
+                          need(semi);
+                        }
+                      r->sz = sz;
+                    }
+                  else
+                    {
+                      if (r == 0)
+                        {
+                          /* not defined yet: incomplete */
+                          r = (struct ident *)malloc(7);
+                          {
+                            r->nm = nm;
+                            r->lev = level;
+                            r->nxt = idTable[h];
+                            r->bas = 0;
+                            r->cl = cType;
+                            r->sz = -1;
+                            r->k = kRec;
+                          }
+                          idTable[h] = r;
+                        }
+                      else
+                        if (r->cl != cType)
+                          {
+                            prErr(sOPIS, 6);
+                            r = intType;
+                          }
+                      (*t) = r;
+                      return;
+                    }
+                  (*t) = r;
+                }
+    lookup = 0;
+    getT();
+  }
+  void replace(struct inst *list, unsigned src, unsigned dst)
+  {
+    struct inst *p;
+    p = list;
+    while (p != 0)
+      {
+        if (p->a == src)
+          p->a = dst;
+        p = p->nxt;
+      }
+  }
+  void mkInst(struct inst **i)
+  {
+    (*i) = (struct inst *)malloc(5);
+    if ((*i) == 0)
+      sysErr(0);
+  }
+  void form1(int n, struct expr *ret)
+  {
+    struct inst *v31;
+    struct inst *cur;
+    unsigned v33;
+    void addInst(void)
+    {
+      mkInst(&cur);
+      {
+        cur->nxt = (*ret).in;
+        cur->au = reqAU;
+      }
+      (*ret).in = cur;
+    }
+    /* form1 */
+   a:
+    addInst();
+   aX: ;
+    switch (n) {
+    case 0:
+      {
+        cur->a = zero;
+       L11523:
+        cur->op = XTA;
+       L11525:
+        cur->m = basReg;
+      }
+      break;
+    case 1:
+      {
+        cur->a = oneЖ1;
+        goto L11523;
+      }
+      break;
+    case 2:
+      {
+        cur->a = oneЖ1;
+        cur->au = auINT;
+        cur->op = aex;
+        goto L11525;
+      }
+      break;
+    /* ineff */
+    case 3:
+      {
+        {
+          cur->m = (*ret).reg;
+          cur->op = XTA;
+          cur->a = (*ret).off;
+        }
+        (*ret).ek = ek3;
+        if ((((((*ret).reg == O)) && (((*ret).off != O))) && ((cur->nxt->op != utc))) && ((cur->nxt->op != wtc)))
+          cur->m = basReg;
+      }
+      break;
+    case 4:
+      {
+        cur->a = 'ТR';
+        cur->au = auSETINT;
+        goto L11703;
+      }
+      break;
+    case 5:
+      {
+        {
+          cur->au = 1;
+          cur->m = basReg;
+          cur->op = mul;
+          cur->a = curOff;
+        }
+        form1(fIMUL, ret);
+      }
+      break;
+    case 6:
+      {
+        cur->au = 1;
+        cur->m = 0;
+        cur->op = avx;
+        cur->a = 'ЧМ1';
+      }
+      break;
+    case 7:
+      {
+        cur->m = (*ret).reg;
+        cur->op = sub;
+        cur->a = (*ret).off;
+      }
+      break;
+    case 8:
+      {
+        cur->m = 0;
+        cur->op = XTA;
+        cur->a = 0;
+      }
+      break;
+    case 9:
+    case 14:
+      sysErr(5);
+      break;
+    case 10:
+      {
+        cur->m = '17';
+        cur->op = XTA;
+        cur->a = (*ret).off;
+      }
+      break;
+    case 11:
+     L11631:
+      {
+        {
+          cur->m = '15';
+          cur->op = vtm;
+          cur->a = 0;
+        }
+        addInst();
+        {
+          cur->m = 0;
+          cur->op = ita;
+          cur->a = '15';
+        }
+      }
+      break;
+    case 12:
+      {
+        {
+          cur->m = (*ret).reg;
+          cur->op = utc;
+          cur->a = (*ret).off;
+        }
+        addInst();
+        {
+          cur->m = '15';
+          cur->op = vtm;
+          cur->a = 0;
+        }
+      }
+      break;
+    case 13:
+      {
+        cur->m = '11';
+        cur->op = vtm;
+        cur->a = 0;
+      }
+      break;
+    case 15:
+      {
+        cur->au = 2;
+        cur->m = 0;
+        cur->op = 'РА';
+        cur->a = '23';
+      }
+      break;
+    case 16:
+      {
+        cur->op = aox;
+        cur->a = 'Z64';
+        cur->m = O;
+      }
+      break;
+    /* inefficient */
+    case 17:
+      if (modeM)
+        {
+          {
+            cur->au = 1;
+            cur->a = 'ЦУ';
+          }
+         L11703:
+          {
+            cur->m = '16';
+            cur->op = vjm;
+          }
+        }
+      else
+        {
+          cur->m = 0;
+          cur->op = yta;
+          cur->a = '30';
+        }
+      break;
+    case 18:
+      {
+        {
+          cur->au = 4;
+          cur->a = 'R';
+        }
+        goto L11703;
+      }
+      break;
+    case 19:
+      {
+        cur->m = '17';
+        cur->op = atx;
+        cur->a = 0;
+      }
+      break;
+    case 20:
+      {
+        cur->m = basReg;
+        cur->op = aax;
+        cur->a = oneЖ1;
+      }
+      break;
+    case 21:
+      {
+        v33 = add;
+       L11735:
+        {
+          cur->au = 1;
+          cur->m = 0;
+          cur->op = v33;
+          cur->a = oneЖ1;
+        }
+      }
+      break;
+    case 22:
+      {
+        v33 = sub;
+        goto L11735;
+      }
+      break;
+    case 23:
+      {
+        if ((((*ret).reg != O)) || (((*ret).off != O)))
+          {
+            {
+              cur->m = (*ret).reg;
+              cur->op = utc;
+              cur->a = (*ret).off;
+            }
+            addInst();
+          }
+        else
+          if ((((*ret).in->nxt != 0)) && (((*ret).in->nxt->op == wtc)))
+            {
+              v31 = (*ret).in;
+              (*ret).in = v31->nxt;
+              (*ret).in->op = XTA;
+              (*ret).ek = ek3;
+              v31 = (*ret).in;
+              if (((v31->m == '17')) && ((v31->a == O)))
+                {
+                  v31 = v31->nxt;
+                  if ((((v31->m == '17')) && ((v31->a == O))) && ((v31->op == atx)))
+                    (*ret).in = v31->nxt;
+                }
+              return;
+            }
+        goto L11631;
+      }
+      break;
+    case 24:
+      {
+        {
+          cur->au = 2;
+          cur->m = (*ret).ty->lev;
+          cur->op = utc;
+          cur->a = (*ret).ty->hi;
+        }
+        addInst();
+        {
+          cur->m = '12';
+          cur->op = vtm;
+          cur->a = 0;
+        }
+        addInst();
+        {
+          cur->m = '16';
+          cur->op = vjm;
+          cur->a = 'ВП7';
+        }
+      }
+      break;
+    case 25:
+      {
+        cur->m = level;
+        cur->op = wtc;
+        cur->a = v2B;
+      }
+      break;
+    case 26:
+      {
+        cur->m = 0;
+        cur->op = 0;
+        cur->a = 0;
+      }
+      break;
+    case 27:
+      {
+        cur->op = xts;
+        putConst(&cur->a, F);
+        cur->m = basReg;
+      }
+      break;
+    case 28:
+      {
+        cur->m = basReg;
+        cur->op = aax;
+        cur->a = curOff;
+      }
+      break;
+    }
+  }
+  void form2(int f, struct expr *ret, unsigned arg)
+  {
+    struct inst *cur;
+    unsigned v32;
+    int curlev;
+    int tolev;
+    void addInst(void)
+    {
+      mkInst(&cur);
+      {
+        cur->nxt = (*ret).in;
+        cur->au = 0;
+      }
+      (*ret).in = cur;
+    }
+    /* form2 */
+    if ((f > 23))
+      sysErr(4);
+    if ((f != fFIXRT))
+      addInst();
+    switch (f) {
+    case fLAB:
+      {
+        cur->m = label;
+        cur->a = arg;
+      }
+      break;
+    case fGOTO:
+      {
+        cur->op = uj;
+       L12164:
+        cur->m = basReg;
+       L12166:
+        cur->a = arg;
+      }
+      break;
+    case fU1A:
+      {
+        cur->op = 'У1';
+        goto L12164;
+      }
+      break;
+    case fUZA:
+      {
+        cur->op = 'У0';
+        goto L12164;
+      }
+      break;
+    case fCMD:
+      {
+        cur->au = reqAU;
+        cur->m = (*ret).reg;
+        cur->op = arg;
+        cur->a = (*ret).off;
+      }
+      break;
+    case fVTM15:
+     L12205:
+      {
+        cur->m = '15';
+        cur->op = vtm;
+        goto L12166;
+      }
+      break;
+    case fBCALL:
+     L12211:
+      {
+        if (modeX)
+          {
+            cur->m = bp;
+            cur->op = utc;
+            cur->a = O;
+            addInst();
+          }
+        /* ineff */
+        if (f == 8)
+          goto L12205;
+        else
+          goto L12240;
+      }
+      break;
+    case 6:
+    case 13:
+    case 18:
+    case 21:
+      sysErr(f);
+      break;
+    case fBVTM15:
+      goto L12211;
+      break;
+    case fSTKOP:
+      {
+        cur->m = '17';
+        cur->op = arg;
+        cur->a = 0;
+      }
+      break;
+    case fPUSH:
+      {
+        cur->m = '17';
+        cur->op = atx;
+        goto L12166;
+      }
+      break;
+    case fCALL:
+     L12240:
+      {
+        cur->m = '16';
+       L12242:
+        cur->op = vjm;
+        goto L12166;
+      }
+      break;
+    case fFIXRT:
+      if (level == arg)
+        return;
+      else
+        {
+          curlev = mapai(level);
+          tolev = mapai(arg);
+          addInst();
+          if (tolev + 1 == curlev)
+            {
+              cur->m = '13';
+              cur->op = 'ПИ';
+              cur->a = level;
+            }
+          else
+            {
+              arg = rets[curlev - 3][tolev - 1];
+              if (arg == O)
+                {
+                  arg = tnl();
+                  rets[curlev - 3][tolev - 1] = arg;
+                }
+              goto L12211;
+            }
+        }
+      break;
+    case fST11:
+      {
+        cur->m = '11';
+        cur->op = atx;
+        goto L12166;
+      }
+      break;
+    case fVJM14:
+      {
+        cur->m = '14';
+        goto L12242;
+      }
+      break;
+    case fSETREG:
+      {
+        /* immediate */
+        {
+          cur->m = (*ret).reg;
+          cur->op = utc;
+          cur->a = (*ret).off;
+        }
+        addInst();
+        {
+          cur->m = arg;
+          cur->op = vtm;
+          cur->a = 0;
+        }
+        dump((*ret).in);
+      }
+      break;
+    case fEQ:
+      {
+        cur->op = aex;
+        cur->m = O;
+        goto L12166;
+      }
+      break;
+    case fMATH:
+      {
+        cur->m = 0;
+        cur->op = 'Э050';
+        cur->a = arg;
+      }
+      break;
+    case fMVSTK:
+      {
+        cur->m = '17';
+        cur->op = utm;
+        cur->a = arg;
+      }
+      break;
+    case fOVFL:
+      {
+        {
+          cur->au = 1;
+          cur->m = '15';
+          cur->op = vtm;
+          cur->a = 'ОV';
+        }
+        addInst();
+        v32 = mapia(lineNum);
+        {
+          cur->m = '14';
+          cur->op = vtm;
+          cur->a = v32;
+        }
+       L12355:
+        addInst();
+        goto L12211;
+      }
+      break;
+    case fCALL1:
+      {
+        {
+          cur->m = (*ret).reg;
+          cur->op = XTA;
+          cur->a = (*ret).off;
+        }
+        (*ret).ek = ek3;
+        goto L12355;
+      }
+      break;
+    }
+  }
+  void P12422(unsigned a31, unsigned a32, int a33, struct expr *ret)
+  {
+    struct inst *v31;
+    unsigned v32;
+    mkInst(&v31);
+    v32 = mapia(a33);
+    {
+      v31->nxt = (*ret).in;
+      v31->au = 0;
+      v31->m = a31;
+      v31->op = a32;
+      v31->a = v32;
+    }
+    (*ret).in = v31;
+  }
+  void L12445(struct expr *ret)
+  {
+    int v31;
+    v31 = 23;
+    if (ret->ty->k == kFile)
+      {
+        if (ret->inv == 1)
+          v31 = 3;
+        else
+          if (ret->reg == O)
+            {
+              if (ret->off == '7')
+                v31 = 0;
+              else
+                if (ret->off == bp)
+                  {
+                    v31 = 3;
+                    ret->reg = O;
+                    ret->off = 'Z64';
+                  }
+            }
+      }
+    form1(v31, ret);
+  }
+  void store(struct expr *ret)
+  {
+    if ((*ret).ek == ek2)
+      {
+        putInsn('17ЗЧ');
+        form2(fSETREG, ret, '15');
+        putInsn('17СЧ');
+        putInsn('15ЗЧ');
+        return;
+      }
+    form2(fCMD, ret, atx);
+    dump((*ret).in);
+  }
+  void c2int(unsigned j, unsigned lab, struct expr *ret)
+  {
+    struct inst *c;
+    mkInst(&c);
+    {
+      c->nxt = (*ret).in;
+      c->au = auANY;
+      c->m = c2iM;
+      c->op = j;
+      c->a = lab;
+    }
+    (*ret).in = c;
+  }
+  void load(struct expr *ret)
+  {
+    if (ret->ty == boolType)
+      switch (ret->ek) {
+      case ekCONST:
+        if (ret->inv == 0)
+          form1(0, ret);
+        else
+          form1(1, ret);
+        break;
+      case ek1:
+        {
+          form1(fLD, ret);
+          if (ret->inv != 0)
+            form1(2, ret);
+        }
+        break;
+      case ek2:
+        if (ret->off != label)
+          {
+            if (ret->inv == 0)
+              c2int('У0', O, ret);
+            else
+              c2int('У1', O, ret);
+          }
+        else
+          if (ret->inv != 0)
+            form1(2, ret);
+        break;
+      case ek3:
+        if (ret->inv == 0)
+          c2int(O, ret->off, ret);
+        else
+          c2int('1', ret->off, ret);
+        break;
+      }
+    else
+      {
+        /* 12624 */
+        if (ret->ek != ek3)
+          {
+            form1(fLD, ret);
+            ret->ek = ek3;
+            return;
+          }
+      }
+    (*ret).ek = ek3;
+  }
+  void L12635(struct expr *ret)
+  {
+    load(ret);
+    dump((*ret).in);
+  }
+  void append(struct inst *what, struct inst **where)
+  {
+    struct inst *i;
+    if ((*where) == 0)
+      (*where) = what;
+    else
+      {
+        i = (*where);
+        while (i->nxt != 0)
+          i = i->nxt;
+        i->nxt = what;
+      }
+  }
+  void appInst(struct expr *src, struct expr *dst)
+  {
+    append((*src).in, &(*dst).in);
+  }
+  void P12713(struct expr *a31, struct expr *a32, unsigned a33)
+  {
+    load(a31);
+    form1(fPSH, a31);
+    load(a32);
+    form2(fVJM14, a32, a33);
+    append((*a31).in, &(*a32).in);
+    (*a31).in = (*a32).in;
+  }
+  void apply(unsigned arg, int stack, struct expr *e1, struct expr *e2, int au)
+  {
+    switch ((*e1).ek) {
+    case ekCONST:
+    case ek1:
+      switch ((*e2).ek) {
+      case ekCONST:
+      case ek1:
+       L12747:
+        {
+          form1(fLD, e1);
+         L12752:
+          append((*e1).in, &(*e2).in);
+          reqAU = au;
+          form2(fCMD, e2, arg);
+          {
+            e1->ek = 3;
+            e1->in = (*e2).in;
+            e1->inv = 0;
+          }
+        }
+        break;
+      case ek2:
+        {
+          form1(fLD, e2);
+          if (stack)
+            {
+             L12775:
+              append((*e2).in, &(*e1).in);
+              reqAU = au;
+              form2(fCMD, e1, arg);
+              {
+                e1->ek = 3;
+                e1->inv = 0;
+              }
+            }
+          else
+           L13013:
+            {
+              form1(fPSH, e2);
+              if ((*e1).ek != ek3)
+                form1(fLD, e1);
+              (*e1).off = O;
+              (*e1).reg = '17';
+              goto L12775;
+            }
+        }
+        break;
+      case ek3:
+        if (stack)
+          goto L12775;
+        else
+          goto L13013;
+        break;
+      }
+      break;
+    case ek2:
+      switch ((*e2).ek) {
+      case ekCONST:
+      case ek1:
+        goto L12747;
+        break;
+      case ek2:
+       L13045:
+        {
+          form1(fLD, e2);
+          goto L13013;
+        }
+        break;
+      case ek3:
+        goto L13013;
+        break;
+      }
+      break;
+    case ek3:
+      switch ((*e2).ek) {
+      case ekCONST:
+      case ek1:
+        goto L12752;
+        break;
+      case ek2:
+        goto L13045;
+        break;
+      case ek3:
+        goto L13013;
+        break;
+      }
+      break;
+    }
+    reqAU = 0;
+  }
+  void P13176(int a31, struct expr *a32, struct expr *a33)
+  {
+    unsigned v31;
+    int v32;
+    struct expr v33;
+    if (a31)
+      {
+        (*a32).inv = ((*a32).inv + 1 & 1);
+        (*a33).inv = ((*a33).inv + 1 & 1);
+      }
+    switch ((*a32).ek) {
+    case ekCONST:
+      switch ((*a33).ek) {
+      case ekCONST:
+        if ((*a32).inv + (*a33).inv != 2)
+          (*a32).inv = 0;
+        break;
+      case ek1:
+      case ek2:
+      case ek3:
+        if ((*a32).inv == 0)
+          (*a33).in = 0;
+        else
+          (*a32) = (*a33);
+        break;
+      }
+      break;
+    case ek1:
+      switch ((*a33).ek) {
+      case ekCONST:
+       L13246:
+        if ((*a33).inv == 0)
+          {
+            a32->ek = 0;
+            a32->in = 0;
+            a32->inv = 0;
+          }
+        break;
+      case ek1:
+      case ek2:
+        {
+          form1(fLD, a32);
+         L13261:
+          if ((*a32).inv == 0)
+            v32 = 3;
+          else
+            v32 = 2;
+          v31 = tnl();
+          form2(v32, a32, v31);
+          if ((*a33).ek == ek1)
+            form1(fLD, a33);
+          if ((*a33).inv == 0)
+            v32 = 3;
+          else
+            v32 = 2;
+          form2(v32, a33, v31);
+          appInst(a32, a33);
+          (*a32).in = (*a33).in;
+          {
+            a32->ek = 3;
+            a32->off = v31;
+            a32->inv = 0;
+          }
+        }
+        break;
+      case ek3:
+       L13323:
+        {
+          if ((*a32).inv == 0)
+            v32 = 3;
+          else
+            v32 = 2;
+          if ((*a33).inv == 0)
+            {
+              if ((*a32).ek == ek1)
+                form1(fLD, a32);
+              form2(v32, a32, (*a33).off);
+              (*a32).off = (*a33).off;
+            }
+          else
+            {
+              v31 = tnl();
+              form2(fGOTO, a33, v31);
+              form2(fLAB, a33, (*a33).off);
+              if ((*a32).ek == ek1)
+                form1(fLD, a32);
+              form2(v32, a32, v31);
+              (*a32).off = v31;
+            }
+          appInst(a33, a32);
+          {
+            a32->ek = 3;
+            a32->inv = 0;
+          }
+        }
+        break;
+      }
+      break;
+    case ek2:
+      switch ((*a33).ek) {
+      case ekCONST:
+        goto L13246;
+        break;
+      case ek1:
+      case ek2:
+        goto L13261;
+        break;
+      case ek3:
+        goto L13323;
+        break;
+      }
+      break;
+    case ek3:
+      switch ((*a33).ek) {
+      case ekCONST:
+        goto L13246;
+        break;
+      case ek1:
+      case ek2:
+        {
+          v33 = (*a32);
+          (*a32) = (*a33);
+          (*a33) = v33;
+          goto L13323;
+        }
+        break;
+      case ek3:
+        if ((*a33).inv == (*a32).inv)
+          {
+            if ((*a33).inv == 0)
+              {
+                replace((*a33).in, (*a33).off, (*a32).off);
+               L13462:
+                appInst(a32, a33);
+                (*a32).in = (*a33).in;
+              }
+            else
+              {
+                v31 = tnl();
+                form2(fGOTO, a32, v31);
+                form2(fLAB, a32, (*a32).off);
+                form2(fLAB, a33, v31);
+                appInst(a32, a33);
+                {
+                  a32->off = (*a33).off;
+                  a32->in = (*a33).in;
+                }
+              }
+          }
+        else
+          {
+            if ((*a32).inv == 0)
+              {
+                form2(fGOTO, a33, (*a32).off);
+                form2(fLAB, a33, (*a33).off);
+              }
+            else
+              {
+                form2(fGOTO, a32, (*a33).off);
+                form2(fLAB, a32, (*a32).off);
+                (*a32).off = (*a33).off;
+              }
+            (*a32).inv = 0;
+            goto L13462;
+          }
+        break;
+      }
+      break;
+    }
+    if (a31)
+      (*a32).inv = ((*a32).inv + 1 & 1);
+  }
+  void L13566(unsigned *a31)
+  {
+    if (curLab != O)
+      (*a31) = curLab;
+    else
+      {
+        (*a31) = tnl();
+        cmd(cLAB, (*a31));
+      }
+  }
+  void P13734(struct expr *a31, struct expr *a32)
+  {
+    int v31;
+    unsigned v32;
+    struct inst *v33;
+    struct inst *v34;
+    v31 = (*a31).ty->sz;
+    if ((v31 == 1))
+      {
+        if ((((*a31).ek == ek2)) && (((*a31).in->op == wtc)))
+          {
+            v33 = (*a31).in;
+            while ((v33->op == wtc))
+              {
+                v34 = v33;
+                v33 = v33->nxt;
+              }
+            append(v33, &(*a32).in);
+            L12635(a32);
+            v34->nxt = 0;
+            (*a31).ek = ek1;
+            store(a31);
+          }
+        else
+          {
+            L12635(a32);
+            store(a31);
+          }
+      }
+    else
+      {
+        v31 = v31 - 1;
+        v32 = mapia(v31);
+        form2(fSETREG, a32, '12');
+        form2(fSETREG, a31, '16');
+        cmd(cCOPY, v32);
+      }
+  }
+  void condJump(struct expr *a41, unsigned a42)
+  {
+    switch ((*a41).ek) {
+    case ekCONST:
+      if ((*a41).inv == 0)
+        cmd(cGOTO, a42);
+      break;
+    case ek2:
+      goto L22750;
+      break;
+    case ek1:
+      {
+        form1(fLD, a41);
+       L22750:
+        dump((*a41).in);
+        cmd(3 - (*a41).inv, a42);
+      }
+      break;
+    case ek3:
+      if ((*a41).inv == 0)
+        {
+          replace((*a41).in, (*a41).off, a42);
+          dump((*a41).in);
+        }
+      else
+        {
+          dump((*a41).in);
+          cmd(cGOTO, a42);
+          cmd(cLAB, (*a41).off);
+        }
+      break;
+    }
+  }
+  void emit(struct expr *e, int au, unsigned m, unsigned op, unsigned a)
+  {
+    struct inst *p;
+    mkInst(&p);
+    {
+      p->nxt = (*e).in;
+      p->au = au;
+      p->m = m;
+      p->op = op;
+      p->a = a;
+    }
+    (*e).in = p;
+  }
+  void cnst(struct expr *e, int v, struct ident *t)
+  {
+    cv.i = v;
+    {
+      e->ek = ekCONST;
+      e->off = O;
+      e->reg = 0;
+      e->ty = t;
+      e->in = 0;
+      e->inv = 0;
+    }
+    putConst(&(*e).off, F);
+  }
+  void useByte(void)
+  {
+    if (!bytes)
+      {
+        bytes = T;
+        cv.i = inverse(6);
+        putConst(&inv6, F);
+        cv.i = 40;
+        putConst(&c40, F);
+        cv.i = 255;
+        putConst(&c377, F);
+        cv.i = 07760000000000000;
+        putConst(&cHi, F);
+        /* 0377 << 40 */
+        cv.i = 07777777777777777;
+        putConst(&cAll, F);
+      }
+  }
+  void addr(struct expr *e)
+  {
+    struct expr r;
+    int isCh;
+    if ((*e).inv == 5)
+      {
+        (*e).inv = 0;
+        load(e);
+        (*e).ty = mkPtr(charType);
+        return;
+      }
+    if ((((*e).ek != ek1)) && (((*e).ek != ek2)))
+      prErr(sVYR, 1);
+    isCh = (*e).ty == charType;
+    L12445(e);
+    (*e).ek = ek3;
+    (*e).inv = 0;
+    if (isCh)
+      {
+        /* a char word: its low byte */
+        (*e).ty = intType;
+        cnst(&r, 6, intType);
+        binop(star, e, &r);
+        cnst(&r, 5, intType);
+        binop(plus, e, &r);
+        (*e).ty = mkPtr(charType);
+      }
+    else
+      (*e).ty = mkPtr((*e).ty);
+  }
+  void toInt(struct expr *e)
+  {
+    struct expr r;
+    if ((*e).inv == 5)
+      {
+        /* load a byte */
+        useByte();
+        (*e).inv = 0;
+        load(e);
+        form2(fVJM14, e, 'ЛБ');
+        (*e).in->au = auSETINT;
+        (*e).ek = ek3;
+        (*e).ty = charType;
+      }
+    else
+      if ((*e).ty == 0)
+        {
+          prErr(sVYR, 2);
+          (*e).ty = intType;
+        }
+      else
+        if ((*e).ty == boolType)
+          {
+            if ((*e).ek == ekCONST)
+              cnst(e, (*e).inv, intType);
+            else
+              {
+                load(e);
+                (*e).ty = intType;
+              }
+          }
+        else
+          if ((*e).ty->k == kArr)
+            {
+              if ((*e).ty->bas == charType)
+                {
+                  /* a char array: a byte pointer */
+                  addr(e);
+                  (*e).ty = intType;
+                  cnst(&r, 6, intType);
+                  binop(star, e, &r);
+                  (*e).ty = mkPtr(charType);
+                }
+              else
+                {
+                  addr(e);
+                  (*e).ty = mkPtr((*e).ty->bas->bas);
+                }
+            }
+          else
+            if ((*e).ty->k == kRec)
+              prErr(sVYR, 3);
+  }
+  void rel(int op, struct expr *e, struct expr *r)
+  {
+    int oc;
+    int v32;
+    int v34;
+    unsigned v35;
+    if (op == oneЖ1)
+      oc = 0;
+    else
+      if (op == oEQ)
+        oc = 1;
+      else
+        if (op == lt)
+          oc = 2;
+        else
+          if (op == 79)
+            oc = 3;
+          else
+            if (op == gt)
+              oc = 4;
+            else
+              oc = 5;
+    switch (oc) {
+    case 0:
+    case 1:
+      {
+        v35 = aex;
+        v34 = T;
+      }
+      break;
+    case 2:
+    case 3:
+      {
+        v35 = sub;
+        v34 = F;
+        oc = oc - 2;
+      }
+      break;
+    case 4:
+    case 5:
+      {
+        v35 = rsub;
+        v34 = F;
+        oc = oc - 4;
+      }
+      break;
+    }
+    apply(v35, v34, e, r, 1);
+    {
+      e->ek = 2;
+      e->ty = boolType;
+      e->inv = oc;
+    }
+  }
+  void toCond(struct expr *e)
+  {
+    struct expr r;
+    int n;
+    if ((*e).ty == boolType)
+      return;
+    toInt(e);
+    if ((*e).ty == charType)
+      n = 255;
+    else
+      n = 0;
+    if ((*e).ek == ekCONST)
+      {
+        (*e).inv = getConst((*e).off) != n;
+        (*e).ty = boolType;
+      }
+    else
+      {
+        cnst(&r, n, intType);
+        rel(oneЖ1, e, &r);
+      }
+  }
+  void binop(int op, struct expr *e, struct expr *r)
+  {
+    struct ident *pt;
+    int s;
+    int a;
+    int b;
+    struct expr v;
+    int ok;
+    int us;
+    struct word x;
+    struct word y;
+    if (((op == oANDL)) || ((op == oORL)))
+      {
+        toCond(e);
+        toCond(r);
+        P13176(op == oORL, e, r);
+        (*e).ty = boolType;
+        return;
+      }
+    us = (((*e).ty == alfaType)) || (((*r).ty == alfaType));
+    /* unsigned: modulo 2^48 */
+    toInt(e);
+    toInt(r);
+    if ((((((*e).ek == ekCONST)) && (((*r).ek == ekCONST))) && (((*e).ty->k != kPtr))) && (((*r).ty->k != kPtr)))
+      {
+        /* both constant: evaluated now, as C requires (cf. ccom's mkExprFold) */
+        /* with the same machine operations as at run time, so that words such */
+        /* as 'ABCDEF' >> 40 fold too */
+        a = getConst((*e).off);
+        b = getConst((*r).off);
+        ok = T;
+        if (op == plus)
+          a = a + b;
+        else
+          if (op == minus)
+            a = a - b;
+          else
+            if (op == star)
+              a = a * b;
+            else
+              if (((op == slash)) || ((op == percnt)))
+                {
+                  if (b == 0)
+                    {
+                      prErr(sVYR, 15);
+                      b = 1;
+                    }
+                  s = iabs(a) / iabs(b);
+                  if (op == percnt)
+                    s = iabs(a) - (s * iabs(b));
+                  if (op == slash)
+                    {
+                      if ((a < 0) != (b < 0))
+                        s = -s;
+                    }
+                  else
+                    if (a < 0)
+                      s = -s;
+                  a = s;
+                }
+              else
+                if ((((op == amp)) || ((op == bar))) || ((op == caret)))
+                  {
+                    if (op == amp)
+                      a = a & b;
+                    else
+                      if (op == bar)
+                        a = a | b;
+                      else
+                        a = a ^ b;
+                  }
+                else
+                  if (op == oSHL)
+                    {
+                      /* СД, then & -1 as at run time */
+                      if (us)
+                        a = (unsigned)a << b;
+                      else
+                        a = a << b;
+                    }
+                  else
+                    if (op == oSHR)
+                      a = (unsigned)a >> b;
+                    else
+                      if (((((((op == oEQ)) || ((op == oneЖ1))) || ((op == lt))) || ((op == gt))) || ((op == 78))) || ((op == 79)))
+                        {
+                          /* not ord(a = b): pasauto leaves such a condition unnormalized */
+                          if (op == oEQ)
+                            ok = a == b;
+                          else
+                            if (op == oneЖ1)
+                              ok = a != b;
+                            else
+                              if (op == lt)
+                                ok = a < b;
+                              else
+                                if (op == gt)
+                                  ok = a > b;
+                                else
+                                  if (op == 78)
+                                    ok = a <= b;
+                                  else
+                                    ok = a >= b;
+                          if (ok)
+                            a = 1;
+                          else
+                            a = 0;
+                          ok = T;
+                        }
+                      else
+                        ok = F;
+        if (ok)
+          {
+            if (us)
+              cnst(e, a, alfaType);
+            else
+              cnst(e, a, intType);
+            return;
+          }
+      }
+    pt = 0;
+    if (((op == plus)) || ((op == minus)))
+      {
+        if ((((op == plus)) && (((*r).ty->k == kPtr))) && (((*e).ty->k != kPtr)))
+          {
+            v = (*e);
+            (*e) = (*r);
+            (*r) = v;
+          }
+        if ((*e).ty->k == kPtr)
+          {
+            pt = (*e).ty;
+            if ((*r).ty->k == kPtr)
+              {
+                /* pointer - pointer */
+                apply(sub, F, e, r, 1);
+                s = pt->bas->sz;
+                (*e).ty = intType;
+                if (s != 1)
+                  {
+                    cnst(r, s, intType);
+                    binop(slash, e, r);
+                  }
+                return;
+              }
+            s = 1;
+            if (pt->bas != 0)
+              s = pt->bas->sz;
+            if (s != 1)
+              {
+                cnst(&v, s, intType);
+                binop(star, r, &v);
+              }
+          }
+      }
+    if (op == plus)
+      apply(add, T, e, r, 1);
+    else
+      if (op == minus)
+        apply(sub, F, e, r, 1);
+      else
+        if (op == star)
+          {
+            load(e);
+            form1(fORZ64, e);
+            apply(mul, T, e, r, 1);
+            form1(fIMUL, e);
+          }
+        else
+          if (op == slash)
+            {
+              /* trunc(a/b) = TR(|x|) with the sign of x = a/b */
+              if ((*e).ek != ek3)
+                form1(fLD, e);
+              form1(fTOREAL, e);
+              if ((*r).ek != ek3)
+                form1(fLD, r);
+              form1(fTOREAL, r);
+              apply(div, F, e, r, auFL);
+              form1(fPSH, e);
+              emit(e, auFL, O, mv, O);
+              form1(fTRUNC, e);
+              emit(e, auINT, '17', avx, O);
+            }
+          else
+            if (op == percnt)
+              {
+                /* |a| mod |b| with the sign of a */
+                load(e);
+                form1(fPSH, e);
+                emit(e, auINT, O, mv, O);
+                load(r);
+                emit(r, auINT, O, mv, O);
+                P12713(e, r, imod);
+                emit(e, auINT, '17', avx, O);
+              }
+            else
+              if (op == amp)
+                apply(aax, T, e, r, 0);
+              else
+                if (op == bar)
+                  apply(aox, T, e, r, 0);
+                else
+                  if (op == caret)
+                    apply(aex, T, e, r, 0);
+                  else
+                    if (((op == oSHL)) || ((op == oSHR)))
+                      {
+                        if ((*r).ek == ekCONST)
+                          {
+                            s = getConst((*r).off);
+                            if (op == oSHL)
+                              s = -s;
+                            load(e);
+                            P12422(O, asn, 64 + s, e);
+                          }
+                        else
+                          {
+                            load(r);
+                            if (op == oSHL)
+                              form1(fNEG, r);
+                            form1(fPSH, r);
+                            load(e);
+                            append((*r).in, &(*e).in);
+                            emit(e, auANY, '17', wtc, O);
+                            P12422(O, asn, 64, e);
+                          }
+                        if (((op == oSHL)) && (!us))
+                          {
+                            cnst(r, -1, intType);
+                            apply(aax, T, e, r, 0);
+                          }
+                      }
+                    else
+                      {
+                        rel(op, e, r);
+                        return;
+                      }
+    if (pt != 0)
+      (*e).ty = pt;
+    else
+      if (us)
+        (*e).ty = alfaType;
+      else
+        (*e).ty = intType;
+    (*e).inv = 0;
+  }
+  void deref(struct expr *e)
+  {
+    struct ident *pt;
+    if ((*e).ty == 0)
+      pt = 0;
+    else
+      if ((*e).ty->k == kArr)
+        {
+          toInt(e);
+          pt = (*e).ty->bas;
+        }
+      else
+        if ((*e).ty->k != kPtr)
+          pt = 0;
+        else
+          pt = (*e).ty->bas;
+    if (pt == 0)
+      {
+        prErr(sVYR, 4);
+        pt = intType;
+      }
+    if (pt == charType)
+      {
+        (*e).inv = 5;
+        (*e).ty = charType;
+        return;
+      }
+    if ((((*e).ek == ek1)) && (((*e).in == 0)))
+      {
+        emit(e, auANY, (*e).reg, wtc, (*e).off);
+      }
+    else
+      {
+        load(e);
+        emit(e, auANY, '17', atx, O);
+        emit(e, auANY, '17', wtc, O);
+        (*e).ek = ek2;
+      }
+    (*e).off = O;
+    (*e).reg = O;
+    (*e).ty = pt;
+    (*e).inv = 0;
+  }
+  void pre(struct expr *e, int a41)
+  {
+    if (a41 == 1)
+      emit(e, auANY, (*e).reg, wtc, (*e).off);
+    else
+      {
+        emit(e, auANY, '17', atx, O);
+        if ((a41 == 0))
+          emit(e, auANY, '17', wtc, O);
+      }
+  }
+  void index(struct expr *e, struct expr *v34)
+  {
+    struct ident *v31;
+    struct ident *v32;
+    struct ident *v33;
+    struct inst *v3E;
+    struct inst *l3v15z;
+    int l3obj2z;
+    int l3v23z;
+    toInt(v34);
+    if ((((*e).ty->k == kArr)) && (((*e).ty->bas == charType)))
+      toInt(e);
+    if ((*e).ty->k == kPtr)
+      {
+        binop(plus, e, v34);
+        deref(e);
+        return;
+      }
+    v31 = (*e).ty;
+    if (v31->k != kArr)
+      {
+        prErr(sVYR, 5);
+        return;
+      }
+    v33 = v31->alist;
+    v32 = v31->bas;
+    l3v23z = v32->sz;
+    if ((*v34).ek == ekCONST)
+      {
+        l3obj2z = getConst((*v34).off);
+        if (((l3obj2z < v33->lo)) || ((l3obj2z > v33->hi)))
+          prErr(sVYR, 6);
+        if (l3v23z != 1)
+          l3obj2z = l3obj2z * l3v23z;
+        alfAdd(&(*e).off, l3obj2z);
+      }
+    else
+      {
+        if (l3v23z != 1)
+          {
+            curOff = v31->lbl;
+            load(v34);
+            form1(5, v34);
+            {
+              (*v34).in->m = 0;
+              (*v34).in->op = yta;
+              (*v34).in->a = '30';
+            }
+          }
+        if ((*e).in == 0)
+          {
+            if ((*v34).ek == ek3)
+              {
+                {
+                  v34->ek = 2;
+                  v34->off = 0;
+                  v34->reg = '17';
+                }
+                form2(fCMD, v34, atx);
+                (*e).ek = ek2;
+              }
+            else
+              (*e).ek = (*v34).ek;
+            form2(fCMD, v34, wtc);
+            (*e).in = (*v34).in;
+          }
+        else
+          {
+            v3E = (*e).in->nxt;
+            if ((v3E == 0))
+              {
+               L17254:
+                if ((*v34).ek != ek3)
+                  load(v34);
+                append((*v34).in, &(*e).in);
+                (*e).in->op = add;
+               L17266:
+                (*e).in->au = auINT;
+                pre(e, 0);
+                (*e).ek = ek2;
+              }
+            else
+              {
+                l3v15z = v3E->nxt;
+                if (v3E->op == wtc)
+                  {
+                    if ((*e).ek == ek1)
+                      goto L17254;
+                    else
+                      {
+                        (*e).in->op = XTA;
+                        if ((*v34).ek != ek1)
+                          {
+                            pre(e, 2);
+                            if ((*v34).ek == ek2)
+                              load(v34);
+                            {
+                              v34->off = 0;
+                              v34->reg = '17';
+                            }
+                          }
+                        form2(fCMD, v34, add);
+                        append((*e).in, &(*v34).in);
+                        (*e).in = (*v34).in;
+                        goto L17266;
+                      }
+                  }
+                else
+                  {
+                    if ((*v34).ek != ek1)
+                      {
+                        if ((*v34).ek == ek2)
+                          load(v34);
+                        {
+                          v34->off = v3E->a;
+                          v34->reg = v3E->m;
+                        }
+                        mkInst(&l3v15z);
+                        l3v15z[0] = v3E[0];
+                      }
+                    form2(fCMD, v34, add);
+                    (*v34).in->au = auINT;
+                    v3E->nxt = (*v34).in;
+                    append(l3v15z, &(*e).in);
+                    (*e).ek = ek2;
+                  }
+              }
+          }
+      }
+    (*e).ty = v32;
+  }
+  void field(struct expr *e)
+  {
+    if (((tokKind != tkField)) || ((curId == 0)))
+      prErr(sVYR, 7);
+    else
+      {
+        alfAdd(&(*e).off, curId->hi);
+        (*e).ty = curId->fld6;
+      }
+    getT();
+  }
+  void bValue(struct ident *fi, struct expr *e)
+  {
+    int n;
+    unsigned t;
+    struct inst *c;
+    void put1(unsigned m, unsigned op, unsigned a, int au)
+    {
+      mkInst(&c);
+      {
+        c->nxt = (*e).in;
+        c->au = au;
+        c->m = m;
+        c->op = op;
+        c->a = a;
+      }
+      (*e).in = c;
+    }
+    n = fi->bas;
+    getT();
+    need(oparen);
+    if (((n == 9)) || ((n >= 12)))
+      {
+        doExpr(e);
+        toInt(e);
+        load(e);
+      }
+    else
+      {
+        e->ek = ek3;
+        e->off = O;
+        e->reg = O;
+        e->ty = intType;
+        e->in = 0;
+        e->inv = 0;
+      }
+    switch (n) {
+    case 8:
+      {
+        put1('1', XTA, '7', auANY);
+        put1('17', atx, O, auANY);
+        put1('16', vjm, 'GI', auSETINT);
+        put1('17', XTA, O, auANY);
+      }
+      break;
+    case 9:
+      {
+        heapUse = 1;
+        t = v2B;
+        alfAdd(&v2B, 1);
+        put1(O, 'УИ', '12', auANY);
+        put1(level, utc, t, auANY);
+        put1('14', vtm, O, auANY);
+        put1('16', vjm, 'АL', auSETINT);
+        put1(level, XTA, t, auANY);
+      }
+      break;
+    case 10:
+      {
+        put1(O, wtc, '75231', auANY);
+        put1(O, XTA, O, auANY);
+      }
+      break;
+    case 11:
+      put1('16', vjm, 'ТNL', auSETINT);
+      break;
+    case 12:
+      put1('16', vjm, 'ГА', auSETINT);
+      break;
+    case 13:
+      put1('16', vjm, 'ЯГА', auSETINT);
+      break;
+    case 14:
+      put1('16', vjm, 'IА', auSETINT);
+      break;
+    case 15:
+      put1('16', vjm, 'АI', auSETINT);
+      break;
+    }
+    if (((n == 8)) || ((n == 12)))
+      (*e).ty = charType;
+    else
+      (*e).ty = intType;
+    (*e).ek = ek3;
+    (*e).off = O;
+    (*e).reg = O;
+    (*e).inv = 0;
+    need(cparen);
+  }
+  void actCall(struct ident *a31, struct expr *ret)
+  {
+    struct expr v31;
+    unsigned v37;
+    int l3v11z;
+    int v3E;
+    struct inst *a32;
+    struct inst *l3v18z;
+    int more;
+    l3v11z = 3;
+    if (a31->args >= 2)
+      {
+        v31.in = 0;
+        v37 = mapia(l3v11z);
+        form2(fMVSTK, &v31, v37);
+        a32 = v31.in;
+      }
+    else
+      a32 = 0;
+    v3E = 0;
+    getT();
+    if (((tokKind != tk0)) || ((prev != cparen)))
+      do {
+        v3E = v3E + 1;
+        doExpr(&v31);
+        toInt(&v31);
+        load(&v31);
+        if (v3E != 1)
+          {
+            l3v18z = v31.in;
+            v31.in = a32;
+            form1(fPSH, &v31);
+            a32 = v31.in;
+            v31.in = l3v18z;
+          }
+        append(a32, &v31.in);
+        a32 = v31.in;
+        more = ((tokKind == tk0)) && ((prev == comma));
+        if (more)
+          getT();
+      } while (!(!more));
+    need(cparen);
+    if (v3E != a31->args)
+      prErr(sVYZ, 1);
+    v31.in = a32;
+    form2(fBCALL, &v31, a31->orignm);
+    v31.in->au = auSETINT;
+    /* the result is in A, and ВЫХ has set M2 from the caller's frame; in a */
+    /* nested caller (level 3 and deeper) M2..Mlevel come back from M13 and */
+    /* the static links (frame word 2), without touching A */
+    v3E = mapai(level);
+    if (v3E >= 3)
+      {
+        emit(&v31, auANY, '13', pi, level);
+        v3E = v3E - 1;
+        while (v3E >= 2)
+          {
+            v37 = mapia(v3E + 1);
+            emit(&v31, auANY, v37, wtc, '2');
+            v37 = mapia(v3E);
+            emit(&v31, auANY, v37, vtm, O);
+            v3E = v3E - 1;
+          }
+      }
+    {
+      ret->ek = ek3;
+      ret->off = O;
+      ret->reg = O;
+      ret->ty = a31->vty;
+      ret->in = v31.in;
+      ret->inv = 0;
+    }
+  }
+  void primary(struct expr *e)
+  {
+    struct ident *ct;
+    struct ident *fi;
+    int n;
+    if (((tokKind == tkInt)) || ((tokKind == tkChar)))
+      {
+        if (tokKind == tkInt)
+          ct = intType;
+        else
+          ct = charType;
+        cnst(e, ival, ct);
+        getT();
+      }
+    else
+      if (((tokKind == tkWord)) && ((tok == ksizeo)))
+        {
+          getT();
+          if (((tokKind == tk0)) && ((prev == oparen)))
+            {
+              getT();
+              if (isSpec())
+                {
+                  spec(&ct);
+                  while (((tokKind == tk0)) && ((prev == star)))
+                    {
+                      ct = mkPtr(ct);
+                      getT();
+                    }
+                }
+              else
+                {
+                  doExpr(e);
+                  ct = (*e).ty;
+                }
+              need(cparen);
+            }
+          else
+            {
+              unary(e);
+              ct = (*e).ty;
+            }
+          if (ct == 0)
+            cnst(e, 1, intType);
+          else
+            cnst(e, ct->sz, intType);
+        }
+      else
+        if (tokKind == tkStr)
+          {
+            n = mapai(tok);
+            cnst(e, 6 * n, mkPtr(charType));
+            getT();
+          }
+        else
+          if (tokKind == tkIdent)
+            {
+              fi = curId;
+              if (fi == 0)
+                {
+                  prErr(sVYR, 8);
+                  cnst(e, 0, intType);
+                  getT();
+                }
+              else
+                if (((fi->cl == cVar)) || ((((fi->cl == cConst)) && ((fi->bas != 0)))))
+                  {
+                    {
+                      e->ek = ek1;
+                      e->off = fi->off;
+                      e->reg = fi->lev;
+                      e->ty = fi->vty;
+                      e->in = 0;
+                      e->inv = 0;
+                    }
+                    getT();
+                  }
+                else
+                  if (fi->cl == cConst)
+                    {
+                      /* an enum constant */
+                      {
+                        e->ek = ekCONST;
+                        e->off = fi->eoff;
+                        e->reg = O;
+                        e->ty = intType;
+                        e->in = 0;
+                        e->inv = 0;
+                      }
+                      getT();
+                    }
+                  else
+                    if (((fi->cl == cFun)) && ((fi->lev != O)))
+                      {
+                        getT();
+                        if (((tokKind == tk0)) && ((prev == oparen)))
+                          actCall(fi, e);
+                        else
+                          {
+                            prErr(sVYZ, 0);
+                            cnst(e, 0, intType);
+                          }
+                      }
+                    else
+                      if ((((fi->cl == cFun)) && ((fi->bas >= 8))) && ((fi->bas <= 15)))
+                        bValue(fi, e);
+                      else
+                        {
+                          prErr(sVYR, 9);
+                          cnst(e, 0, intType);
+                          getT();
+                        }
+            }
+          else
+            {
+              prErr(sVYR, 10);
+              cnst(e, 0, intType);
+              getT();
+            }
+  }
+  int simpVar(struct expr *e)
+  {
+    int rsl;
+    rsl = (((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).inv != 5))) && (((*e).ty != 0));
+    return rsl;
+  }
+  void asgVal(struct expr *e1, struct expr *e2)
+  {
+    struct expr a;
+    if ((((*e1).inv != 5)) && (((*e1).ty != 0)))
+      if ((((*e1).ty->k == kRec)) || (((*e1).ty->k == kArr)))
+        {
+          prErr(sVYR, 14);
+          (*e1) = (*e2);
+          return;
+        }
+    toInt(e2);
+    if ((*e1).inv == 5)
+      {
+        /* a byte: ЗБ returns it in A */
+        useByte();
+        a = (*e1);
+        a.inv = 0;
+        load(&a);
+        form1(fPSH, &a);
+        load(e2);
+        append(a.in, &(*e2).in);
+        form2(fVJM14, e2, 'ЗБ');
+        (*e2).in->au = auSETINT;
+        (*e2).ty = charType;
+      }
+    else
+      if ((((((*e1).ek != ek1)) && (((*e1).ek != ek2)))) || (((*e1).ty == 0)))
+        prErr(sVYR, 13);
+      else
+        if (simpVar(e1))
+          {
+            load(e2);
+            emit(e2, auANY, (*e1).reg, atx, (*e1).off);
+            (*e2).ty = (*e1).ty;
+          }
+        else
+          {
+            /* the address, then the value */
+            a = (*e1);
+            if (a.ty == charType)
+              a.ty = intType;
+            /* a char word, not its byte */
+            addr(&a);
+            form1(fPSH, &a);
+            load(e2);
+            append(a.in, &(*e2).in);
+            emit(e2, auANY, '17', wtc, O);
+            emit(e2, auANY, O, atx, O);
+            (*e2).ty = (*e1).ty;
+          }
+    (*e2).ek = ek3;
+    (*e2).inv = 0;
+    (*e1) = (*e2);
+  }
+  void opAsg(int op, struct expr *e1, struct expr *e2)
+  {
+    struct expr a;
+    struct expr lv;
+    unsigned t;
+    if (simpVar(e1))
+      {
+        lv = (*e1);
+        binop(op, e1, e2);
+        asgVal(&lv, e1);
+        return;
+      }
+    if (((((*e1).inv != 5)) && (((*e1).ek != ek1))) && (((*e1).ek != ek2)))
+      {
+        prErr(sVYR, 13);
+        return;
+      }
+    t = v2B;
+    alfAdd(&v2B, 1);
+    a = (*e1);
+    if ((*e1).inv == 5)
+      {
+        /* the byte address */
+        a.inv = 0;
+        a.ty = intType;
+        load(&a);
+        emit(&a, auANY, level, atx, t);
+        {
+          e1->ek = ek1;
+          e1->off = t;
+          e1->reg = level;
+          e1->ty = charType;
+          e1->in = 0;
+          e1->inv = 5;
+        }
+        lv = (*e1);
+      }
+    else
+      {
+        if (a.ty == charType)
+          a.ty = intType;
+        addr(&a);
+        emit(&a, auANY, level, atx, t);
+        {
+          lv.ek = ek1;
+          lv.off = O;
+          lv.reg = O;
+          lv.ty = (*e1).ty;
+          lv.in = 0;
+          lv.inv = 0;
+        }
+        emit(&lv, auANY, level, wtc, t);
+        {
+          e1->ek = ek1;
+          e1->off = O;
+          e1->reg = O;
+          e1->ty = lv.ty;
+          e1->in = 0;
+          e1->inv = 0;
+        }
+        emit(e1, auANY, level, wtc, t);
+      }
+    binop(op, e1, e2);
+    asgVal(&lv, e1);
+    append(a.in, &lv.in);
+    (*e1) = lv;
+  }
+  void incdec(struct expr *e, int inc, int post)
+  {
+    int k;
+    struct expr c;
+    unsigned opn;
+    k = 1;
+    if ((*e).ty != 0)
+      if ((((*e).ty->k == kPtr)) && (((*e).ty->bas != 0)))
+        k = (*e).ty->bas->sz;
+    if (!simpVar(e))
+      {
+        /* ++e is e += 1, e++ is (e += 1) - 1 */
+        cnst(&c, 1, intType);
+        if (inc)
+          opAsg(plus, e, &c);
+        else
+          opAsg(minus, e, &c);
+        if (post)
+          {
+            cnst(&c, k, intType);
+            if (inc)
+              opn = sub;
+            else
+              opn = add;
+            emit(e, auINT, O, opn, c.off);
+          }
+        return;
+      }
+    cnst(&c, k, intType);
+    if (inc)
+      opn = add;
+    else
+      opn = sub;
+    emit(e, auANY, (*e).reg, XTA, (*e).off);
+    emit(e, auINT, O, opn, c.off);
+    emit(e, auANY, (*e).reg, atx, (*e).off);
+    if (post)
+      {
+        if (inc)
+          opn = sub;
+        else
+          opn = add;
+        emit(e, auINT, O, opn, c.off);
+      }
+    (*e).ek = ek3;
+    (*e).inv = 0;
+  }
+  void postfix(struct expr *e)
+  {
+    struct expr ix;
+   loop:
+    if (tokKind == tk0)
+      {
+        if (prev == obrack)
+          {
+            getT();
+            doExpr(&ix);
+            need(cbrack);
+            index(e, &ix);
+            goto loop;
+          }
+        if (((prev == oARROW)) || ((prev == dot)))
+          {
+            if (prev == oARROW)
+              deref(e);
+            if ((((*e).ty == 0)) || (((*e).ty->k != kRec)))
+              prErr(sVYR, 11);
+            lookup = 3;
+            curRec = (*e).ty;
+            getT();
+            field(e);
+            goto loop;
+          }
+        if (((((prev == oINC)) || ((prev == oDEC)))) && ((((((*e).ek == ek1)) || (((*e).ek == ek2))) || (((*e).inv == 5)))))
+          {
+            incdec(e, prev == oINC, T);
+            getT();
+            goto loop;
+          }
+      }
+   loopX: ;
+  }
+  void unary(struct expr *e)
+  {
+    int op;
+    struct ident *ct;
+    struct expr r;
+    if (tokKind == tk0)
+      {
+        op = prev;
+        if (op == oparen)
+          {
+            getT();
+            if (isSpec())
+              {
+                /* a cast */
+                spec(&ct);
+                while (((tokKind == tk0)) && ((prev == star)))
+                  {
+                    ct = mkPtr(ct);
+                    getT();
+                  }
+                need(cparen);
+                unary(e);
+                toInt(e);
+                (*e).ty = ct;
+                return;
+              }
+            doExpr(e);
+            need(cparen);
+            postfix(e);
+            return;
+          }
+        if (((((((((op != minus)) && ((op != plus))) && ((op != excl))) && ((op != tilde))) && ((op != star))) && ((op != amp))) && ((op != oINC))) && ((op != oDEC)))
+          {
+            prErr(sVYR, 12);
+            cnst(e, 0, intType);
+            getT();
+            return;
+          }
+        getT();
+        unary(e);
+        if (op == minus)
+          {
+            toInt(e);
+            if ((*e).ek == ekCONST)
+              cnst(e, -getConst((*e).off), (*e).ty);
+            else
+              {
+                load(e);
+                form1(fNEG, e);
+                (*e).ty = intType;
+              }
+          }
+        else
+          if (op == plus)
+            toInt(e);
+          else
+            if (op == excl)
+              {
+                toCond(e);
+                (*e).inv = ((*e).inv + 1 & 1);
+              }
+            else
+              if (op == tilde)
+                {
+                  toInt(e);
+                  if ((*e).ek == ekCONST)
+                    cnst(e, -getConst((*e).off) - 1, intType);
+                  else
+                    {
+                      load(e);
+                      cnst(&r, -1, intType);
+                      apply(aex, T, e, &r, 0);
+                      (*e).ty = intType;
+                    }
+                }
+              else
+                if (op == star)
+                  deref(e);
+                else
+                  if (((op == oINC)) || ((op == oDEC)))
+                    incdec(e, op == oINC, F);
+                  else
+                    addr(e);
+        return;
+      }
+    primary(e);
+    postfix(e);
+  }
+  int prec(int c)
+  {
+    int rsl;
+    if (c == oORL)
+      rsl = 1;
+    else
+      if (c == oANDL)
+        rsl = 2;
+      else
+        if (c == bar)
+          rsl = 3;
+        else
+          if (c == caret)
+            rsl = 4;
+          else
+            if (c == amp)
+              rsl = 5;
+            else
+              if (((c == oEQ)) || ((c == oneЖ1)))
+                rsl = 6;
+              else
+                if (((((c == lt)) || ((c == gt))) || ((c == 78))) || ((c == 79)))
+                  rsl = 7;
+                else
+                  if (((c == oSHL)) || ((c == oSHR)))
+                    rsl = 8;
+                  else
+                    if (((c == plus)) || ((c == minus)))
+                      rsl = 9;
+                    else
+                      if ((((c == star)) || ((c == slash))) || ((c == percnt)))
+                        rsl = 10;
+                      else
+                        rsl = 0;
+    return rsl;
+  }
+  void binRest(struct expr *e, int minp)
+  {
+    int op;
+    int p;
+    struct expr r;
+   loop:
+    if (tokKind == tk0)
+      {
+        op = prev;
+        p = prec(op);
+        if (((p == 0)) || ((p < minp)))
+          return;
+        getT();
+        unary(&r);
+        binRest(&r, p + 1);
+        binop(op, e, &r);
+        goto loop;
+      }
+   loopX: ;
+  }
+  void jmpF(struct expr *e, unsigned lab)
+  {
+    switch ((*e).ek) {
+    case ekCONST:
+      {
+        (*e).in = 0;
+        if ((*e).inv == 0)
+          form2(fGOTO, e, lab);
+      }
+      break;
+    case ek1:
+    case ek2:
+      {
+        if ((*e).ek == ek1)
+          form1(fLD, e);
+        form2(fUZA - (*e).inv, e, lab);
+      }
+      break;
+    case ek3:
+      if ((*e).inv == 0)
+        replace((*e).in, (*e).off, lab);
+      else
+        {
+          form2(fGOTO, e, lab);
+          form2(fLAB, e, (*e).off);
+        }
+      break;
+    }
+  }
+  void condRest(struct expr *e)
+  {
+    struct expr a;
+    struct expr b;
+    unsigned l1;
+    unsigned l2;
+    if (((tokKind != tk0)) || ((prev != qmark)))
+      return;
+    getT();
+    toCond(e);
+    l1 = tnl();
+    l2 = tnl();
+    jmpF(e, l1);
+    doExpr(&a);
+    need(colon);
+    unary(&b);
+    binRest(&b, 1);
+    condRest(&b);
+    if (((a.ty != 0)) || ((b.ty != 0)))
+      {
+        toInt(&a);
+        toInt(&b);
+        load(&a);
+        load(&b);
+        if (a.ty->k != kPtr)
+          if (b.ty->k == kPtr)
+            a.ty = b.ty;
+          else
+            if (((a.ty != charType)) || ((b.ty != charType)))
+              a.ty = intType;
+      }
+    form2(fGOTO, &a, l2);
+    form2(fLAB, &a, l1);
+    append((*e).in, &a.in);
+    append(a.in, &b.in);
+    form2(fLAB, &b, l2);
+    {
+      e->ek = ek3;
+      e->off = O;
+      e->reg = O;
+      e->ty = a.ty;
+      e->in = b.in;
+      e->inv = 0;
+    }
+  }
+  void doExpr(struct expr *e)
+  {
+    struct expr r;
+    int op;
+    unary(e);
+    binRest(e, 1);
+    condRest(e);
+    if (tokKind != tk0)
+      return;
+    if (prev == eq)
+      {
+        getT();
+        doExpr(&r);
+        asgVal(e, &r);
+      }
+    else
+      if (prev == oASG)
+        {
+          op = asgOp;
+          getT();
+          doExpr(&r);
+          opAsg(op, e, &r);
+        }
+  }
+  void assign(struct expr *e1, struct expr *e2)
+  {
+    if ((*e1).inv == 5)
+      {
+        /* store a byte: the address, then ЗБ */
+        useByte();
+        toInt(e2);
+        (*e1).inv = 0;
+        load(e1);
+        form1(fPSH, e1);
+        load(e2);
+        append((*e1).in, &(*e2).in);
+        form2(fVJM14, e2, 'ЗБ');
+        (*e2).in->au = auSETINT;
+        dump((*e2).in);
+        return;
+      }
+    if ((((*e1).ek != ek1)) && (((*e1).ek != ek2)))
+      prErr(sOPER, 1);
+    if (((((*e2).ty == 0)) || (((*e2).ty != (*e1).ty))) || (((*e1).ty->k != kRec)))
+      toInt(e2);
+    P13734(e1, e2);
+  }
+  struct inst *copyL(struct inst *p)
+  {
+    struct inst *rsl;
+    struct inst *q;
+    if (p == 0)
+      rsl = 0;
+    else
+      {
+        mkInst(&q);
+        q[0] = p[0];
+        q->nxt = copyL(p->nxt);
+        rsl = q;
+      }
+    return rsl;
+  }
+  void compnd(int op, struct expr *e1, struct expr *e2)
+  {
+    struct expr e3;
+    struct expr tm;
+    if ((*e1).inv == 5)
+      {
+        if ((((*e1).ek != ek1)) || (((*e1).in != 0)))
+          {
+            if (v2T == O)
+              {
+                v2T = v2B;
+                alfAdd(&v2B, 1);
+              }
+            e3 = (*e1);
+            e3.inv = 0;
+            e3.ty = intType;
+            {
+              tm.ek = ek1;
+              tm.off = v2T;
+              tm.reg = level;
+              tm.ty = intType;
+              tm.in = 0;
+              tm.inv = 0;
+            }
+            P13734(&tm, &e3);
+            {
+              e1->ek = ek1;
+              e1->off = v2T;
+              e1->reg = level;
+              e1->ty = charType;
+              e1->in = 0;
+              e1->inv = 5;
+            }
+          }
+      }
+    else
+      if ((((*e1).ek != ek1)) && (((*e1).ek != ek2)))
+        {
+          prErr(sOPER, 1);
+          return;
+        }
+      else
+        if ((*e1).ek == ek2)
+          {
+            if (v2T == O)
+              {
+                v2T = v2B;
+                alfAdd(&v2B, 1);
+              }
+            e3 = (*e1);
+            addr(&e3);
+            {
+              tm.ek = ek1;
+              tm.off = v2T;
+              tm.reg = level;
+              tm.ty = intType;
+              tm.in = 0;
+              tm.inv = 0;
+            }
+            P13734(&tm, &e3);
+            {
+              e3.ek = ek1;
+              e3.off = O;
+              e3.reg = O;
+              e3.ty = (*e1).ty;
+              e3.in = 0;
+              e3.inv = 0;
+            }
+            emit(&e3, auANY, level, wtc, v2T);
+            (*e1) = e3;
+          }
+    e3 = (*e1);
+    e3.in = copyL((*e1).in);
+    /* e1's WTC prefix is used again */
+    binop(op, &e3, e2);
+    assign(e1, &e3);
+  }
+  void builtin(struct ident *fi)
+  {
+    struct expr e;
+    struct expr w;
+    int n;
+    unsigned l;
+    unsigned m;
+    unsigned k2;
+    n = fi->bas;
+    getT();
+    need(oparen);
+    if (((n == 2)) || ((n == 3)))
+      {
+        /* puts, putstr */
+        if (tokKind == tkStr)
+          {
+            l = mapia(strLen);
+            P4511(6, tok, l);
+            getT();
+          }
+        else
+          {
+            doExpr(&e);
+            toInt(&e);
+            useByte();
+            l = v2B;
+            alfAdd(&v2B, 1);
+            {
+              w.ek = ek1;
+              w.off = l;
+              w.reg = level;
+              w.ty = intType;
+              w.in = 0;
+              w.inv = 0;
+            }
+            setAUInt();
+            P13734(&w, &e);
+            m = tnl();
+            k2 = tnl();
+            metka(m);
+            {
+              e.ek = ek1;
+              e.off = l;
+              e.reg = level;
+              e.ty = charType;
+              e.in = 0;
+              e.inv = 5;
+            }
+            toInt(&e);
+            L12635(&e);
+            putIarg(aex, c377);
+            putIarg('У0', k2);
+            putIarg(aex, c377);
+            putInsn('1ЗЧ10');
+            putAlign('16ПВРО');
+            ГГ(level);
+            putIarg(XTA, l);
+            putIarg(add, oneЖ1);
+            ГГ(level);
+            putIarg(atx, l);
+            cmd(cGOTO, m);
+            cmd(cLAB, k2);
+          }
+        if (n == 2)
+          {
+            putAlign('16ПВРR');
+            putIarg(XTA, zero);
+          }
+        else
+          putIarg(XTA, oneЖ1);
+        /* putstr: a pending line */
+        putInsn('1ЗЧ12');
+      }
+    else
+      if (n == 5)
+        {
+          /* rewrite(): drop the output */
+          putAlign('16ПВRО');
+          putIarg(XTA, zero);
+          putInsn('1ЗЧ12');
+        }
+      else
+        if (n == 7)
+          {
+            /* exit(): to the end of main */
+            if (exitLab == O)
+              exitLab = tnl();
+            putInsn('1ПИ13');
+            cmd(cGOTO, exitLab);
+          }
+        else
+          {
+            doExpr(&e);
+            toInt(&e);
+            if (n == 4)
+              {
+                /* ГГ(w): w without its leading zero bytes */
+                L12635(&e);
+                putAlign('14ПВГГ');
+                putIarg(XTA, oneЖ1);
+                putInsn('1ЗЧ12');
+              }
+            else
+              if (n == 16)
+                {
+                  /* tnlset(c): tnl's labels start with c */
+                  L12635(&e);
+                  putAlign('16ПВSL');
+                }
+              else
+                if (n == 6)
+                  {
+                    /* release(m): the heap back to mark m */
+                    L12635(&e);
+                    putIarg(wtc, '75231');
+                    putInsn(atx);
+                  }
+                else
+                  if (n == 1)
+                    {
+                      /* printi */
+                      cnst(&w, 0, intType);
+                      L12635(&w);
+                      putInsn('17ЗЧ');
+                      L12635(&e);
+                      ГГ('16ПВО');
+                      putAlign('WI');
+                      putIarg(XTA, oneЖ1);
+                      putInsn('1ЗЧ12');
+                    }
+                  else
+                    {
+                      /* putchar: '\n' prints the line */
+                      if (e.ek == ekCONST)
+                        n = getConst(e.off);
+                      else
+                        n = -1;
+                      L12635(&e);
+                      putInsn('1ЗЧ12');
+                      if (n == 125)
+                        putAlign('16ПВРR');
+                      else
+                        if (n >= 0)
+                          {
+                            putInsn('1ЗЧ10');
+                            putAlign('16ПВРО');
+                          }
+                        else
+                          {
+                            l = tnl();
+                            m = tnl();
+                            cnst(&w, 125, intType);
+                            putIarg(aex, w.off);
+                            putIarg('У0', l);
+                            putInsn('1СЧ12');
+                            putInsn('1ЗЧ10');
+                            putAlign('16ПВРО');
+                            cmd(cGOTO, m);
+                            cmd(cLAB, l);
+                            putAlign('16ПВРR');
+                            cmd(cLAB, m);
+                          }
+                    }
+          }
+    curAU = 1;
+    need(cparen);
+  }
+  void simple(void)
+  {
+    struct expr e1;
+    struct expr e2;
+    int op;
+    if ((((tokKind == tkIdent)) && ((curId != 0))) && ((curId->cl == cFun)))
+      {
+        if (((curId->lev == O)) && ((((curId->bas < 8)) || ((curId->bas > 15)))))
+          {
+            builtin(curId);
+            return;
+          }
+        unary(&e1);
+        dump(e1.in);
+        return;
+      }
+    if (((tokKind == tk0)) && ((((prev == oINC)) || ((prev == oDEC)))))
+      {
+        op = prev;
+        getT();
+        unary(&e1);
+        if (op == oINC)
+          op = plus;
+        else
+          op = minus;
+        cnst(&e2, 1, intType);
+        compnd(op, &e1, &e2);
+        return;
+      }
+    unary(&e1);
+    if (((tokKind == tk0)) && ((prev == eq)))
+      {
+        getT();
+        doExpr(&e2);
+        assign(&e1, &e2);
+      }
+    else
+      if (((tokKind == tk0)) && ((prev == oASG)))
+        {
+          op = asgOp;
+          getT();
+          doExpr(&e2);
+          compnd(op, &e1, &e2);
+        }
+      else
+        if (((tokKind == tk0)) && ((((prev == oINC)) || ((prev == oDEC)))))
+          {
+            if (prev == oINC)
+              op = plus;
+            else
+              op = minus;
+            getT();
+            cnst(&e2, 1, intType);
+            compnd(op, &e1, &e2);
+          }
+        else
+          if (((tokKind == tk0)) && ((((prec(prev) > 0)) || ((prev == qmark)))))
+            {
+              binRest(&e1, 1);
+              /* p && f(), c ? f() : g() */
+              condRest(&e1);
+              if (e1.ty != 0)
+                {
+                  toInt(&e1);
+                  load(&e1);
+                }
+              dump(e1.in);
+            }
+          else
+            if (e1.ek == ek3)
+              {
+                /* x++, a call, (a && f()) */
+                if (e1.ty == boolType)
+                  load(&e1);
+                /* places a condition's labels */
+                dump(e1.in);
+              }
+            else
+              prErr(sOPER, 2);
+  }
+  void labRef(unsigned nm, unsigned *lab, int def)
+  {
+    int i;
+    i = labB + 1;
+    while (((i <= labN)) && ((labNm[i - 1] != nm)))
+      i = i + 1;
+    if (i > labN)
+      {
+        if (labN == 32)
+          sysErr(25);
+        labN = i;
+        labNm[i - 1] = nm;
+        labA[i - 1] = tnl();
+        labD[i - 1] = F;
+      }
+    if (def)
+      {
+        if (labD[i - 1])
+          prErr(sOPER, 10);
+        labD[i - 1] = T;
+      }
+    (*lab) = labA[i - 1];
+  }
+  void stmt(void)
+  {
+    struct expr e1;
+    struct expr e2;
+    unsigned l1;
+    unsigned l2;
+    unsigned l3;
+    unsigned sb;
+    unsigned sd;
+    struct inst *m;
+    int i;
+    int k;
+    void cond(unsigned *lab)
+    {
+      need(oparen);
+      doExpr(&e1);
+      toCond(&e1);
+      need(cparen);
+      (*lab) = tnl();
+      condJump(&e1, (*lab));
+    }
+    void body(unsigned b, unsigned c)
+    {
+      unsigned sb;
+      unsigned sc;
+      sb = brkLab;
+      sc = contLab;
+      brkLab = b;
+      contLab = c;
+      stmt();
+      brkLab = sb;
+      contLab = sc;
+    }
+    /* stmt */
+    if (tokKind == tk0)
+      {
+        if (prev == obrace)
+          {
+            getT();
+            while (((tokKind != tk0)) || ((((prev != cbrace)) && ((prev != eofc)))))
+              stmt();
+            need(cbrace);
+            return;
+          }
+        if (prev == semi)
+          {
+            getT();
+            return;
+          }
+      }
+    if (isSpec())
+      {
+        decl();
+        return;
+      }
+    if (tokKind == tkIdent)
+      {
+        /* name: a label */
+        while (((ich == sp)) || ((ich > asg)))
+          ich = getchar();
+        if (ich == colon)
+          {
+            ich = getchar();
+            labRef(tok, &l1, T);
+            metka(l1);
+            getT();
+            stmt();
+            return;
+          }
+      }
+    if (tokKind == tkWord)
+      {
+        if (tok == kgoto)
+          {
+            getT();
+            if (tokKind != tkIdent)
+              prErr(sOPER, 9);
+            else
+              {
+                labRef(tok, &l1, F);
+                setAUInt();
+                cmd(cGOTO, l1);
+              }
+            getT();
+            need(semi);
+            return;
+          }
+        if (tok == kasm)
+          {
+            /* asm("text"): the text in ITM, from a left half; it has to end a */
+            /* word, and the AU mode is unknown afterwards */
+            while (((ich == sp)) || ((ich > asg)))
+              ich = getchar();
+            if (ich == oparen)
+              ich = getchar();
+            else
+              prErr(sSIN, oparen);
+            while (((ich == sp)) || ((ich > asg)))
+              ich = getchar();
+            if (ich == dquote)
+              ich = getchar();
+            else
+              prErr(sSIN, dquote);
+            align();
+            k = litEnc;
+            litEnc = 0;
+            while ((((ich != dquote)) && ((ich != eofc))) && ((ich != endl)))
+              if (((ich == sp)) || ((ich > asg)))
+                ich = getchar();
+              else
+                {
+                  och = litCh();
+                  putchar(och);
+                }
+            litEnc = k;
+            if (ich == dquote)
+              ich = getchar();
+            else
+              prErr(sSIN, dquote);
+            leftInsn = T;
+            curAU = 0;
+            curLab = O;
+            getT();
+            need(cparen);
+            need(semi);
+            return;
+          }
+        if (tok == ktyped)
+          {
+            decl();
+            return;
+          }
+        if (tok == kif)
+          {
+            getT();
+            setAUInt();
+            m = mark();
+            cond(&l1);
+            release(m);
+            stmt();
+            if (((tokKind == tkWord)) && ((tok == kelse)))
+              {
+                getT();
+                l2 = tnl();
+                k = curAU;
+                curAU = 1;
+                cmd(cGOTO, l2);
+                cmd(cLAB, l1);
+                stmt();
+                cmd(cLAB, l2);
+                if (k != curAU)
+                  {
+                    curAU = 2;
+                    setAUInt();
+                  }
+              }
+            else
+              cmd(cLAB, l1);
+            return;
+          }
+        if (tok == kwhile)
+          {
+            getT();
+            setAUInt();
+            L13566(&l1);
+            m = mark();
+            cond(&l2);
+            release(m);
+            body(l2, l1);
+            setAUInt();
+            cmd(cGOTO, l1);
+            cmd(cLAB, l2);
+            curAU = 1;
+            return;
+          }
+        if (tok == kdo)
+          {
+            getT();
+            setAUInt();
+            L13566(&l1);
+            l2 = tnl();
+            l3 = tnl();
+            body(l2, l3);
+            cmd(cLAB, l3);
+            if (((tokKind == tkWord)) && ((tok == kwhile)))
+              getT();
+            else
+              prErr(sOPER, 3);
+            setAUInt();
+            m = mark();
+            need(oparen);
+            doExpr(&e1);
+            toCond(&e1);
+            need(cparen);
+            e1.inv = (e1.inv + 1 & 1);
+            condJump(&e1, l1);
+            release(m);
+            need(semi);
+            cmd(cLAB, l2);
+            curAU = 1;
+            return;
+          }
+        if (tok == kfor)
+          {
+            /* init; l1: cond (to l2 if false); to l3; sb: step; to l1; l3: body; to sb; l2: */
+            getT();
+            need(oparen);
+            setAUInt();
+            if (((tokKind != tk0)) || ((prev != semi)))
+              {
+                m = mark();
+                simple();
+                release(m);
+              }
+            need(semi);
+            setAUInt();
+            L13566(&l1);
+            l2 = tnl();
+            if (((tokKind != tk0)) || ((prev != semi)))
+              {
+                m = mark();
+                doExpr(&e1);
+                toCond(&e1);
+                condJump(&e1, l2);
+                release(m);
+              }
+            need(semi);
+            l3 = tnl();
+            cmd(cGOTO, l3);
+            sb = tnl();
+            cmd(cLAB, sb);
+            if (((tokKind != tk0)) || ((prev != cparen)))
+              {
+                m = mark();
+                simple();
+                release(m);
+              }
+            setAUInt();
+            cmd(cGOTO, l1);
+            need(cparen);
+            cmd(cLAB, l3);
+            body(l2, sb);
+            setAUInt();
+            cmd(cGOTO, sb);
+            cmd(cLAB, l2);
+            curAU = 1;
+            return;
+          }
+        if (tok == kret)
+          {
+            getT();
+            if (((tokKind != tk0)) || ((prev != semi)))
+              {
+                if ((*a22)->vty == 0)
+                  prErr(sOPER, 4);
+                m = mark();
+                doExpr(&e2);
+                /* the result goes back in A */
+                toInt(&e2);
+                setAUInt();
+                L12635(&e2);
+                release(m);
+              }
+            need(semi);
+            L4225(1);
+            return;
+          }
+        if (((tok == kbreak)) || ((tok == kcont)))
+          {
+            if (tok == kbreak)
+              l1 = brkLab;
+            else
+              l1 = contLab;
+            if (l1 == O)
+              prErr(sOPER, 5);
+            else
+              cmd(cGOTO, l1);
+            getT();
+            need(semi);
+            return;
+          }
+        if (tok == kswit)
+          {
+            getT();
+            m = mark();
+            need(oparen);
+            doExpr(&e1);
+            toInt(&e1);
+            need(cparen);
+            l3 = v2B;
+            alfAdd(&v2B, 1);
+            {
+              e2.ek = ek1;
+              e2.off = l3;
+              e2.reg = level;
+              e2.ty = intType;
+              e2.in = 0;
+              e2.inv = 0;
+            }
+            setAUInt();
+            P13734(&e2, &e1);
+            release(m);
+            l1 = tnl();
+            cmd(cGOTO, l1);
+            l2 = tnl();
+            sb = brkLab;
+            k = swBase;
+            sd = swDef;
+            swBase = caseN;
+            swDef = O;
+            brkLab = l2;
+            stmt();
+            setAUInt();
+            cmd(cGOTO, l2);
+            metka(l1);
+            i = swBase + 1;
+            if (i <= caseN)
+              {
+                ГГ(level);
+                putIarg(XTA, l3);
+              }
+            while (i <= caseN)
+              {
+                putIarg(aex, caseC[i - 1]);
+                putIarg('У0', caseL[i - 1]);
+                i = i + 1;
+                if (i <= caseN)
+                  {
+                    ГГ(level);
+                    putIarg(XTA, l3);
+                  }
+              }
+            if (swDef != O)
+              cmd(cGOTO, swDef);
+            metka(l2);
+            caseN = swBase;
+            swBase = k;
+            swDef = sd;
+            brkLab = sb;
+            return;
+          }
+        if (((tok == kcase)) || ((tok == kdefau)))
+          {
+            if (swBase < 0)
+              prErr(sOPER, 6);
+            l1 = tnl();
+            if (tok == kcase)
+              {
+                getT();
+                if (!constant(&k))
+                  prErr(sOPER, 7);
+                i = swBase + 1;
+                while (i <= caseN)
+                  {
+                    if (caseK[i - 1] == k)
+                      prErr(sOPER, 8);
+                    i = i + 1;
+                  }
+                if (caseN == 200)
+                  sysErr(24);
+                caseN = caseN + 1;
+                caseK[caseN - 1] = k;
+                caseL[caseN - 1] = l1;
+                cv.i = k;
+                putConst(&caseC[caseN - 1], F);
+              }
+            else
+              {
+                swDef = l1;
+                getT();
+              }
+            need(colon);
+            metka(l1);
+            return;
+          }
+      }
+    m = mark();
+    simple();
+    release(m);
+    if (((tokKind == tk0)) && ((prev == semi)))
+      getT();
+    else
+      {
+        prErr(sSIN, semi);
+        skipSt();
+      }
+  }
+  void trim(struct ident **table)
+  {
+    v2D = 0;
+    while (v2D <= 127)
+      {
+        obj2 = table[v2D];
+        while (((obj2 != 0)) && ((obj2 >= v2L)))
+          obj2 = obj2->nxt;
+        table[v2D] = obj2;
+        v2D = v2D + 1;
+      }
+  }
+  void params(struct ident *p, unsigned *off)
+  {
+    struct ident *v;
+    struct ident *last;
+    struct ident *pt;
+    struct ident *old;
+    unsigned nm;
+    int h;
+    int more;
+    p->alist = 0;
+    p->args = 0;
+    last = 0;
+    getT();
+    if (((tokKind == tk0)) && ((prev == cparen)))
+      {
+        getT();
+        return;
+      }
+    do {
+      if (!isSpec())
+        prErr(sOPIS, 7);
+      spec(&pt);
+      declr(pt, &nm, &pt, &h, &old);
+      more = ((tokKind == tk0)) && ((prev == comma));
+      if (pt == 0)
+        {
+          if ((((p->args != 0)) || more) || ((nm != O)))
+            prErr(sOPIS, 8);
+        }
+      else
+        {
+          if (pt->k == kArr)
+            pt = mkPtr(pt->bas);
+          if (pt->sz != 1)
+            prErr(sOPIS, 9);
+          v = (struct ident *)malloc(8);
+          v->cl = cConst;
+          {
+            v->nm = nm;
+            v->lev = level;
+            v->nxt = idTable[h];
+          }
+          idTable[h] = v;
+          v->vty = pt;
+          v->off = (*off);
+          v->trace = F;
+          alfAdd(off, 1);
+          p->args = p->args + 1;
+          if (last == 0)
+            p->alist = v;
+          else
+            last->bas = v;
+          last = v;
+        }
+      if (more)
+        getT();
+    } while (!(!more));
+    need(cparen);
+    if (last != 0)
+      last->bas = p;
+  }
+  void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
+  {
+    unsigned skip;
+    unsigned sb;
+    unsigned sc;
+    if (old != 0)
+      {
+        if (((old->cl != cFun)) || ((old->chain == 0)))
+          {
+            prErr(sOPIS, 1);
+            old = 0;
+          }
+      }
+    if (old == 0)
+      {
+        obj1 = (struct ident *)malloc(13);
+        v26 = tnl();
+        v27 = tnl();
+        {
+          obj1->nm = nm;
+          obj1->lev = level;
+          obj1->nxt = idTable[h];
+          obj1->bas = 0;
+          obj1->cl = cFun;
+          obj1->sz = rt;
+          obj1->k = 0;
+          obj1->lo = 0;
+          obj1->hi = v27;
+          obj1->orignm = v26;
+          obj1->args = 0;
+          obj1->chain = 0;
+        }
+        idTable[h] = obj1;
+        if (nm == /*=A1*/ 'main')
+          mainId = obj1;
+      }
+    else
+      obj1 = old;
+    v28 = level;
+    alfAdd(&level, 1);
+    v27 = /*=A0*/ '3';
+    v2L = mark();
+    params(obj1, &v27);
+    v25 = mark();
+    if (((tokKind == tk0)) && ((prev == semi)))
+      {
+        if (old == 0)
+          {
+            obj1->chain = fwdProcList;
+            fwdProcList = obj1;
+          }
+        level = v28;
+        trim(idTable);
+        trim(idTabA);
+        getT();
+        return;
+      }
+    if (old != 0)
+      {
+        /* the prototype is satisfied */
+        if (fwdProcList == obj1)
+          fwdProcList = obj1->chain;
+        else
+          {
+            obj2 = fwdProcList;
+            while (obj2->chain != obj1)
+              obj2 = obj2->chain;
+            obj2->chain = obj1->chain;
+          }
+        obj1->chain = 0;
+      }
+    if (((tokKind != tk0)) || ((prev != obrace)))
+      {
+        prErr(sOPIS, 10);
+        skipSt();
+        level = v28;
+        return;
+      }
+    if (v28 != '1')
+      {
+        /* nested, as in pasauto: its code */
+        setAUInt();
+        /* goes where the parent is, so */
+        skip = tnl();
+        /* jump over it */
+        cmd(cGOTO, skip);
+        sb = brkLab;
+        sc = contLab;
+        brkLab = O;
+        contLab = O;
+      }
+    programme(&v27, &obj1);
+    v2D = mapai(v27);
+    v27 = mapia(v2D - 2);
+    P4511(7, obj1->lbl, v27);
+    level = v28;
+    release(v25);
+    trim(idTable);
+    trim(idTabA);
+    if (v28 != '1')
+      {
+        cmd(cLAB, skip);
+        curAU = 1;
+        brkLab = sb;
+        contLab = sc;
+      }
+    getT();
+  }
+  void decl(void)
+  {
+    struct ident *bt;
+    struct ident *t2;
+    struct ident *v;
+    struct ident *old;
+    unsigned nm;
+    int h;
+    struct expr e1;
+    struct expr e2;
+    void addVar(void)
+    {
+      if (old != 0)
+        prErr(sOPIS, 1);
+      if (t2 == 0)
+        {
+          prErr(sOPIS, 2);
+          t2 = intType;
+        }
+      v = (struct ident *)malloc(8);
+      {
+        v->nm = nm;
+        v->lev = level;
+        v->nxt = idTable[h];
+        v->bas = 0;
+        v->cl = cVar;
+        v->sz = t2;
+        v->k = v2B;
+      }
+      v->trace = F;
+      idTable[h] = v;
+      alfAdd(&v2B, t2->sz);
+      if (((tokKind == tk0)) && ((prev == eq)))
+        {
+          getT();
+          if ((((tokKind == tkStr)) && ((t2->k == kArr))) && ((t2->bas == charType)))
+            {
+              if (t2->sz == 0)
+                {
+                  /* char s[] = "...": its length */
+                  t2 = mkArr(charType, strLen + 1);
+                  v->vty = t2;
+                  alfAdd(&v2B, t2->sz);
+                }
+              {
+                e1.ek = ek1;
+                e1.off = v->off;
+                e1.reg = level;
+                e1.ty = t2;
+                e1.in = 0;
+                e1.inv = 0;
+              }
+              {
+                e2.ek = ek1;
+                e2.off = tok;
+                e2.reg = O;
+                e2.ty = t2;
+                e2.in = 0;
+                e2.inv = 0;
+              }
+              if (level == '1')
+                {
+                  if (gsN == 32)
+                    sysErr(25);
+                  gsN = gsN + 1;
+                  gsD[gsN - 1] = v->off;
+                  gsS[gsN - 1] = tok;
+                  gsT[gsN - 1] = t2;
+                }
+              else
+                {
+                  setAUInt();
+                  P13734(&e1, &e2);
+                }
+              getT();
+              return;
+            }
+          doExpr(&e2);
+          toInt(&e2);
+          {
+            e1.ek = ek1;
+            e1.off = v->off;
+            e1.reg = level;
+            e1.ty = t2;
+            e1.in = 0;
+            e1.inv = 0;
+          }
+          if (level == '1')
+            {
+              load(&e2);
+              e1.in = e2.in;
+              form2(fCMD, &e1, atx);
+              append(gInit, &e1.in);
+              gInit = e1.in;
+            }
+          else
+            {
+              setAUInt();
+              P13734(&e1, &e2);
+            }
+        }
+    }
+    if (((tokKind == tkWord)) && ((tok == ktyped)))
+      {
+        getT();
+        spec(&bt);
+        declr(bt, &nm, &t2, &h, &old);
+        if (((old != 0)) && ((old == t2)))
+          {
+            need(semi);
+            return;
+          }
+        /* typedef struct s ... s; */
+        if (old != 0)
+          prErr(sOPIS, 1);
+        v = (struct ident *)malloc(7);
+        {
+          v->nm = nm;
+          v->lev = level;
+          v->nxt = idTable[h];
+          v->bas = t2;
+          v->cl = cType;
+          v->sz = 1;
+          v->k = kAlias;
+        }
+        idTable[h] = v;
+        need(semi);
+        return;
+      }
+    spec(&bt);
+    if (((tokKind == tk0)) && ((prev == semi)))
+      {
+        getT();
+        return;
+      }
+    declr(bt, &nm, &t2, &h, &old);
+    if (((tokKind == tk0)) && ((prev == oparen)))
+      {
+        funDef(t2, nm, h, old);
+        return;
+      }
+    addVar();
+    while (((tokKind == tk0)) && ((prev == comma)))
+      {
+        lookup = 0;
+        getT();
+        declr(bt, &nm, &t2, &h, &old);
+        addVar();
+      }
+    need(semi);
+  }
+  void header(void)
+  {
+    struct ident *prog;
+    unsigned v33;
+    void dumpConst(int *an, int *ak)      /* octal words, no leading zeros, each with a comma */
+    {
+      int *p, k, d, started;
+      unsigned w;                         /* << on a word must keep all bits */
+      for (p = an; ; p++) {
+        w = *p;
+        started = 0;
+        for (k = 0; k < 16; k++) {
+          d = (w >> 45) & 7;
+          w = w << 3;
+          if (d != 0 || started || k == 15) {
+            putchar(d);
+            started = 1;
+          }
+        }
+        putchar(icomma);
+        if (p == ak)
+          break;
+      }
+    }
+    /* header */
+    prog = (struct ident *)malloc(13);
+    prog->nm = /*=A1*/ 'СИ';
+    prog->orignm = div;
+    prog->lbl = utm;
+    prog->alist = 0;
+    prog->args = 0;
+    prog->vty = 0;
+    v33 = zero;
+    getT();
+    if (modeL)
+      ГГ(/*=A0*/ 'ПВ;``К');
+    else
+      ГГ('В;` `К');
+    putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,");
+    putstr("Н;КД,К;");
+    programme(&v33, &prog);
+    P3330();
+    /* ВЫХ: return from a C function with the result in A, as pas2c's C/E */
+    /* does (АДСИС's Е loads the caller's frame through A). M17 := M13, */
+    /* M13 := the caller's frame, M2 := M13, then to the return address; */
+    /* ПИ takes its register from C, so it comes before the last ИК. */
+    putstr("ВЫХ:13ПИ17=13ИК,13ПА=13ПИ2,17ИК1=ПБ,");
+    if (bytes)
+      {
+        /* ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the */
+        /* reciprocal), k = p - 6q, the byte is word q >> (40 - 8k) & 0377. */
+        putstr("ЛБ:РА3=17ЗЧ,АУ");
+        ГГ(inv6);
+        putstr("=17ЗЧ,СД77=17АС-1,СД77=17ОВ-2,СД75=ОВ");
+        ГГ(c40);
+        putstr(",17ЗЧ=17ИК-2,СЧ=17ИК-1,СД100=ЛУ");
+        ГГ(c377);
+        putstr(",17СА-3=14ПБ,");
+        /* ЗБ: stack top = p, A = the byte; pops p, returns the byte in A. */
+        /* t = 8k; the word gets (w & ~(0377<<40 >> t)) | (c<<40 >> t). */
+        putstr("ЗБ:РА3=ЛУ");
+        ГГ(c377);
+        putstr(",17ЗЧ=17СЧ-2,АУ");
+        ГГ(inv6);
+        putstr("=17ЗЧ,СД77=17АС-1,СД77=17ОВ-3,СД75=17ЗЧ,СЧ");
+        ГГ(cHi);
+        putstr("=17ИК-1,СД100=СР");
+        ГГ(cAll);
+        putstr(",17ИК-2=ЛУ,17ЗЧ=17СЧ-4,СД30=17ИК-2,СД100=17ЛС,17ИК-2=ЗЧ,17СА-4=17СЧ1,14ПБ=,");
+      }
+    putstr("Х:Н;11,С;");
+    dumpConst(&pool[9 - 1], &pool[poolIdx - 1]);
+    putstr("Н;1,С;");
+    printOct(withSp(prog->nm));
+    putchar(icomma);
+    printOct(getDate());
+    putchar(icomma);
+    putstr("Н;5,Л;ДХ,Н;7,К;10ПВУРЕГ=");
+    ГГ(utc);
+    putSep();
+    putstr("10СА-10=10ПБАД,");
+    P4511(7, utm, v33);
+  }
+  /* programme */
+  if (tok == sp)
+    {
+      init();
+      header();
+      return;
+    }
+  v2B = (*a21);
+  /* As pasauto: each function is an autocode block, so that its labels leave */
+  /* AITM's name table at Е; (the function's own name is global, with *) */
+  v2J = level == '1';
+  if (!v2J)
+    {
+      align();
+      ГГ('В;К;');
+    }
+  v2V = O;
+  v2T = O;
+  caseN = 0;
+  swBase = -1;
+  gsN = 0;
+  curAU = 1;
+  if (level == '1')
+    {
+      alfAdd(&v2B, 1);
+      /* 1:12, the last character written */
+      while (((tokKind != tk0)) || ((prev != eofc)))
+        {
+          if (isSpec() || ((((tokKind == tkWord)) && ((tok == ktyped)))))
+            decl();
+          else
+            {
+              prErr(block, 1);
+              skipSt();
+            }
+        }
+      if (fwdProcList != intType)
+        prErr(block, 23);
+      if (mainId == 0)
+        prErr(block, 24);
+    }
+  v26 = tnl();
+  if ((((v26 & 00160377700000000) != 0)) && ((seqGOST != 75)))
+    {
+      seqGOST = seqGOST + 1;
+      seqITM = МАРГА(seqGOST);
+      tnlset(seqITM);
+    }
+  L4225(0);
+  curLab = O;
+  if (level == '1')
+    {
+      /* C globals start as zero: 1:12 (the last character written) and up */
+      putIarg(XTA, zero);
+      v2D = mapai(v2B);
+      v2D = v2D - 10;
+      v26 = mapia(v2D);
+      { ГГ('15ПА-'); ГГ(v26); }
+      putSep();
+      v28 = tnl();
+      metka(v28);
+      v26 = mapia(v2D + 10);
+      putIarg('1ИА', v26);
+      putInsn('15ЗЧ');
+      { ГГ('15КЦ'); ГГ(v28); }
+      putSep();
+      v2D = 1;
+      while (v2D <= gsN)
+        {
+          /* global char arrays from strings */
+          {
+            e1.ek = ek1;
+            e1.off = gsD[v2D - 1];
+            e1.reg = level;
+            e1.ty = gsT[v2D - 1];
+            e1.in = 0;
+            e1.inv = 0;
+          }
+          {
+            e2.ek = ek1;
+            e2.off = gsS[v2D - 1];
+            e2.reg = O;
+            e2.ty = gsT[v2D - 1];
+            e2.in = 0;
+            e2.inv = 0;
+          }
+          P13734(&e1, &e2);
+          v2D = v2D + 1;
+        }
+      dump(gInit);
+      if (heapUse || ((modeK != 100)))
+        {
+          /* as pasauto: CL makes a heap of modeK K words at M17 (4K unless */
+          /* /*=Kn* / says otherwise), after the globals are cleared, which would */
+          /* clear its control pair; without it AL uses whatever pair 75231 holds */
+          if (modeK == 100)
+            modeK = 4;
+          ГГ('12ПА');
+          v26 = mapia(modeK * 1024);
+          putInsn(v26);
+          cmd(call16, 'СL');
+        }
+      if (mainId != 0)
+        cmd(call16, mainId->orignm);
+      if (exitLab != O)
+        cmd(cLAB, exitLab);
+      /* exit(): M13 = M1 already */
+      curAU = 0;
+      setAUInt();
+      /* print a last line without '\n' */
+      v26 = tnl();
+      cv.i = 125;
+      putConst(&v27, F);
+      putInsn('1СЧ12');
+      putIarg('У0', v26);
+      putIarg(aex, v27);
+      putIarg('У0', v26);
+      putAlign('16ПВРR');
+      cmd(cLAB, v26);
+    }
+  else
+    {
+      lb0 = labN;
+      lb1 = labB;
+      labB = labN;
+      getT();
+      while (((tokKind != tk0)) || ((((prev != cbrace)) && ((prev != eofc)))))
+        stmt();
+      v2D = labB + 1;
+      while (v2D <= labN)
+        {
+          /* a goto to a label never defined */
+          if (!(labD[v2D - 1]))
+            {
+              tok = labNm[v2D - 1];
+              prErr(sOPER, 11);
+            }
+          v2D = v2D + 1;
+        }
+      labN = lb0;
+      labB = lb1;
+    }
+  L4225(1);
+  align();
+  if (!v2J)
+    ГГ('Е;К;');
+  (*a21) = v2B;
+}
+int time(void)
+{
+  int rsl;
+  asm("Э0634=,ПБВЫХ=,");                /* the time, returned in A */
+  return rsl;
+}
+int main()
+{
+  ich = getchar();                /* input@ */
+  elapsed = time();
+  asm("ЗЧ75776=,");                     /* A is still elapsed */
+  tok = sp;
+  { putstr(/*=A1*/ " СИ-АВТОКОД 0.1"); putchar('\n'); }
+  programme(&tok, &curId);
+  if (errSeen)
+    fatal(1);
+  putstr(/*=A0*/ "Н;66005,Е;!\1400000000");
+  tok = mapia(poolIdx + 1);
+  asm("ПБZ0=,");                        /* A is still tok */
+}

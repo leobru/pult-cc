@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Finish tools/p2c.py's draft of the compiler into cc.c: the places it
+marks FIXME, written by hand once and applied as checked replacements, so
+that cc.c can be made again whenever cc.pas changes.
+
+  tools/ccfix.py [build/cc-draft.c] [-o cc.c]
+
+Every replacement must match exactly once; a change in the draft that
+breaks one stops the script. Frame slots in asm text: a C function has no
+result slot, so parameters start at 3; rsl, the converter's result
+variable, is the first local (in a function without parameters it lands in
+slot 3, where Pascal kept the result). An asm block that computes a
+function's value ends with ПБ ВЫХ, which returns with it in A.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+FIXES = [
+    # fatal: back to ПУЛЬТ
+    ('''  asm("ПБ76002=,"); /* FIXME code(): registers */''',
+     '''  asm("ПБ76002=,");                      /* back to ПУЛЬТ */'''),
+    # getDate: rsl is slot 3, k 4, l 5, as in Pascal
+    ('''  asm("Э050114=,2СБ4=2РБ5,СД120=2ЗЧ4,МР=СД70,2ЗЧ5=МР,2СМ5=СД140,17ЛС=2СМ4,СД60=17ЛС,"); /* FIXME code(): registers */
+  rsl = 0; /* FIXME A := ; */''',
+     '''  /* the date from Э050 114 into l; rsl is slot 3, k 4, l 5, as in Pascal */
+  asm("Э050114=,2СБ4=2РБ5,СД120=2ЗЧ4,МР=СД70,2ЗЧ5=МР,2СМ5=СД140,17ЛС=2СМ4,СД60=17ЛС,ПБВЫХ=,");'''),
+    # shw: the C shifts do it
+    (re.compile(r'int shw\(int w, int k\)\n\{\n.*?\n\}\n', re.S), ''),
+    ('''void printOct(unsigned v)
+{
+  asm("=11ПА-17,qqq1:2СЧ3=СД/-3/,2ЗЧ3=МР,"); /* FIXME code(): registers */
+  och = 0; /* FIXME A := ; */
+  putchar(och);
+  asm("11КЦqqq1="); /* FIXME code(): registers */
+}''',
+     '''void printOct(unsigned v)               /* 16 octal digits */
+{
+  int k;
+  for (k = 0; k < 16; k++) {
+    putchar((v >> 45) & 7);
+    v = v << 3;
+  }
+}'''),
+    # inverse: 1.0/real(i) + 2^47, then +1 cyclically
+    ('''    v31 = e48;
+    v33 = i;
+    v32 = 1.0 /* FIXME real */;
+    asm("PA3=3АД7,3АC5=ЦС13,"); /* FIXME code(): registers */
+    rsl = 0; /* FIXME A := ; */''',
+     '''    /* 1.0/real(i) + 2^47, plus 1 cyclically: i is slot 3, rsl 4, v31 5,
+       v32 6, v33 7 (Pascal: result 3, i 4); R makes i real */
+    v31 = e48;
+    v32 = 04050000000000000;              /* 1.0 */
+    asm("3СЧ3=16ПВR,");
+    asm("3ЗЧ7=3СЧ6,РА3=3АД7,3АС5=ЦС13,ПБВЫХ=,");'''),
+    ('''    asm("=15ПА15,ВИ15=СД/4/,MP=3ИК3,ЛС="); /* FIXME code(): registers */
+    (*a32) = 0; /* FIXME A := ; */''',
+     '''    (*a32) = (*a31) | 06400000000000000;  /* 015 shifted out through Y */'''),
+    # putConst: the same word already in the pool
+    ('''    if (!force)
+      {
+        poolStart = poolStart;
+        asm("=УИ5,"); /* FIXME code(): registers */
+        i = 9 - poolIdx;
+        asm("=УИ4,"); /* FIXME code(): registers */
+        cv = cv;
+        asm("ЗЧ1=,find:СЧ1=5CP,У0done=5CA1,4КЦfind="); /* FIXME code(): registers */
+      }''',
+     '''    if (!force)                           /* the same word already in the pool */
+      for (i = 9; i <= poolIdx; i++)
+        if (pool[i - 1] == cv.i) {
+          (*offset) = mapia(i);
+          return;
+        }'''),
+    (re.compile(r'''    return;\n    asm\("done:ВИ5="\); /\* FIXME code\(\): registers \*/\n.*?\n  \}''', re.S),
+     '''  }'''),
+    ('''    asm("16ПВСТХТ=,"); /* FIXME code(): registers */''',
+     '''    asm("16ПВСТХТ=,");                    /* АДСИС: the source context */'''),
+    ('''              asm("4СЧ3=СД/-10/,1ЛС7=4ЗЧ3,"); /* FIXME code(): registers */''',
+     '''              t = (t << 8) | ich;'''),
+    # folding: C operators do what the sets and shw did
+    ('''                    x.i = a;
+                    y.i = b;
+                    /* words as sets: ЛУ, ЛС */
+                    if (op == amp)
+                      x.b = x.b * y.b;
+                    else
+                      if (op == bar)
+                        x.b = x.b + y.b;
+                      else
+                        x.b = (x.b + y.b) - ((x.b * y.b));
+                    a = x.i;''',
+     '''                    if (op == amp)
+                      a = a & b;
+                    else
+                      if (op == bar)
+                        a = a | b;
+                      else
+                        a = a ^ b;'''),
+    (re.compile(r'''                      x\.i = shw\(a, 64 - b\);\n.*?\n                      a = x\.i;''', re.S),
+     '''                      if (us)
+                        a = (unsigned)a << b;
+                      else
+                        a = a << b;'''),
+    ('''                      a = shw(a, 64 + b);''', '''                      a = (unsigned)a >> b;'''),
+    # the error exit 27721 of prErr and error
+    ('''      goto L27721;
+  }''', '''      fatal(1);
+  }'''),
+    ('''    prErr(a31, a32);
+    goto L27721;''', '''    prErr(a31, a32);
+    fatal(1);'''),
+    (re.compile(r'\n +L27721:\n'), '\n'),
+    ('''  asm("Э0634=,"); /* FIXME code(): registers */
+  rsl = 0; /* FIXME A := ; */''',
+     '''  asm("Э0634=,ПБВЫХ=,");                /* the time, returned in A */'''),
+    ('''  asm("ЗЧ75776="); /* FIXME code(): registers */''',
+     '''  asm("ЗЧ75776=,");                     /* A is still elapsed */'''),
+    ('''  asm("ПБZ0="); /* FIXME code(): registers */''',
+     '''  asm("ПБZ0=,");                        /* A is still tok */'''),
+]
+
+DUMPCONST = '''    void dumpConst(int *an, int *ak)      /* octal words, no leading zeros, each with a comma */
+    {
+      int *p, k, d, started;
+      unsigned w;                         /* << on a word must keep all bits */
+      for (p = an; ; p++) {
+        w = *p;
+        started = 0;
+        for (k = 0; k < 16; k++) {
+          d = (w >> 45) & 7;
+          w = w << 3;
+          if (d != 0 || started || k == 15) {
+            putchar(d);
+            started = 1;
+          }
+        }
+        putchar(icomma);
+        if (p == ak)
+          break;
+      }
+    }
+'''
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('src', nargs='?', default=str(ROOT / 'build/cc-draft.c'))
+    ap.add_argument('-o', default=str(ROOT / 'cc.c'))
+    args = ap.parse_args()
+    s = Path(args.src).read_text()
+    for k, (old, new) in enumerate(FIXES):
+        if isinstance(old, str):
+            n = s.count(old)
+            if n != 1:
+                sys.exit(f'fix {k}: {n} matches for {old[:70]!r}')
+            s = s.replace(old, new)
+        else:
+            s, n = old.subn(new, s)
+            if n != 1:
+                sys.exit(f'fix {k}: {n} matches for {old.pattern[:70]!r}')
+    i = s.index('    void dumpConst(int *an, int *ak)')
+    j = s.index('    /* header */', i)
+    s = s[:i] + DUMPCONST + s[j:]
+    s = s.replace('/* cc.c: СИ in C, translated from cc.pas by tools/p2c.py and then by hand */',
+                  '/* cc.c: СИ in C, made from cc.pas by tools/p2c.py and tools/ccfix.py */')
+    left = s.count('FIXME')
+    Path(args.o).write_text(s)
+    print(f'{args.o}: {s.count(chr(10))} lines, {left} FIXME left')
+
+
+if __name__ == '__main__':
+    main()

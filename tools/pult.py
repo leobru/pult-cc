@@ -254,10 +254,13 @@ def extract(out):
 
 def build(args):
     src = Path(args.src)
-    with Session(args.translator) as s:
-        n = s.put_source(src)
-        out = s.dispak("арх вася,50,100\nпас нов - па зонгп 500300 20\nконец\n",
-                       timeout=args.timeout)
+    c = src.suffix == ".c"                   # cc.c is compiled by СИ with --cc
+    with Session(None if c else args.translator) as s:
+        files = [("си", BUILD / "si.img"), ("ситран", Path(args.cc or BUILD / "cc.img"))] if c else []
+        n = s.put_source(src, files)
+        cmd = "си" if c else "пас"
+        out = s.dispak(f"арх вася,50,100\n{cmd} нов - па зонгп 500300 20\n" + "\n" * 8
+                       + "конец\n", timeout=args.timeout)
         saved = re.search(r"ЗАПИСЬ (\d+) ЗОН С 500300", out)
         if not saved:
             (BUILD / "build.log").write_text("\n".join(s.log))
@@ -361,6 +364,7 @@ def main():
     b.add_argument("--translator", help="compile with IMG installed on a private 2248")
     b.add_argument("--same-as", help="require the image to equal IMG except the date word 00002")
     b.add_argument("--timeout", type=int, default=300)
+    b.add_argument("--cc", help="for a .c source: the СИТРАН image to compile it with")
     b.set_defaults(func=build)
     r = sub.add_parser("run")
     r.add_argument("src")

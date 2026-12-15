@@ -533,6 +533,8 @@ class P2C:
             return f'struct {ty.tname} *'
         if ty.kind == 'rec':
             return f'struct {ty.sname} '
+        if ty.kind == 'alfa':
+            return 'unsigned '                       # a whole word: << keeps all 48 bits
         return 'int '
 
     def decl(self, ty, nm):
@@ -811,7 +813,8 @@ class P2C:
                     return f'{ind}ich = {rhs}; /* FIXME input@ := */', None
                 return f'{ind}{lhs} = {rhs};', lhs
             self.i = save
-            return ind + self.call_stmt() + ';', None
+            t = self.call_stmt()
+            return ind + (t if t.startswith('{') else t + ';'), None
         raise SyntaxError(f'line {tk.line}: statement at {tk!r}')
 
     def case_stmt(self, ind):
@@ -994,9 +997,14 @@ class P2C:
                     parts.append(f'putchar({e})')
             if nm == norm('writeln'):
                 parts.append("putchar('\\n')")
-            return '; '.join(parts) if parts else ';'
+            if len(parts) > 1:
+                return '{ ' + '; '.join(parts) + '; }'
+            return parts[0] if parts else ''
         if nm == norm('ГГ'):
-            return '; '.join(f'ГГ({e})' for e, ty, w, t0 in self.args())
+            parts = [f'ГГ({e})' for e, ty, w, t0 in self.args()]
+            if len(parts) > 1:
+                return '{ ' + '; '.join(parts) + '; }'
+            return parts[0]
         if nm == norm('get'):
             self.args()
             return 'ich = getchar()'
@@ -1015,8 +1023,10 @@ class P2C:
         if nm == norm('MAPЯГА'):
             a = self.args()
             return f'{a[1][0]} = МАРЯГА({a[0][0]})'
-        if nm == norm('TNL'):
+        if nm == norm('TNL'):                        # a char sets the prefix (SL)
             a = self.args()
+            if a[0][1] is CHAR:
+                return f'tnlset({a[0][0]})'
             return f'{a[0][0]} = tnl()'
         if nm == norm('setup'):
             a = self.args()
@@ -1289,6 +1299,8 @@ class P2C:
     # -- output
     def emit(self):
         out = ['/* cc.c: СИ in C, translated from cc.pas by tools/p2c.py and then by hand */', '']
+        if self.kopt:
+            out.insert(0, f'/*=K{self.kopt}*/')       # the heap size of the Pascal option
         out.append('enum {')
         out += ['  ' + l + ',' for l in self.enum_lines]
         out.append('  ENDENUM\n};')
@@ -1320,8 +1332,11 @@ def main():
     ap.add_argument('src', nargs='?', default=str(ROOT / 'cc.pas'))
     ap.add_argument('-o', default=str(ROOT / 'build/cc-draft.c'))
     args = ap.parse_args()
-    toks = lex(Path(args.src).read_text())
+    text = Path(args.src).read_text()
+    toks = lex(text)
     p = P2C(toks)
+    m = re.match(r'\(\*=[^*]*?\bk(\d+)', text)
+    p.kopt = m.group(1) if m else None
     try:
         p.program()
     except SyntaxError as e:

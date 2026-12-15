@@ -12,12 +12,12 @@ of='of';end='end';array='array';file='file';set='set';
 % C keywords, truncated to 6 characters like every identifier
 kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
-kenum='enum';kasm='asm';kunion='union';
+kenum='enum';kasm='asm';kunion='union';kunsig='unsign';
 % token codes kept in prev for the multi-character operators and the braces
 obrace='≡241';cbrace='≡242';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
 eofc='≡172';dquote='≡134';escc='≡125';excl='≡133';amp='≡121';bar='≡120';
-caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';chA='A';
+caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';chA='A';chK='K';
 qmark='≡136';
 (*=a0*)
 icomma=',';icolon=':';ieq='=';e050='Э050';asn='СД';vm='ВМ';yta='МР';xts='СМ';
@@ -103,6 +103,7 @@ _var
    labNm, labA: _array [1..32] _of alfa;        % name, autocode label,
    labD: _array [1..32] _of bool;               % defined
    exitLab:alfa;                                % the end of main, for exit()
+   heapUse:bool;                                % malloc is called: a heap at start
    inv6, c40, c377, cHi, cAll:alfa;             % their constants in the pool
    rets: _array [3..8,1..6] _of alfa;
    extras: _array [1..17] _of alfa;
@@ -526,7 +527,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- exitLab := O;
+ exitLab := O; heapUse := F;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -566,6 +567,7 @@ _( (* init *)
  _);
  preDecl(O, boolType);
  preDecl(O, intType);
+ preDecl(O, alfaType);                          % unsigned: a whole word
  preDecl(O, charType);
  preDecl(O, ptrType);
  ptrType@.k := kPtr;
@@ -588,6 +590,7 @@ _( (* init *)
  declStFun('МАРЯГА');  % 13
  declStFun('mapia');   % 14
  declStFun('mapai');   % 15
+ declStFun('tnlset');  % 16, a statement: SL, the label prefix
  (*=a0*)
 _);
 (*=c- L 3 *) _function withSp(a31:alfa):alfa;
@@ -700,6 +703,11 @@ _var c:char; _(
    _else _if input@ = chA _then _(
      get(input);
      _if input@ > '2' _then scanErr(8) _else litEnc := ord(input@);
+   _) _else _if input@ = chK _then _(            % /*=Kn*/: a heap of n K words
+     get(input);
+     modeK := 0;
+     _while input@ <= '9' _do _( modeK := modeK*10+ord(input@); get(input) _);
+     _if (modeK = 0) | (modeK > 25) _then _( scanErr(8); modeK := 100 _)
    _)
  _);
 1: c := input@;
@@ -735,7 +743,7 @@ _( (* getT *)
    | (tok = if) | (tok = else) | (tok = while) | (tok = do) | (tok = for)
    | (tok = kret) | (tok = kbreak) | (tok = kcont) | (tok = kswit) | (tok = case)
    | (tok = kdefau) | (tok = ksizeo) | (tok = kenum) | (tok = goto) | (tok = kasm)
-   | (tok = kunion)
+   | (tok = kunion) | (tok = kunsig)
    _then _goto 3;
    tokKind := tkIdent;
    known := F;
@@ -994,7 +1002,7 @@ _);
 (* L 3 *) _function isSpec:bool;               % the token starts a declaration
  _(
  isSpec := ((tokKind = tkWord) & ((tok = kint) | (tok = kchar) | (tok = kvoid) | (tok = kstruc)
-     | (tok = kenum) | (tok = kunion)))
+     | (tok = kenum) | (tok = kunion) | (tok = kunsig)))
    | ((tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cType));
  _);
 % '*'... [name] ['[' n ']']...; old = the same name defined at this level
@@ -1030,6 +1038,12 @@ _(
  _if tokKind = tkIdent _then _(
    _if curId@.k = kAlias _then t := curId@.bas _else t := curId;
  _) _else _if tok = kint _then t := intType
+ _else _if tok = kunsig _then _(                % unsigned [int]
+   t := alfaType;
+   lookup := 0;
+   getT;
+   _if (tokKind # tkWord) | (tok # kint) _then exit
+ _)
  _else _if tok = kchar _then t := charType
  _else _if tok = kvoid _then t := _NIL
  _else _if tok = kenum _then _(                 % enum [tag] [_( name [= c], ... _)]: int
@@ -1685,13 +1699,14 @@ _var r:expr; n:int; _(
  _)
 _);
 (* L 3 *) _proced binop(* op:char; _var e, r:expr *)+
-_var pt:idptr; s, a, b:int; v:expr; ok:bool; x, y:word; _(
+_var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
  _if (op = oANDL) | (op = oORL) _then _(
    toCond(e); toCond(r);
    P13176(op = oORL, e, r);
    e.ty := boolType;
    exit
  _);
+ us := (e.ty = alfaType) | (r.ty = alfaType);  % unsigned: modulo 2^48
  toInt(e); toInt(r);
  _if (e.ek = ekCONST) & (r.ek = ekCONST) & (e.ty@.k # kPtr) & (r.ty@.k # kPtr) _then _(
    % both constant: evaluated now, as C requires (cf. ccom's mkExprFold)
@@ -1716,7 +1731,9 @@ _var pt:idptr; s, a, b:int; v:expr; ok:bool; x, y:word; _(
      a := x.i
    _)
    _else _if op = oSHL _then _(                  % СД, then & -1 as at run time
-     x.i := shw(a, 64-b); y.i := -1; x.b := x.b*y.b; a := x.i
+     x.i := shw(a, 64-b);
+     _if ~us _then _( y.i := -1; x.b := x.b*y.b _);
+     a := x.i
    _)
    _else _if op = oSHR _then a := shw(a, 64+b)
    _else _if (op = oEQ) | (op = oNE) | (op = lt) | (op = gt) | (op = chr(78))
@@ -1731,7 +1748,7 @@ _var pt:idptr; s, a, b:int; v:expr; ok:bool; x, y:word; _(
      _if ok _then a := 1 _else a := 0;
      ok := T
    _) _else ok := F;
-   _if ok _then _( cnst(e, a, intType); exit _);
+   _if ok _then _( _if us _then cnst(e, a, alfaType) _else cnst(e, a, intType); exit _);
  _);
  pt := _NIL;
  _if (op = plus) | (op = minus) _then _(
@@ -1795,12 +1812,12 @@ _var pt:idptr; s, a, b:int; v:expr; ok:bool; x, y:word; _(
      emit(e, auANY, '17', WTC, O);
      P12422(O, ASN, 64, e);
    _);
-   _if op = oSHL _then _( cnst(r, -1, intType); apply(AAX, T, e, r, 0) _);
+   _if (op = oSHL) & ~us _then _( cnst(r, -1, intType); apply(AAX, T, e, r, 0) _);
  _) _else _(
    rel(op, e, r);
    exit
  _);
- _if pt = _NIL _then e.ty := intType _else e.ty := pt;
+ _if pt # _NIL _then e.ty := pt _else _if us _then e.ty := alfaType _else e.ty := intType;
  e.inv := 0;
 _);
 (* L 3 *) _proced deref(_var e:expr);
@@ -1951,6 +1968,7 @@ _(
    put1('17', XTA, O, auANY);
  _);
  9: _(
+   heapUse := true;
    t := v2B;
    alfAdd(v2B, 1);
    put1(O, 'УИ', '12', auANY);
@@ -2058,7 +2076,7 @@ _var ct:idptr; fi:idptr; n:int; _(
      getT;
      _if (tokKind = tk0) & (prev = oparen) _then actCall(fi, e)
      _else _( prErr(sVYZ, 0); cnst(e, 0, intType) _)
-   _) _else _if (fi@.cl = cFun) & (ord(fi@.bas) >= 8) _then bValue(fi, e)
+   _) _else _if (fi@.cl = cFun) & (ord(fi@.bas) >= 8) & (ord(fi@.bas) <= 15) _then bValue(fi, e)
    _else _( prErr(sVYR, 9); cnst(e, 0, intType); getT _)
  _) _else _( prErr(sVYR, 10); cnst(e, 0, intType); getT _)
 _);
@@ -2423,6 +2441,9 @@ _var e, w:expr; n:int; l, m, k2:alfa; _(
      putAlign('14ПВГГ');
      putIarg(XTA, one);
      putInsn('1ЗЧ12');
+   _) _else _if n = 16 _then _(                 % tnlset(c): tnl's labels start with c
+     L12635(e);
+     putAlign('16ПВSL');
    _) _else _if n = 6 _then _(                  % release(m): the heap back to mark m
      L12635(e);
      putIarg(WTC, '75231');
@@ -2464,7 +2485,7 @@ _);
 (* L 3 *) _proced simple;
 _var e1, e2:expr; op:char; _(
  _if (tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cFun) _then _(
-   _if (curId@.lev = O) & (ord(curId@.bas) < 8) _then _( builtin(curId); exit _);
+   _if (curId@.lev = O) & ((ord(curId@.bas) < 8) | (ord(curId@.bas) > 15)) _then _( builtin(curId); exit _);
    unary(e1);
    dump(e1.in);
    exit
@@ -3065,6 +3086,14 @@ _( (* programme *)
      v2D := v2D+1;
    _);
    dump(gInit);
+   _if heapUse | (modeK # 100) _then _(
+     % as pasauto: CL makes a heap of modeK K words at M17 (4K unless
+     % /*=Kn*/ says otherwise), after the globals are cleared, which would
+     % clear its control pair; without it AL uses whatever pair 75231 holds
+     _if modeK = 100 _then modeK := 4;
+     ГГ('12ПА'); (*=m+*)mapia(modeK*1024, v26); putInsn(v26);(*=m-*)
+     cmd(call16, 'СL');
+   _);
    _if mainId # _NIL _then cmd(call16, mainId@.orignm);
    _if exitLab # O _then cmd(cLAB, exitLab);    % exit(): M13 = M1 already
    curAU := 0;
