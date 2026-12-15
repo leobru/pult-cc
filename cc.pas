@@ -98,7 +98,8 @@ _var
    gInit:pInst;
    bytes:bool;                                  % the byte helpers are needed
    litEnc:int;                                  % literals: 0 ITM, 1 GOST, 2 KOI-7
-   labN:int;                                    % goto labels of the function:
+   labN, labB:int;                              % goto labels of the functions, those
+                                                % of the innermost above labB:
    labNm, labA: _array [1..32] _of alfa;        % name, autocode label,
    labD: _array [1..32] _of bool;               % defined
    exitLab:alfa;                                % the end of main, for exit()
@@ -205,6 +206,7 @@ cLAB=0;cGOTO=1;call14=8;cLEA=11;call16=12;cCOPY=14;
 _var obj1, obj2: idptr; e1, e2:expr;
 v26, v27, v28, v2B, v2V, v2T:alfa;
 v2D:int;
+lb0, lb1:int;                                   % the enclosing function's labels
 v2J:bool;
 v2L, v25:idptr;
 % switch statements: case labels, constants and values of the open switches
@@ -523,6 +525,7 @@ _( (* init *)
  leftInsn := T; modeM := T; curAU := 1;
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
+ labN := 0; labB := 0;
  exitLab := O;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
@@ -2003,7 +2006,21 @@ _(
   v31.in := a32;
   form2(fBCALL, v31, a31@.orignm);
   v31.in@.au := auSETINT;
-  % the result is in A, and ВЫХ has restored M2
+  % the result is in A, and ВЫХ has set M2 from the caller's frame; in a
+  % nested caller (level 3 and deeper) M2..Mlevel come back from M13 and
+  % the static links (frame word 2), without touching A
+  mapai(level, v3E);
+  _if v3E >= 3 _then _(
+    emit(v31, auANY, '13', pi, level);
+    v3E := v3E-1;
+    _while v3E >= 2 _do _(
+      mapia(v3E+1, v37);
+      emit(v31, auANY, v37, WTC, '2');
+      mapia(v3E, v37);
+      emit(v31, auANY, v37, VTM, O);
+      v3E := v3E-1;
+    _)
+  _);
   ret := [ek3, O, O, a31@.vty, v31.in, 0];
 _);
 (* L 3 *) _proced unary(_var e:expr);+
@@ -2490,7 +2507,7 @@ _);
 % The autocode label of the goto label nm; def: it is defined here
 (* L 3 *) _proced labRef(nm:alfa; _var lab:alfa; def:bool);
 _var i:int; _(
- i := 1;
+ i := labB+1;
  _while (i <= labN) & (labNm[i] # nm) _do i := i+1;
  _if i > labN _then _(
    _if labN = 32 _then sysErr(25);
@@ -2795,7 +2812,7 @@ _(
 _);
 % a function, the token is (: a prototype or a definition
 (* L 3 *) _proced funDef(rt:idptr; nm:alfa; h:int; old:idptr);
- _(
+_var skip, sb, sc:alfa; _(
  _if old # _NIL _then _(
    _if (old@.cl # cFun) | (old@.chain = _NIL) _then _( prErr(sOPIS, 1); old := _NIL _)
  _);
@@ -2834,6 +2851,12 @@ _);
    obj1@.chain := _NIL;
  _);
  _if (tokKind # tk0) | (prev # obrace) _then _( prErr(sOPIS, 10); skipSt; level := v28; exit _);
+ _if v28 # '1' _then _(                        % nested, as in pasauto: its code
+   setAUInt;                                    % goes where the parent is, so
+   TNL(skip);                                   % jump over it
+   cmd(cGOTO, skip);
+   sb := brkLab; sc := contLab; brkLab := O; contLab := O;
+ _);
  programme(v27, obj1);
  mapai(v27, v2D);
  mapia(v2D-2, v27);
@@ -2842,6 +2865,11 @@ _);
  rollup(v25);
  trim(idTable);
  trim(idTabA);
+ _if v28 # '1' _then _(
+   cmd(cLAB, skip);
+   curAU := 1;
+   brkLab := sb; contLab := sc;
+ _);
  getT;
  _);
 (*=c- L 3 *) _proced decl(* *)+
@@ -2908,8 +2936,7 @@ _(
  _if (tokKind = tk0) & (prev = semi) _then _( getT; exit _);
  declr(bt, nm, t2, h, old);
  _if (tokKind = tk0) & (prev = oparen) _then _(
-   _if level = '1' _then funDef(t2, nm, h, old)
-   _else _( prErr(sOPIS, 3); skipSt _);
+   funDef(t2, nm, h, old);
    exit
  _);
  addVar;
@@ -2991,7 +3018,7 @@ _( (* programme *)
  % As pasauto: each function is an autocode block, so that its labels leave
  % AITM's name table at Е; (the function's own name is global, with *)
  v2J := level = '1';
- _if ~v2J _then ГГ('В;К;');
+ _if ~v2J _then _( align; ГГ('В;К;') _);
  v2V := O;
  v2T := O;
  caseN := 0;
@@ -3053,14 +3080,15 @@ _( (* programme *)
    putAlign('16ПВРR');
    cmd(cLAB, v26);
  _) _else _(
-   labN := 0;
+   lb0 := labN; lb1 := labB; labB := labN;
    getT;
    _while (tokKind # tk0) | ((prev # cbrace) & (prev # eofc)) _do stmt;
-   v2D := 1;
+   v2D := labB+1;
    _while v2D <= labN _do _(                    % a goto to a label never defined
      _if ~labD[v2D] _then _( tok := labNm[v2D]; prErr(sOPER, 11) _);
      v2D := v2D+1;
    _);
+   labN := lb0; labB := lb1;
  _);
  L4225(1);
  align;

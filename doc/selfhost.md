@@ -125,7 +125,9 @@ compiler calls. Names are at most 6 characters.
 
 ## Changes to the source only
 
-- **Nesting.** `programme` (level 2) contains the level-3 routines, and a
+- **Nesting** (no longer a rewrite: СИ has nested functions, so `cc.c`
+  keeps `cc.pas`'s structure). The text below is what flattening would
+  have cost. `programme` (level 2) contains the level-3 routines, and a
   few level-4 ones are nested in those. It calls itself through `funDef` for
   every function body. The nested routines reach its locals through the
   static link: `v2B`, `v2V`, `v2T`, `v2J`, `v2D`, `caseN`, `swBase`,

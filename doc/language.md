@@ -103,6 +103,13 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   be used as a type name. `typedef struct s {...} s;` is accepted (the
   typedef names the tag's own type).
 - Parameters are passed by value and must be one word.
+- Nested functions, as in Pascal-autocode (and the GNU C extension): a
+  function may be defined inside a function body, to any depth up to level
+  7. It sees the enclosing functions' parameters and locals, through the
+  display registers M2…M7 and the static link in frame word 2; its name is
+  scoped like any other, so nested functions of different parents may
+  share a name. After a call made from level 3 or deeper the caller
+  restores its display registers from M13 and the static links.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored.
 
