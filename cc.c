@@ -487,12 +487,14 @@ void P3330(void)
             ГГ('=16ПБ,');
           }
       }
-  /* Routine entry helpers Z2..Z7, for the levels in use */
+  /* Routine entry helpers Z2..Z7, for the levels in use: the frame gets the */
+  /* caller's M13, the return address and the old Mi (restored by ВЫХi, so */
+  /* that callers keep their display registers), then Mi := the frame */
   i = 2;
   while (i <= 7)
     {
       if (extras[i - 1] != O)
-        { putchar('Z'); printi(i); putstr(":РА3=ВИ13,17ПИ13=17ПИ"); printi(i); putstr(",ВМ16=ВМ"); printi((i - 1)); putstr(",13ЗЧ2=14ПБ,"); }
+        { putchar('Z'); printi(i); putstr(":РА3=ВИ13,17ПИ13=ВМ16,ВМ"); printi(i); putstr("=13ЗЧ2,13ПИ"); printi(i); putstr("=14ПБ,"); }
       i = i + 1;
     }
   putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,");
@@ -559,7 +561,7 @@ void programme(unsigned *a21, struct ident **a22)
     v31 = e48;
     v32 = 04050000000000000;              /* 1.0 */
     asm("3СЧ3=16ПВR,");
-    asm("3ЗЧ7=3СЧ6,РА3=3АД7,3АС5=ЦС13,ПБВЫХ=,");
+    asm("3ЗЧ7=3СЧ6,РА3=3АД7,3АС5=ЦС13,ПБВЫХ3=,");
     return rsl;
   }
   void alfAdd(unsigned *ret, int val)
@@ -806,7 +808,13 @@ void programme(unsigned *a21, struct ident **a22)
     switch (a31) {
     case 1:
       if (level != /*=A0*/ '1')
-        ГГ('ПБВЫХ');
+        {
+          /* a C function: ВЫХ keeps A */
+          ГГ('ПБВЫХ');
+          if (level != '2')
+            ГГ(level);
+          /* ВЫХ3.. for nested ones */
+        }
       else
         {
           ГГ('ПБЕ');
@@ -856,7 +864,7 @@ void programme(unsigned *a21, struct ident **a22)
           {
             putstr("ВМ13=17СА");
             ГГ(v31);
-            { putstr(",РА3=17ПИ13,17ПИ"); printi(a31); putstr("=ВМ16,ВМ"); printi((a31 - 1)); putstr("=13ЗЧ2,"); }
+            { putstr(",РА3=17ПИ13,ВМ16=ВМ"); printi(a31); putstr(",13ЗЧ2=13ПИ"); printi(a31); putchar(','); }
           }
         v31 = МАРЯГА(v32->nm);
         { ГГ('`'); ГГ(v31); ГГ('`17СА'); ГГ(v32->lbl); }
@@ -4071,23 +4079,8 @@ void programme(unsigned *a21, struct ident **a22)
     v31.in = a32;
     form2(fBCALL, &v31, a31->orignm);
     v31.in->au = auSETINT;
-    /* the result is in A, and ВЫХ has set M2 from the caller's frame; in a */
-    /* nested caller (level 3 and deeper) M2..Mlevel come back from M13 and */
-    /* the static links (frame word 2), without touching A */
-    v3E = mapai(level);
-    if (v3E >= 3)
-      {
-        emit(&v31, auANY, '13', pi, level);
-        v3E = v3E - 1;
-        while (v3E >= 2)
-          {
-            v37 = mapia(v3E + 1);
-            emit(&v31, auANY, v37, wtc, '2');
-            v37 = mapia(v3E);
-            emit(&v31, auANY, v37, vtm, O);
-            v3E = v3E - 1;
-          }
-      }
+    /* the result is in A, and the callee has restored the display register */
+    /* it set (Zi saves it, ВЫХi restores it): nothing to fix here */
     {
       ret->ek = ek3;
       ret->off = O;
@@ -5776,6 +5769,7 @@ void programme(unsigned *a21, struct ident **a22)
   {
     struct ident *prog;
     unsigned v33;
+    int i;
     void dumpConst(int *an, int *ak)      /* octal words, no leading zeros, each with a comma */
     {
       int *p, k, d, started;
@@ -5814,11 +5808,18 @@ void programme(unsigned *a21, struct ident **a22)
     putstr("Н;КД,К;");
     programme(&v33, &prog);
     P3330();
-    /* ВЫХ: return from a C function with the result in A, as pas2c's C/E */
-    /* does (АДСИС's Е loads the caller's frame through A). M17 := M13, */
-    /* M13 := the caller's frame, M2 := M13, then to the return address; */
-    /* ПИ takes its register from C, so it comes before the last ИК. */
-    putstr("ВЫХ:13ПИ17=13ИК,13ПА=13ПИ2,17ИК1=ПБ,");
+    /* ВЫХ, ВЫХi: return from a C function of level 2, i with the result in A, */
+    /* as pas2c's C/E does (АДСИС's Е loads the caller's frame through A): */
+    /* M17 := M13, Mi := the old Mi from frame word 2, M13 := the caller's */
+    /* frame, then to the return address, all through ИК/ПА. */
+    putstr("ВЫХ:13ПИ17=13ИК2,2ПА=13ИК,13ПА=17ИК1,ПБ=,");
+    i = 3;
+    while (i <= 7)
+      {
+        if (extras[i - 1] != O)
+          { putstr("ВЫХ"); printi(i); putstr(":13ПИ17=13ИК2,"); printi(i); putstr("ПА=13ИК,13ПА=17ИК1,ПБ=,"); }
+        i = i + 1;
+      }
     if (bytes)
       {
         /* ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the */

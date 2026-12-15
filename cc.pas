@@ -148,11 +148,13 @@ _( (* P3330 *)
      ГГ('=16ПБ,')
    _)
  _);
-% Routine entry helpers Z2..Z7, for the levels in use
+% Routine entry helpers Z2..Z7, for the levels in use: the frame gets the
+% caller's M13, the return address and the old Mi (restored by ВЫХi, so
+% that callers keep their display registers), then Mi := the frame
  i := 2;
  _while i <= 7 _do _(
    _if extras[i] # O _then
-     write('Z', i:0, ':РА3=ВИ13,17ПИ13=17ПИ',i:0,',ВМ16=ВМ',(i-1):0,',13ЗЧ2=14ПБ,');
+     write('Z', i:0, ':РА3=ВИ13,17ПИ13=ВМ16,ВМ',i:0,'=13ЗЧ2,13ПИ',i:0,'=14ПБ,');
    i := i+1
  _);
  write('Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,');
@@ -381,7 +383,10 @@ _);
 _var v31:alfa; v32:idptr; (*=c+*) _(
  curLab := O;
  _case a31 _of
- 1: _if level # '1' _then ГГ('ПБВЫХ')         % a C function: ВЫХ keeps A
+ 1: _if level # '1' _then _(                   % a C function: ВЫХ keeps A
+      ГГ('ПБВЫХ');
+      _if level # '2' _then ГГ(level)            % ВЫХ3.. for nested ones
+    _)
     _else _(  ГГ('ПБЕ'); _if v2V # O _then ГГ('F')_);
  0: _(
  v32 := a22;
@@ -412,7 +417,7 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  T: _(
  write('ВМ13=17СА');
  ГГ(v31);
- write(',РА3=17ПИ13,17ПИ', a31:0, '=ВМ16,ВМ', (a31-1):0, '=13ЗЧ2,');
+ write(',РА3=17ПИ13,ВМ16=ВМ', a31:0, ',13ЗЧ2=13ПИ', a31:0, ',');
  _)
  _end;
  MAPЯГА( v32@.nm, v31);
@@ -2024,21 +2029,8 @@ _(
   v31.in := a32;
   form2(fBCALL, v31, a31@.orignm);
   v31.in@.au := auSETINT;
-  % the result is in A, and ВЫХ has set M2 from the caller's frame; in a
-  % nested caller (level 3 and deeper) M2..Mlevel come back from M13 and
-  % the static links (frame word 2), without touching A
-  mapai(level, v3E);
-  _if v3E >= 3 _then _(
-    emit(v31, auANY, '13', pi, level);
-    v3E := v3E-1;
-    _while v3E >= 2 _do _(
-      mapia(v3E+1, v37);
-      emit(v31, auANY, v37, WTC, '2');
-      mapia(v3E, v37);
-      emit(v31, auANY, v37, VTM, O);
-      v3E := v3E-1;
-    _)
-  _);
+  % the result is in A, and the callee has restored the display register
+  % it set (Zi saves it, ВЫХi restores it): nothing to fix here
   ret := [ek3, O, O, a31@.vty, v31.in, 0];
 _);
 (* L 3 *) _proced unary(_var e:expr);+
@@ -2970,7 +2962,7 @@ _(
  need(semi);
 _);
 (* L 3 *) _proced header;
-_var prog:idptr; v33:alfa;
+_var prog:idptr; v33:alfa; i:int;
 (*=c- L 4 *) _proced dumpConst(_var an, ak:int);(*=c+*)
 _( code(4СЧ3=УИ5,6ПА46=ПБfirst,loop:);
  put(output);
@@ -3000,11 +2992,17 @@ _( (* header *)
   write('Н;КД,К;');
   programme(v33, prog);
   P3330;
-  % ВЫХ: return from a C function with the result in A, as pas2c's C/E
-  % does (АДСИС's Е loads the caller's frame through A). M17 := M13,
-  % M13 := the caller's frame, M2 := M13, then to the return address;
-  % ПИ takes its register from C, so it comes before the last ИК.
-  write('ВЫХ:13ПИ17=13ИК,13ПА=13ПИ2,17ИК1=ПБ,');
+  % ВЫХ, ВЫХi: return from a C function of level 2, i with the result in A,
+  % as pas2c's C/E does (АДСИС's Е loads the caller's frame through A):
+  % M17 := M13, Mi := the old Mi from frame word 2, M13 := the caller's
+  % frame, then to the return address, all through ИК/ПА.
+  write('ВЫХ:13ПИ17=13ИК2,2ПА=13ИК,13ПА=17ИК1,ПБ=,');
+  i := 3;
+  _while i <= 7 _do _(
+    _if extras[i] # O _then
+      write('ВЫХ', i:0, ':13ПИ17=13ИК2,', i:0, 'ПА=13ИК,13ПА=17ИК1,ПБ=,');
+    i := i+1
+  _);
   _if bytes _then _(
     % ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the
     % reciprocal), k = p - 6q, the byte is word q >> (40 - 8k) & 0377.
