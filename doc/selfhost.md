@@ -1,5 +1,14 @@
 # What СИ needs to compile itself
 
+**Status (December 2026): СИ compiles itself.** cc.c is made from cc.pas
+by tools/p2c.py (the mechanical translation, keeping the nesting of
+routines) and tools/ccfix.py (the hand-written fixes: inline autocode, the
+date, the pool search, ...). Compiled by the Pascal-built СИ, cc.c gives a
+12-zone compiler that passes all tests with autocode identical to the
+Pascal-built one (tools/ccdiff.py), and that, compiled by itself, gives the
+same image except the date word (`make checkself`). cc.pas is still the
+master; the inventory below is what it took.
+
 An inventory of what `cc.pas` (2715 lines) uses, measured against what
 СИ accepts now. It sorts the work into three groups: language features
 the C translation of `cc.pas` cannot do without, built-ins (the runtime

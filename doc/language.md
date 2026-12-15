@@ -13,6 +13,8 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - Blocks are written `_(` and `_)`; there are no `{` `}` in GOST.
 - Comments: `/* ... */`. Pseudo-comments set options:
   - `/*=L*/` at the start requests the autocode listing.
+  - `/*=Kn*/` makes a heap of n K words (as Pascal-autocode's K option);
+    a program that calls `malloc` gets 4K without it.
   - `/*=A0*/`, `/*=A1*/` and `/*=A2*/` set the encoding of the character
     and string literals that follow, until the next such comment:
     - A0 is ITM, through АДСИС MAPГА, as Pascal-autocode's `(*=A0*)`;
@@ -93,6 +95,10 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   the run-time code, so whole words fold as well: `'ABCDEF' >> 40` is the
   constant 32 (`<<` and `>>` are `СД` on all 48 bits, as at run time).
 - `void` as a function result, and `f(void)` for no parameters.
+- `unsigned` (or `unsigned int`): one word, used as all 48 bits. An
+  operation with an `unsigned` operand is `unsigned`, and its `<<` keeps
+  every bit (an `int` `<<` is cut to the 41-bit integer range). For words
+  such as names packed six characters a word.
 - Global and local variables, with initializers. Globals start as zero
   (every word, so an uninitialized `char` array holds the character `0`,
   not empty strings); locals start undefined; a `char` array can be
@@ -178,6 +184,7 @@ built-ins they keep its names (the C source of the compiler uses them):
 | `malloc(n)` | `n` words from the heap | AL |
 | `mark()`, `release(m)` | the heap top, and back to it (Pascal SETUP/ROLLUP), through the control pair whose address is in 75231 | — |
 | `tnl()` | the next autocode label name | TNL |
+| `tnlset(c)` | the labels of `tnl` start with the letter `c` (ITM) | SL |
 | `МАРГА(c)`, `МАРЯГА(w)` | GOST → ITM, a character or a word | ГА, ЯГА |
 | `mapia(i)`, `mapai(w)` | the low 15 bits of `i` as five octal digit bytes, and back | IА, АI |
 

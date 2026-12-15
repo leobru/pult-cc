@@ -2,7 +2,7 @@
 # Every target runs dispak on private volume copies (tools/pult.py).
 PULT = python3 tools/pult.py
 
-.PHONY: all baseline test checkdriver checkcapacity clean
+.PHONY: all baseline test checkdriver checkcapacity checkself clean
 all: build/cc.img build/si.img
 
 build/cc.img: cc.pas tools/togost.c tools/pult.py
@@ -26,6 +26,20 @@ test: build/cc.img build/si.img
 # `си` without СИТРАН, комп overrides, and building СИТРАН inside ПУЛЬТ
 checkdriver: build/cc.img build/si.img
 	python3 tests/driver.py
+
+# СИ in C: cc.c is made from cc.pas (tools/p2c.py, then the hand fixes of
+# tools/ccfix.py); compiled by the Pascal-built СИ it must pass the tests,
+# and compiled by itself give the same image except the date word
+cc.c: cc.pas tools/p2c.py tools/ccfix.py
+	python3 tools/p2c.py
+	python3 tools/ccfix.py
+
+build/cc-c.img: cc.c build/cc.img build/si.img
+	$(PULT) build cc.c --cc build/cc.img -o $@
+
+checkself: build/cc-c.img
+	$(PULT) test --cc build/cc-c.img
+	$(PULT) build cc.c --cc build/cc-c.img -o build/cc-cc.img --same-as build/cc-c.img
 
 # a generated program as large as the compiler's own source
 checkcapacity: build/cc.img build/si.img

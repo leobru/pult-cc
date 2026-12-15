@@ -117,6 +117,10 @@ Write Git commit subjects in the past tense.
   checkcapacity` compiles a generated compiler-sized program. The label
   prefix still steps per routine (GOST А…, then the Latin letters up to
   W = chr(75)).
+- `make checkself`: cc.c (made from cc.pas by tools/p2c.py and
+  tools/ccfix.py; edit those, not cc.c) compiled by the Pascal-built СИ
+  passes the tests, and compiled by itself gives the same image except the
+  date word. tools/ccdiff.py SRC diffs the two compilers' autocode.
 - tools/pult.py squeezes a C source before it goes into the archive
   (`squeeze_c`: no indentation or comments, one space only where tokens
   would merge, line breaks kept so that СТР.= still matches).
