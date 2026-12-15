@@ -178,6 +178,7 @@ fXTS=27;
 fLAB=0;fGOTO=1;fU1A=2;fUZA=3;fCMD=4;fBCALL=5;fVTM15=7;fBVTM15=8;fSTKOP=9;
 fPUSH=10;fCALL=11;fFIXRT=12;fST11=14;fVJM14=15;fSETREG=16;fEQ=17;fMATH=19;
 fMVSTK=20;fOVFL=22;fCALL1=23;
+c2iM='ЛЧ';                                      % the m of a c2int instruction
 % for cmd
 cLAB=0;cGOTO=1;call14=8;cLEA=11;call16=12;cCOPY=14;
 _var obj1, obj2: idptr; e1, e2:expr;
@@ -281,6 +282,23 @@ _var T:alfa; N:pInst; _(
   auFL: _if curAU # 2 _then _(  putInsn('РА'); curAU := 2 _);
   auSETFL: curAU := 2
  _end; (* 4050 *)
+ _if K@.m = c2iM _then _(
+   % The jump lands on a left-half load of the false value; on the
+   % fall-through ИА (in the right half before it) moves the load to the
+   % other constant: no ПБ, one label.
+   T := K@.a;
+   _if T = O _then _(
+     TNL(T);
+     _if basReg # O _then ГГ(basReg);
+     putIarg(K@.op, T);
+   _);
+   setAUInt;
+   _if leftInsn _then putInsn(UTC);
+   _if K@.op = '1' _then putIarg(UTC, '-1') _else putIarg(UTC, '1');
+   metka(T);
+   _if basReg # O _then ГГ(basReg);
+   _if K@.op = '1' _then putIarg(XTA, one) _else putIarg(XTA, zero);
+ _) _else
  _if K@.m = label _then
    _if K@.a # O _then metka(K@.a) _else _(
      TNL(T);
@@ -1148,29 +1166,25 @@ _(
  form2(fCMD, ret, ATX);
  dump(ret.in);
 _);
+% A condition as 0 or 1 in A, as pas2c's COND2INT: one instruction that
+% dump expands (see c2iM there). j is the jump on false ('У0'/'У1') to a
+% new label, or else lab is the label the list jumps to: on false when j
+% is '0', on true when j is '1'.
+(* L 3 *) _proced c2int(j, lab:alfa; _var ret:expr);
+_var c:pInst; _(
+ mkInst(c);
+ c@ := [ret.in, auANY, c2iM, j, lab];
+ ret.in := c;
+_);
 (* L 3 *) _proced load(_var ret:expr);
-_label 12556, 12557;
-_var v31, v32:alfa;  v33:int; _(
+_(
  _with ret _do _if ty = boolType _then _case ek _of
  ekCONST: _if inv = 0 _then form1(0, ret) _else form1(1, ret);
  ek1: _(  form1(fLD, ret); _if inv # 0 _then form1(2, ret) _);
  ek2:  _if off # label _then _(
-   TNL(v31);
-   form2(fUZA-inv, ret, v31);
-   12556: v33 := 1;
-   12557: TNL(v32);
-   form1(v33, ret);
-   form2(fGOTO, ret, v32);
-   form2(fLAB, ret, v31);
-   form1(1-v33, ret);
-   form2(fLAB, ret, v32);
+   _if inv = 0 _then c2int('У0', O, ret) _else c2int('У1', O, ret)
   _) _else _if inv # 0 _then form1(2, ret);
- ek3: _(
-   v31 := off;
-   _if inv = 0 _then _goto 12556
-   _else v33 := 0;
-   _goto 12557
- _)
+ ek3: _if inv = 0 _then c2int(O, off, ret) _else c2int('1', off, ret)
  _end _else _( (* 12624 *)
    _if ek # ek3 _then _(
     form1(fLD, ret);

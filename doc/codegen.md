@@ -44,6 +44,15 @@ byte store is not comparable.
    so the result stays in A and nothing follows a call. The frame word
    that held the result is gone: parameters start at slot 3, after the
    old M13, the return address and the static link.
+4a. **Conditions as values** (done). `x = a < b` used to give `У0 L1;
+   СЧ one; ПБ L2; L1: СЧ zero; L2:`. As in pas2c's COND2INT (work.p2c,
+   `3*macro` in the object-buffer writer), the jump on false now lands
+   on a left-half `СЧ zero`, and the fall-through runs `ИА 1` from the
+   right half just before it, which turns that load into `СЧ one`:
+   `У0 L; ИА 1; L: СЧ zero`. That is one label and no `ПБ`. When the
+   `ИА 1` would fall in a left half, it is preceded by an empty `ИА`. A
+   `&&`/`||` list that jumps on true gets `ИА -1` and `СЧ one`. Each
+   value takes 1.5–2 words less.
 5. **Multiplication by a constant.** `x * 6` for every byte address of a
    `char` array goes through `ЛС Z64; АУ; 16 ПВ ЦУ`, a runtime call. A
    power of two is a shift; 6 is `(x << 1) + (x << 2)`.
