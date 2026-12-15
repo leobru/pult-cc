@@ -28,7 +28,9 @@ int main() { int register;
     clobber(); p->a += 100; printi(p->a); putchar(' '); _)
   _( register struct rec *p = &r1; register struct rec *q = &r2;
     r1.a = 3; r2.a = 4; printi(p->a); printi(q->a); printi(p->a * q->a);
-    putchar(' '); printi(p->a + q->a); putchar(' '); _)
+    _( register struct rec *s = &nest.in; register struct rec *t = &r1;
+      s->b = p->a + q->a; t->c = s->b; _)
+    putchar(' '); printi(p->a + q->a + nest.in.b + r1.c); putchar(' '); _)
   _( register int k = 4; printi(k); putchar(' '); _)
   printi(deep(1)); putchar(' ');
   register = 42; printi(register); putchar('\n');

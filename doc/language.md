@@ -132,12 +132,13 @@ the comma operator.
   label in turn (АСР with the difference from the label before, then У0).
 - `register` declarations at the head of a block, as pas2c:
   `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
-  М7 until the block ends, so `p->f` is one instruction; its frame word
-  is also kept up to date and reloads М7 after every call of a C function.
-  One such pointer at a time; any other `register` declaration is an
-  ordinary variable. The names end with the block. Only М7 is safe: АДСИС
-  works in М3, М5, М6 and М10, a display register above a function's
-  level may be a deeper caller's, and functions nest only to level 4.
+  М5, М6 or М7 until the block ends, so `p->f` is one instruction; its
+  frame word is also kept up to date and reloads the register after every
+  call of a C function. Three such pointers at a time; any other
+  `register` declaration is an ordinary variable. The names end with the
+  block. М5..М7 are free because functions nest only to level 4: a display
+  register above a function's own level may be a deeper caller's.
+  АДСИС gives back the registers it uses.
 - `goto name;` and labeled statements `name: statement`, anywhere in the
   function. Label names are separate from other names. A label is
   recognized by the `:` after the name at the start of a statement; at

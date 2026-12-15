@@ -93,9 +93,9 @@ _var
    tokKind:tkind;
    lookup:int; cv:word;
    % the register variables of the blocks open in the current function, as
-   % pas2c: a pointer to a struct is pinned in the register ord(bas), М7
-   % (else bas is NIL), and its frame word is the spill slot; pinR counts
-   % pinned
+   % pas2c: a pointer to a struct is pinned in the register ord(bas),
+   % М5..М7 (else bas is NIL), and its frame word is the spill slot; pinR
+   % counts pinned
    pinN, pinR:int; pinV:_array [1..8] _of idptr; lastVar:idptr; lastInit:bool;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
@@ -2626,11 +2626,11 @@ _( (* stmt *)
        _if (lastVar # _NIL) & (pinN < 8) _then _(
          pinN := pinN+1;
          pinV[pinN] := lastVar;
-         % М7 only: АДСИС works in М3, М5, М6 and М10, a display register
-         % above this level may be a deeper caller's, and functions nest
-         % no deeper than level 4 (funDef); one pin at a time
-         k := 7;
-         _if (lastVar@.vty@.k = kPtr) & (pinR = 0) _then
+         % М5..М7: a display register above this level may be a deeper
+         % caller's, and functions nest no deeper than level 4 (funDef);
+         % АДСИС gives back every register it uses (tests/pascal/nestwrite)
+         k := 5+pinR;
+         _if (lastVar@.vty@.k = kPtr) & (k <= 7) _then
          _if lastVar@.vty@.bas@.k = kRec _then _(
            pinR := pinR+1;
            lastVar@.bas := ptr(k);
@@ -2968,7 +2968,7 @@ _var skip, sb, sc:alfa; pn, r:int; _(
  v28 := level;
  alfAdd(level, 1);
  % functions nest at most two deep (level 4), as deep as СИ's own source;
- % so М5..М7 are never a display, and М7 is free for register pointers
+ % so М5..М7 are never a display, and free for register pointers
  mapai(level, pn);
  _if pn > 4 _then prErr(sOPIS, 26);
  v27 := '3';

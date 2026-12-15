@@ -5235,11 +5235,11 @@ void programme(unsigned *a21, struct ident **a22)
                   {
                     pinN = pinN + 1;
                     pinV[pinN - 1] = lastVar;
-                    /* М7 only: АДСИС works in М3, М5, М6 and М10, a display register */
-                    /* above this level may be a deeper caller's, and functions nest */
-                    /* no deeper than level 4 (funDef); one pin at a time */
-                    k = 7;
-                    if (((lastVar->vty->k == kPtr)) && ((pinR == 0)))
+                    /* М5..М7: a display register above this level may be a deeper */
+                    /* caller's, and functions nest no deeper than level 4 (funDef); */
+                    /* АДСИС gives back every register it uses (tests/pascal/nestwrite) */
+                    k = 5 + pinR;
+                    if (((lastVar->vty->k == kPtr)) && ((k <= 7)))
                       if (lastVar->vty->bas->k == kRec)
                         {
                           pinR = pinR + 1;
@@ -5793,7 +5793,7 @@ void programme(unsigned *a21, struct ident **a22)
     v28 = level;
     alfAdd(&level, 1);
     /* functions nest at most two deep (level 4), as deep as СИ's own source; */
-    /* so М5..М7 are never a display, and М7 is free for register pointers */
+    /* so М5..М7 are never a display, and free for register pointers */
     pn = mapai(level);
     if (pn > 4)
       prErr(sOPIS, 26);

@@ -24,7 +24,7 @@ four patterns, all now handled in СИ:
   each field with `11 ЗЧ`, while C reloads the pointer (`ИК`) for every
   `p->f`. p2c now opens such a constructor with pas2c's
   `register struct T *rp = p;` when it has at least four fields more than
-  twice its calls, and СИ keeps `rp` in М7: 36 constructors, 52 words.
+  twice its calls, and СИ keeps `rp` in М5..М7: 36 constructors, 52 words.
 
 An inventory of what `cc.pas` (2715 lines) uses, measured against what
 СИ accepts now. It sorts the work into three groups: language features
