@@ -117,6 +117,11 @@ Write Git commit subjects in the past tense.
   checkcapacity` compiles a generated compiler-sized program. The label
   prefix still steps per routine (GOST А…, then the Latin letters up to
   W = chr(75)).
+- tools/pult.py squeezes a C source before it goes into the archive
+  (`squeeze_c`: no indentation or comments, one space only where tokens
+  would merge, line breaks kept so that СТР.= still matches).
+- The compiler's heap is `k9` (cc.pas option): the draft cc.c ran out of
+  heap (ОШ.SУS=0 in mkInst) with k8. Raise it one step at a time.
 - СЛУЖ reads `з NAME(N)` lengths in octal: an 8-zone СИТРАН is `(10)`
   (tools/pult.py writes `:o`).
 - In pasauto, `ord(a = b)` and `ord(a >= b)` on integers give an

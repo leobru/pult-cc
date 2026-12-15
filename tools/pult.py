@@ -53,6 +53,69 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+OPCH = set('+-*/%&|^!=<>')
+
+
+def squeeze_c(text):
+    """A C source without the spaces ПУЛЬТ does not need: no indentation,
+    no trailing blanks, a space inside a line only between two word
+    characters or two operator characters (which could merge into one
+    token), ordinary comments dropped but their line breaks kept, so that
+    СИ's line numbers still match. /*=...*/ pseudo-comments and literals
+    stay as they are."""
+    out = []
+    i, n = 0, len(text)
+    pending = False                  # a blank was seen since the last output
+    def last():
+        return out[-1][-1] if out and out[-1] else '\n'
+    while i < n:
+        c = text[i]
+        if c in ' \t':
+            pending = True
+            i += 1
+            continue
+        if c == '\n':
+            while out and out[-1] in (' ',):
+                out.pop()
+            out.append('\n')
+            pending = False
+            i += 1
+            continue
+        if text.startswith('/*', i):
+            j = text.find('*/', i + 2)
+            j = n if j < 0 else j + 2
+            com = text[i:j]
+            if com.startswith('/*='):
+                tok = com
+            else:
+                out.append('\n' * com.count('\n'))
+                if com.count('\n') == 0:
+                    pending = True
+                i = j
+                continue
+        elif c in '"\'':
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == '\\' else 1
+            j += 1
+            tok = text[i:j]
+        else:
+            j = i + 1
+            if c.isalnum() or c == '_':
+                while j < n and (text[j].isalnum() or text[j] == '_'):
+                    j += 1
+            tok = text[i:j]
+        if pending:
+            a, b = last(), tok[0]
+            if (a.isalnum() and (b.isalnum() or b in '\'"')) or (a in OPCH and b in OPCH) \
+                    or (a in '\'"' and b.isalnum()):
+                out.append(' ')
+            pending = False
+        out.append(tok)
+        i = j
+    return ''.join(out)
+
+
 def togost():
     exe = BUILD / "togost"
     src = ROOT / "tools/togost.c"
@@ -139,6 +202,7 @@ class Session:
         followed by the (name, image) pairs in FILES, one file each."""
         text = Path(src).read_bytes()
         if Path(src).suffix == ".c":
+            text = squeeze_c(text.decode()).encode()
             # GOST has no braces: C blocks are written _( and _)
             text = text.replace(b"{", b"_(").replace(b"}", b"_)")
         r = subprocess.run([str(togost())], input=text,

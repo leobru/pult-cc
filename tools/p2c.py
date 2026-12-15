@@ -48,6 +48,13 @@ C_RESERVED = {norm(w) for w in (
 BUILTINS = {norm(w) for w in ('putchar printi puts putstr ГГ rewrite release exit getchar '
                               'malloc mark tnl МАРГА МАРЯГА mapia mapai main').split()}
 
+HELPERS = '''/* Pascal-autocode built-ins without a СИ counterpart */
+int isletr(int c) { return c >= 040 && c <= 0114; }
+int iabs(int x) { if (x < 0) return -x; return x; }
+/* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
+int pck(int *v) { int w, k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
+void unpck(int *v, int w) { int k; for (k = 5; k >= 0; k--) { v[k] = w & 0377; w = w >> 8; } }'''
+
 # ---------------------------------------------------------------- lexer
 
 
@@ -199,6 +206,7 @@ class P2C:
         self.withs = []
         self.cur = None           # current routine info
         self.labels_named = []
+        self.scope_procs = []
 
     # -- token helpers
     def peek(self, k=0):
@@ -272,10 +280,7 @@ class P2C:
         """A Pascal string literal as C: 'c', a multi-character constant, or a
         string. want='str' forces a string."""
         s = tok.v
-        pre = ''
-        if tok.enc != self.out_enc:
-            pre = f'/*=A{tok.enc}*/ '
-            self.out_enc = tok.enc
+        pre = f'\x00{tok.enc}'             # resolved by emit() in output order
         body = ''
         k = 0
         chars = 0
@@ -300,7 +305,8 @@ class P2C:
         self.expect_kw('program')
         self.next()
         self.expect_op(';')
-        self.block(level=1, info=None)
+        body = self.block(level=1, info=None)
+        self.main = 'int main()\n{\n  ich = getchar();                /* input@ */\n' + body.lstrip()[1:].lstrip('\n')
         self.expect_op('.')
 
     def block(self, level, info):
@@ -547,11 +553,9 @@ class P2C:
             if self.isop(';'):
                 self.next()
             for nm in names:
-                if level <= 2 or (info and info.get('promote')):
+                if level == 1:
                     cname = self.fresh(nm)
-                    mark = '' if level == 1 else (f'   /* local of {info["pname"]} */' if level == 2
-                                                  else f'   /* FIXME local of {info["pname"]} */')
-                    self.glob_lines.append(self.decl(ty, cname) + ';' + mark)
+                    self.glob_lines.append(self.decl(ty, cname) + ';')
                     self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
                 else:
                     cname = nm if norm(nm) not in C_RESERVED else 'k' + nm
@@ -585,16 +589,18 @@ class P2C:
         elif nm in self.procs:
             pinfo = self.procs[nm]
         else:
-            cname = name if norm(name) not in self.used_names else self.fresh(name)
-            self.used_names.add(norm(cname))
+            cname = name if norm(name) not in C_RESERVED | BUILTINS else 'k' + name
             pinfo = dict(cname=cname, params=params or [], ret=ret, level=level)
             self.procs[nm] = pinfo
-            self.protos.append(self.proto(pinfo) + ';')
+            self.scope_procs.append(nm)
+            if forward:
+                (self.cur['protos'] if self.cur else self.protos).append(self.proto(pinfo) + ';')
         if forward:
             return
         # body
-        info = dict(pname=pinfo['cname'], locals=[], promote=self.has_children(), level=level,
+        info = dict(pname=pinfo['cname'], locals=[], level=level, protos=[], nested=[],
                     ret=pinfo['ret'], nm=nm)
+        outer_procs = len(self.scope_procs)
         sc = {}
         for (pn, cn, ty, var) in pinfo['params']:
             sc[pn] = dict(cname=cn, type=ty, var=var)
@@ -606,20 +612,30 @@ class P2C:
         body = self.block(level, info)
         self.scopes.pop()
         self.cur = saved
+        for k in self.scope_procs[outer_procs:]:     # the nested names go out of scope
+            self.procs.pop(k, None)
+        del self.scope_procs[outer_procs:]
         head = self.proto(pinfo)
-        loc = ''.join('  ' + l + '\n' for l in info['locals'])
-        if pinfo['ret'] is not None:
+        loc = ''
+        if pinfo['ret'] is not None:                 # nested routines may assign it
             loc += f'  {self.ctype(pinfo["ret"])}rsl;\n'
+        loc += ''.join('  ' + l + '\n' for l in info['locals'])
+        loc += ''.join('  ' + l + '\n' for l in info['protos'])
+        loc += ''.join(self.indent(t) + '\n' for t in info['nested'])
+        if pinfo['ret'] is not None:
             body = body.rstrip()
             assert body.endswith('}')
             body = body[:-1] + '  return rsl;\n}'
-        note = ''
-        if level > 3:
-            note = f'/* FIXME nested in level {level - 1}: check the outer names it uses */\n'
-        text = note + head + '\n{\n' + loc + body.lstrip()[1:].lstrip('\n')
+        text = head + '\n{\n' + loc + body.lstrip()[1:].lstrip('\n')
         if self.isop(';'):
             self.next()
-        self.funcs.append(text)
+        if self.cur is not None:
+            self.cur['nested'].append(text)
+        else:
+            self.funcs.append(text)
+
+    def indent(self, text):
+        return '\n'.join(('  ' + l) if l else l for l in text.split('\n'))
 
     def has_children(self):
         """Does the routine starting here contain nested routines?"""
@@ -917,8 +933,8 @@ class P2C:
                 f = self.variant_field(rec, k, tag) or f
             if k == 4 or norm(fields[0]) == norm('cl'):
                 tag = v
-            out.append(f'{ind}{self.member(lhs, f)} = {v};')
-        return '\n'.join(out)
+            out.append(f'{ind}  {self.member(lhs, f)} = {v};')
+        return f'{ind}{{\n' + '\n'.join(out) + f'\n{ind}}}'
 
     def variant_field(self, rec, off, tag):
         return None
@@ -1061,8 +1077,10 @@ class P2C:
             return f'{a} {op} {b}', BOOL
         if tk.k == 'kw' and tk.v == 'in':
             self.next()
-            b, bt = self.simple()
-            return f'isletr({a}) /* FIXME _in {b} */', BOOL
+            nb = self.next()
+            if nb.k == 'id' and norm(nb.v) == norm('letter'):
+                return f'isletr({a})', BOOL
+            return f'isletr({a}) /* FIXME _in {nb.v} */', BOOL
         return a, at
 
     def simple(self):
@@ -1161,6 +1179,13 @@ class P2C:
                 self.next()
                 a = self.args()
                 return f'{self.par(a[0][0], "+")} {"+" if nm == norm("succ") else "-"} 1', INT
+            if nm == norm('ref'):
+                self.next()
+                a = self.args()
+                return f'(int)&{a[0][0]}', INT
+            if nm in (norm('false'), norm('true')) and not self.lookup(tk.v):
+                self.next()
+                return ('1' if nm == norm('true') else '0'), BOOL
             if nm == norm('odd'):
                 self.next()
                 a = self.args()
@@ -1269,10 +1294,24 @@ class P2C:
         out.append('  ENDENUM\n};')
         out += self.type_lines
         out += ['int ich, och;                 /* input@, output@ */']
+        out += [HELPERS]
         out += self.glob_lines
         out += self.protos
         out += self.funcs
-        return '\n'.join(out) + '\n'
+        out.append(self.main)
+        text = '\n'.join(out) + '\n'
+        res, enc = [], 1
+        for part in text.split('\x00')[1:]:
+            pass
+        pieces = text.split('\x00')
+        res.append(pieces[0])
+        for piece in pieces[1:]:
+            e, rest = int(piece[0]), piece[1:]
+            if e != enc:
+                res.append(f'/*=A{e}*/ ')
+                enc = e
+            res.append(rest)
+        return ''.join(res)
 
 
 def main():
