@@ -12,7 +12,7 @@ of='of';end='end';array='array';file='file';set='set';
 % C keywords, truncated to 6 characters like every identifier
 kregis='regist';kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
-kenum='enum';kasm='asm';kunion='union';kunsig='unsign';
+kenum='enum';kasm='asm';kunion='union';kunsig='unsign';kfloat='float';kdoubl='double';
 % token codes kept in prev for the multi-character operators and the braces
 obrace='≡241';cbrace='≡242';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
@@ -93,6 +93,7 @@ _var
    tokKind:tkind;
    lookup:int; cv:word;
    sjUse, ljUse:bool;                           % setjmp, longjmp: SJ, LJ wanted
+   rval:real;                                   % the value of a tkReal
    % the register variables of the blocks open in the current function, as
    % pas2c: a pointer to a struct is pinned in the register ord(bas),
    % М5..М7 (else bas is NIL), and its frame word is the spill slot; pinR
@@ -184,7 +185,7 @@ _);
 (*=c- L 2*)_procedure programme(_var a21:alfa; _var a22:idptr);
 _const (*=a1*)block='БЛОК';
 arrow='@';dot='.';oparen='(';colon=':';semi=';';lt='<';gt='>';
-star='*';slash='/';minus='-'; plus='+';eq='=';neq='#';qu='''';
+star='*';slash='/';minus='-'; plus='+';eq='=';neq='#';qu='''';chE='E';
 comma=',';cparen=')'; obrack='[';cbrack=']';
 % error sections
 sLEX='ЛЕКС';sSIN='СИНТ';sOPIS='ОПИС';sVYR='ВЫР';sOPER='ОПЕР';sVYZ='ВЫЗОВ';(*=a0*)
@@ -339,6 +340,7 @@ _var T:alfa; N:pInst; _(
      ГГ(T, ':10СА-');
      putInsn(T);
  _) _else _(
+ _if (K@.op = UJ) & (K@.a # O) _then setAUInt;  % a jump (?:) in integer mode
  _if (K@.m # O) _then  ГГ(K@.m);
  % There is a way to write the condition below without resorting to
  % disabling type checking, by using unions and bit sets;
@@ -442,6 +444,7 @@ _var v31:alfa; (*=c+*) _(
  _end;
  _case a31 _of
 cLAB: _(
+ setAUInt;                                      % falling in, as jumping in: integer mode
  align;
  ГГ(a32);
  write(icolon);
@@ -449,6 +452,7 @@ cLAB: _(
  exit;
 _);
 cGOTO: _(
+ setAUInt;                                      % every jump leaves in integer mode
  ГГ(UJ);
  4412:
  ГГ(a32);
@@ -578,7 +582,8 @@ _( (* init *)
  _);
  preDecl(O, boolType);
  preDecl(O, intType);
- preDecl(O, alfaType);                          % unsigned: a whole word
+ preDecl(O, alfaType);
+ preDecl(O, realType);                          % float and double                          % unsigned: a whole word
  preDecl(O, charType);
  preDecl(O, ptrType);
  ptrType@.k := kPtr;
@@ -604,6 +609,7 @@ _( (* init *)
  declStFun('tnlset');  % 16, a statement: SL, the label prefix
  declStFun('setjmp');  % 17, a value: SJ
  declStFun('longjm');  % 18, a statement: LJ
+ declStFun('printr');  % 19, a statement: ОWR
  (*=a0*)
 _);
 (*=c- L 3 *) _function withSp(a31:alfa):alfa;
@@ -684,6 +690,41 @@ _var n, k:int; _(
  _if n > 255 _then prErr(sLEX, 3);
  litCh := chr(n);
 _);
+% After the digits of a number: a fraction or an exponent makes it real,
+% scaled as Pascal-autocode does (10 to |e| by squaring)
+(* L 3 *) _proced realLit;
+_var ex, n:int; neg:bool; p, f:real; _(
+ _if (input@ # dot) & (input@ # chE) _then exit;
+ tokKind := tkReal;
+ rval := ival;
+ ex := 0;
+ _if input@ = dot _then _(
+   get(input);
+   _while input@ <= '9' _do _( rval := 10.0*rval+ord(input@); ex := ex-1; get(input) _)
+ _);
+ _if input@ = chE _then _(
+   get(input);
+   neg := false;
+   _if input@ = minus _then _( neg := true; get(input) _)
+   _else _if input@ = plus _then get(input);
+   _if input@ > '9' _then prErr(sLEX, 9);
+   n := 0;
+   _while input@ <= '9' _do _( n := 10*n+ord(input@); get(input) _);
+   _if neg _then ex := ex-n _else ex := ex+n
+ _);
+ _if ex # 0 _then _(
+   p := 1.0; f := 10.0;
+   neg := ex < 0;
+   ex := abs(ex);
+   _if ex > 19 _then _( prErr(sLEX, 7); ex := 1 _);
+   _repeat
+     _if odd(ex) _then p := p*f;
+     ex := ex _div 2;
+     _if ex # 0 _then f := f*f
+   _until ex = 0;
+   _if neg _then rval := rval/p _else rval := rval*p
+ _)
+_);
 (*=c- L 3 *) _proced getT;
 _label 1, 2, 3;
 _const max = 1000000000000;
@@ -756,7 +797,7 @@ _( (* getT *)
    | (tok = if) | (tok = else) | (tok = while) | (tok = do) | (tok = for)
    | (tok = kret) | (tok = kbreak) | (tok = kcont) | (tok = kswit) | (tok = case)
    | (tok = kdefau) | (tok = ksizeo) | (tok = kenum) | (tok = goto) | (tok = kasm)
-   | (tok = kunion) | (tok = kunsig)
+   | (tok = kunion) | (tok = kunsig) | (tok = kfloat) | (tok = kdoubl)
    _then _goto 3;
    tokKind := tkIdent;
    known := F;
@@ -810,6 +851,7 @@ _( (* getT *)
      v31[4] := chr(k _div 256 _mod 256); v31[5] := chr(k _mod 256);
      pck(v31[0], cv.a);
      ival := cv.i;
+     realLit;                                   % 0.5: the digits were 0
      _goto 3;
    _);
    i := 10;
@@ -818,6 +860,7 @@ _( (* getT *)
      (*=m-*)ival := i*ival+ord(input@);
      get(input);
    _until input@ > '9';
+   realLit;
    _goto 3;
  _);
  _if input@ = qu _then _(
@@ -1015,7 +1058,7 @@ _);
 (* L 3 *) _function isSpec:bool;               % the token starts a declaration
  _(
  isSpec := ((tokKind = tkWord) & ((tok = kint) | (tok = kchar) | (tok = kvoid) | (tok = kstruc)
-     | (tok = kenum) | (tok = kunion) | (tok = kunsig)))
+     | (tok = kenum) | (tok = kunion) | (tok = kunsig) | (tok = kfloat) | (tok = kdoubl)))
    | ((tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cType));
  _);
 % '*'... [name] ['[' n ']']...; old = the same name defined at this level
@@ -1051,6 +1094,7 @@ _(
  _if tokKind = tkIdent _then _(
    _if curId@.k = kAlias _then t := curId@.bas _else t := curId;
  _) _else _if tok = kint _then t := intType
+ _else _if (tok = kfloat) | (tok = kdoubl) _then t := realType  % one real type
  _else _if tok = kunsig _then _(                % unsigned [int]
    t := alfaType;
    lookup := 0;
@@ -1623,6 +1667,24 @@ _);
  e := [ekCONST, O, 0, t, _NIL, 0];
  putConst(e.off, F);
  _);
+(* L 3 *) _proced toInt(_var e:expr);+
+% A value as a real: an int through АДСИС's R, which leaves real mode
+(* L 3 *) _proced toReal(_var e:expr);
+_var x:word; _(
+ _if e.ty = realType _then exit;
+ toInt(e);
+ _if (e.ek = ekCONST) & (e.in = _NIL) _then _(
+   x.r := getConst(e.off);
+   cnst(e, x.i, realType)
+ _) _else _(
+   load(e);
+   form1(fTOREAL, e);
+   e.ty := realType
+ _)
+_);
+% A value for a place of type t (assignment, argument, result)
+(* L 3 *) _proced conv(t:idptr; _var e:expr);
+ _( _if t = realType _then toReal(e) _else toInt(e) _);
 % A byte lvalue (a char of a packed array or under a char *) is the
 % expression of its byte address, word*6+k, marked with inv = 5;
 % the helpers ЛБ and ЗБ load and store it.
@@ -1661,9 +1723,22 @@ _var r:expr; isCh:bool; _(
  _) _else e.ty := mkPtr(e.ty);
  _);
 % an arithmetic value: a condition becomes 0 or 1, an array its address
-(* L 3 *) _proced toInt(_var e:expr);
-_var r:expr; _(
- _if e.inv = 5 _then _(                         % load a byte
+(* L 3 *) _proced toInt(* _var e:expr *)+
+_var r:expr; x:word; n:int; _(
+ _if e.ty = realType _then _(                   % toward zero, as C: TR(|x|), sign of x
+   _if (e.ek = ekCONST) & (e.in = _NIL) _then _(
+     x.i := getConst(e.off);
+     _if x.r < 0.0 _then n := -trunc(-x.r) _else n := trunc(x.r);
+     cnst(e, n, intType)
+   _) _else _(
+     load(e);
+     form1(fPSH, e);
+     emit(e, auFL, O, MV, O);
+     form1(fTRUNC, e);
+     emit(e, auINT, '17', AVX, O);
+     e.ty := intType
+   _)
+ _) _else _if e.inv = 5 _then _(                         % load a byte
    useByte;
    e.inv := 0;
    load(e);
@@ -1686,7 +1761,9 @@ _var r:expr; _(
  _) _else _if e.ty@.k = kRec _then prErr(sVYR, 3);
  _);
 (* L 3 *) _proced rel(op:char; _var e, r:expr);  % comparison: a condition in e
-_var oc, v32:int; v34:bool; v35:alfa; _(
+_var oc, v32:int; v34, rl:bool; v35:alfa; _(
+ rl := (e.ty = realType) | (r.ty = realType);
+ _if rl _then _( toReal(e); toReal(r) _);
  _if op = oNE _then oc := 0 _else _if op = oEQ _then oc := 1
  _else _if op = lt _then oc := 2 _else _if op = chr(79) _then oc := 3
  _else _if op = gt _then oc := 4 _else oc := 5;
@@ -1695,12 +1772,17 @@ _var oc, v32:int; v34:bool; v35:alfa; _(
  2, 3: _( v35 := SUB; v34 := F; oc := oc-2 _);
  4, 5: _( v35 := RSUB; v34 := F; oc := oc-4 _)
  _end;
- apply(v35, v34, e, r, 1);
+ % reals as Pascal-autocode: == and != compare the words; < and >
+ % subtract in real mode, and РА 23 (fAU23) is integer mode again with an
+ % additive mode for the jump, so that the sign still decides the jump
+ _if rl & (v35 # AEX) _then _( apply(v35, v34, e, r, auFL); form1(fAU23, e) _)
+ _else apply(v35, v34, e, r, 1);
  e := [2, , , boolType, , oc];
 _);
 (* L 3 *) _proced toCond(_var e:expr);           % a char is false at 0377
-_var r:expr; n:int; _(
+_var r:expr; n:int; x:word; _(
  _if e.ty = boolType _then exit;
+ _if e.ty = realType _then _( x.r := 0.0; cnst(r, x.i, realType); rel(oNE, e, r); exit _);
  toInt(e);
  _if e.ty = charType _then n := 255 _else n := 0;
  _if e.ek = ekCONST _then _(
@@ -1711,6 +1793,32 @@ _var r:expr; n:int; _(
    rel(oNE, e, r);
  _)
 _);
+% + - * / and comparisons with a real operand: the other one becomes real,
+% the operation runs in real mode; constants fold with the compiler's own
+% real arithmetic, which is the machine's
+(* L 3 *) _proced realOp(op:char; _var e, r:expr);
+_var x, y:word; ok:bool; _(
+ toReal(e); toReal(r);
+ _if (e.ek = ekCONST) & (r.ek = ekCONST) & (e.in = _NIL) & (r.in = _NIL) _then _(
+   x.i := getConst(e.off); y.i := getConst(r.off); ok := true;
+   _if op = plus _then x.r := x.r+y.r
+   _else _if op = minus _then x.r := x.r-y.r
+   _else _if op = star _then x.r := x.r*y.r
+   _else _if (op = slash) & (y.r # 0.0) _then x.r := x.r/y.r
+   _else ok := false;
+   _if ok _then _( cnst(e, x.i, realType); exit _)
+ _);
+ _if op = plus _then apply(ADD, T, e, r, auFL)
+ _else _if op = minus _then apply(SUB, F, e, r, auFL)
+ _else _if op = star _then apply(MUL, T, e, r, auFL)
+ _else _if op = slash _then apply(DIV, F, e, r, auFL)
+ _else _if (op = oEQ) | (op = oNE) | (op = lt) | (op = gt) | (op = chr(78)) | (op = chr(79)) _then _(
+   rel(op, e, r);
+   exit
+ _) _else prErr(sVYR, 15);                     % % & | ^ << >> on a real
+ e.ty := realType;
+ e.inv := 0;
+_);
 (* L 3 *) _proced binop(* op:char; _var e, r:expr *)+
 _var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
  _if (op = oANDL) | (op = oORL) _then _(
@@ -1719,6 +1827,7 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
    e.ty := boolType;
    exit
  _);
+ _if (e.ty = realType) | (r.ty = realType) _then _( realOp(op, e, r); exit _);
  us := (e.ty = alfaType) | (r.ty = alfaType);  % unsigned: modulo 2^48
  toInt(e); toInt(r);
  _if (e.ek = ekCONST) & (r.ek = ekCONST) & (e.ty@.k # kPtr) & (r.ty@.k # kPtr) _then _(
@@ -2028,9 +2137,10 @@ _(
 _);
 % a call of the user function a31; the token is (
 (* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
-_var v31:expr; v37:alfa; l3v11z, v3E:int; a32, l3v18z:pInst; more:bool;
+_var v31:expr; v37:alfa; l3v11z, v3E:int; a32, l3v18z:pInst; more:bool; p:idptr;
 _(
   l3v11z := 3;
+  p := a31@.alist;                              % the parameters, through bas
   _if a31@.args >= 2 _then _(
     v31.in := _NIL;
     mapia(l3v11z, v37);
@@ -2043,7 +2153,7 @@ _(
   _repeat
     v3E := v3E+1;
     doExpr(v31);
-    toInt(v31);
+    _if p # _NIL _then _( conv(p@.vty, v31); p := p@.bas _) _else toInt(v31);
     load(v31);
     _if v3E # 1 _then _(
       l3v18z := v31.in;
@@ -2079,7 +2189,7 @@ _(
 _);
 (* L 3 *) _proced unary(_var e:expr);+
 (* L 3 *) _proced primary(_var e:expr);
-_var ct:idptr; fi:idptr; n:int; _(
+_var ct:idptr; fi:idptr; n:int; x:word; _(
  _if (tokKind = tkInt) | (tokKind = tkChar) _then _(
    _if tokKind = tkInt _then ct := intType _else ct := charType;
    cnst(e, ival, ct);
@@ -2095,6 +2205,10 @@ _var ct:idptr; fi:idptr; n:int; _(
      need(cparen);
    _) _else _( unary(e); ct := e.ty _);
    _if ct = _NIL _then cnst(e, 1, intType) _else cnst(e, ct@.sz, intType);
+ _) _else _if tokKind = tkReal _then _(
+   x.r := rval;
+   cnst(e, x.i, realType);
+   getT;
  _) _else _if tokKind = tkStr _then _(
    mapai(tok, n);
    cnst(e, 6*n, mkPtr(charType));
@@ -2128,7 +2242,7 @@ _);
 _var a:expr; _(
  _if (e1.inv # 5) & (e1.ty # _NIL) _then        % one word only
    _if (e1.ty@.k = kRec) | (e1.ty@.k = kArr) _then _( prErr(sVYR, 14); e1 := e2; exit _);
- toInt(e2);
+ conv(e1.ty, e2);
  _if e1.inv = 5 _then _(                        % a byte: ЗБ returns it in A
    useByte;
    a := e1;
@@ -2196,7 +2310,17 @@ _var a, lv:expr; t:alfa; _(
  e1 := lv;
 _);
 (* L 3 *) _proced incdec(_var e:expr; inc, post:bool);
-_var k:int; c:expr; opn:alfa; _(
+_var k, a:int; c:expr; opn:alfa; x:word; _(
+ _if e.ty = realType _then _(                   % x += 1.0, then the old value
+   x.r := 1.0;
+   cnst(c, x.i, realType);
+   _if inc _then opAsg(plus, e, c) _else opAsg(minus, e, c);
+   _if post _then _(
+     _if inc _then opn := SUB _else opn := ADD;
+     emit(e, auFL, O, opn, c.off);
+   _);
+   exit
+ _);
  k := 1;
  _if e.ty # _NIL _then
    _if (e.ty@.k = kPtr) & (e.ty@.bas # _NIL) _then k := e.ty@.bas@.sz;
@@ -2281,7 +2405,7 @@ _var ix:expr; r:alfa; _(
  _)
 _);
 (* L 3 *) _proced unary(* _var e:expr *)+
-_var op:char; ct:idptr; r:expr; _(
+_var op:char; ct:idptr; r:expr; x:word; _(
  _if tokKind = tk0 _then _(
    op := prev;
    _if op = oparen _then _(
@@ -2291,8 +2415,7 @@ _var op:char; ct:idptr; r:expr; _(
        _while (tokKind = tk0) & (prev = star) _do _( ct := mkPtr(ct); getT _);
        need(cparen);
        unary(e);
-       toInt(e);
-       e.ty := ct;
+       _if ct = realType _then toReal(e) _else _( toInt(e); e.ty := ct _);
        exit
      _);
      doExpr(e);
@@ -2306,11 +2429,15 @@ _var op:char; ct:idptr; r:expr; _(
    _);
    getT;
    unary(e);
-   _if op = minus _then _(
+   _if (op = minus) & (e.ty = realType) _then _(
+     _if (e.ek = ekCONST) & (e.in = _NIL) _then _(
+       x.i := getConst(e.off); x.r := -x.r; cnst(e, x.i, realType)
+     _) _else _( load(e); form1(fNEG, e); e.in@.au := auFL; e.ty := realType _)
+   _) _else _if op = minus _then _(
      toInt(e);
      _if e.ek = ekCONST _then cnst(e, -getConst(e.off), e.ty)
      _else _( load(e); form1(fNEG, e); e.ty := intType _)
-   _) _else _if op = plus _then toInt(e)
+   _) _else _if op = plus _then _( _if e.ty # realType _then toInt(e) _)
    _else _if op = excl _then _( toCond(e); e.inv := ord(odd(e.inv+1)) _)
    _else _if op = tilde _then _(
      toInt(e);
@@ -2376,7 +2503,10 @@ _var a, b:expr; l1, l2:alfa; _(
  unary(b);
  binRest(b, 1);
  condRest(b);
- _if (a.ty # _NIL) | (b.ty # _NIL) _then _(
+ _if (a.ty = realType) | (b.ty = realType) _then _(
+   toReal(a); toReal(b);
+   load(a); load(b);
+ _) _else _if (a.ty # _NIL) | (b.ty # _NIL) _then _(
    toInt(a); toInt(b);
    load(a); load(b);
    _if a.ty@.k # kPtr _then
@@ -2416,7 +2546,7 @@ _var r:expr; op:char; _(
    exit
  _);
  _if (e1.ek # ek1) & (e1.ek # ek2) _then prErr(sOPER, 1);
- _if (e2.ty = _NIL) | (e2.ty # e1.ty) | (e1.ty@.k # kRec) _then toInt(e2);
+ _if (e2.ty = _NIL) | (e2.ty # e1.ty) | (e1.ty@.k # kRec) _then conv(e1.ty, e2);
  P13734(e1, e2);
  _);
 % a copy of an instruction list: apply links code after the last node of
@@ -2456,7 +2586,7 @@ _var e3, tm:expr; _(
  assign(e1, e3);
 _);
 (* L 3 *) _proced builtin(fi:idptr);
-_var e, w:expr; n:int; l, m, k2:alfa; _(
+_var e, w, z:expr; n:int; l, m, k2:alfa; _(
  n := ord(fi@.bas);
  getT;
  need(oparen);
@@ -2499,13 +2629,25 @@ _var e, w:expr; n:int; l, m, k2:alfa; _(
    cmd(cGOTO, exitLab);
  _) _else _(
    doExpr(e);
-   toInt(e);
+   _if n # 19 _then toInt(e);
    _if n = 4 _then _(                           % ГГ(w): w without its leading zero bytes
      L12635(e);
      putAlign('14ПВГГ');
    _) _else _if n = 16 _then _(                 % tnlset(c): tnl's labels start with c
      L12635(e);
      putAlign('16ПВSL');
+   _) _else _if n = 19 _then _(                 % printr(x[, d]): width 0, d digits
+     toReal(e);
+     _if (tokKind = tk0) & (prev = comma) _then _( getT; doExpr(w); toInt(w) _)
+     _else cnst(w, 4, intType);
+     cnst(z, 0, intType);
+     L12635(z);
+     putInsn('17ЗЧ');
+     L12635(w);
+     putInsn('17ЗЧ');
+     L12635(e);
+     ГГ('16ПВО');
+     putAlign('WR');
    _) _else _if n = 18 _then _(                 % longjmp(jb, v): v, then jb in A
      need(comma);
      doExpr(w);
@@ -2722,13 +2864,10 @@ _( (* stmt *)
      _if (tokKind = tkWord) & (tok = else) _then _(
        getT;
        TNL(l2);
-       k := curAU;
-       curAU := 1;
        cmd(cGOTO, l2);
        cmd(cLAB, l1);
        stmt;
        cmd(cLAB, l2);
-       _if k # curAU _then _( curAU := 2; setAUInt _);
      _) _else cmd(cLAB, l1);
      exit
    _);
@@ -2806,7 +2945,7 @@ _( (* stmt *)
        _if a22@.vty = _NIL _then prErr(sOPER, 4);
        setup(m);
        doExpr(e2);                              % the result goes back in A
-       toInt(e2);
+       conv(a22@.vty, e2);
        setAUInt;
        L12635(e2);
        rollup(m);
@@ -3151,8 +3290,10 @@ _( (* header *)
   % ВЫХ, ВЫХi: return from a C function of level 2, i with the result in A,
   % as pas2c's C/E does (АДСИС's Е loads the caller's frame through A):
   % M17 := M13, Mi := the old Mi from frame word 2, M13 := the caller's
-  % frame, then to the return address, all through ИК/ПА.
-  write('ВЫХ:13ПИ17=13ИК2,2ПА=13ИК,13ПА=17ИК1,ПБ=,');
+  % frame, then to the return address, all through ИК/ПА; РА3 first, since
+  % a caller is in integer mode after a call (a real result may have left
+  % real mode).
+  write('ВЫХ:РА3=13ПИ17,13ИК2=2ПА,13ИК=13ПА,17ИК1=ПБ,');
   % setjmp/longjmp, as pas2c's: a jmp_buf is 9 words, M13 (the frame),
   % M17 (the stack), M16 (where setjmp returns), then M2..M7 (the display
   % and the register pointers), which the frames longjmp skips do not give
@@ -3160,7 +3301,7 @@ _( (* header *)
   % gives 1); it loads the registers through C, which leaves A alone
   _if sjUse _then
     write('SJ:УИ14=ВИ13,14ЗЧ=ВИ17,14ЗЧ1=ВИ16,14ЗЧ2=ВИ2,14ЗЧ3=ВИ3,',
-      '14ЗЧ4=ВИ4,14ЗЧ5=ВИ5,14ЗЧ6=ВИ6,14ЗЧ7=ВИ7,14ЗЧ10=СЧ,16ПБ=,');
+      '14ЗЧ4=ВИ4,14ЗЧ5=ВИ5,14ЗЧ6=ВИ6,14ЗЧ7=ВИ7,14ЗЧ10=СЧ,РА3=16ПБ,');
   _if ljUse _then
     write('LJ:УИ14=17СЧ,СР=У1LJ1,15ПА1=ВИ15,LJ1:14ИК=13ПА,14ИК1=17ПА,',
       '14ИК3=2ПА,14ИК4=3ПА,14ИК5=4ПА,14ИК6=5ПА,14ИК7=6ПА,14ИК10=7ПА,',
@@ -3168,7 +3309,7 @@ _( (* header *)
   i := 3;
   _while i <= 7 _do _(
     _if extras[i] # O _then
-      write('ВЫХ', i:0, ':13ПИ17=13ИК2,', i:0, 'ПА=13ИК,13ПА=17ИК1,ПБ=,');
+      write('ВЫХ', i:0, ':РА3=13ПИ17,13ИК2=', i:0, 'ПА,13ИК=13ПА,17ИК1=ПБ,');
     i := i+1
   _);
   _if bytes _then _(

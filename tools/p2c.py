@@ -125,7 +125,7 @@ def lex(text):
                 k = j + 1
                 while k < n and text[k].isdigit():
                     k += 1
-                toks.append(Tok('num', text[i:k] + ' /* FIXME real */', enc, line))
+                toks.append(Tok('num', text[i:k], enc, line))   # СИ has double
                 i = k
                 continue
             if j < n and text[j] in 'BCTВСТ' and not (j + 1 < n and (text[j + 1].isalnum())):
@@ -535,6 +535,8 @@ class P2C:
             return f'struct {ty.sname} '
         if ty.kind == 'alfa':
             return 'unsigned '                       # a whole word: << keeps all 48 bits
+        if ty.kind == 'real':
+            return 'double '
         return 'int '
 
     def decl(self, ty, nm):
@@ -1208,6 +1210,10 @@ class P2C:
                 self.next()
                 a = self.args()
                 return f'({a[0][0]} & 1)', BOOL
+            if nm == norm('trunc'):                 # C's (int) truncates toward zero too
+                self.next()
+                a = self.args()
+                return f'(int)({a[0][0]})', INT
             if nm == norm('abs'):
                 self.next()
                 a = self.args()

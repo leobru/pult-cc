@@ -120,7 +120,28 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored.
 
-Not yet: floating point, function pointers,
+- `float` and `double` are one type: a BESM-6 real word (40-bit mantissa,
+  7-bit exponent), as Pascal-autocode's `real`. Literals have a fraction,
+  an exponent or both: `2.5`, `1e3`, `2.5e-2` (not `.5`; a literal that
+  starts with `0` and another digit is read as octal before the point).
+  `+ - * /` with a real operand make the other operand real (АДСИС's `R`)
+  and run in real mode; with constant operands they are folded by the
+  compiler's own real arithmetic, which is the machine's. `%`, the bit
+  operators and shifts on a real: ВЫР=15. A real becomes an `int` by
+  truncation toward zero (`ТR` of the absolute value, then the sign), in
+  assignments, arguments, `return`, casts and wherever an `int` is
+  needed; `(float)`/`(double)` make a real. `<`, `>` and the like subtract
+  in real mode; `==` and `!=` compare the words, and a real is false when
+  it equals 0.0. Parameters and results of a real type convert on the way.
+- The ALU mode follows the operations, as in Pascal-autocode: real
+  operations set real mode (`РА`), integer ones integer mode (`РА3`), only
+  where the mode changes. Every jump and every label is in integer mode:
+  `cmd` and the jumps of `?:` set it before an unconditional jump or a
+  label reached by falling in, comparisons end in it (`РА 23` after a real
+  subtraction keeps an additive ω for the sign), and functions return in
+  it (`ВЫХ` begins with `РА3`).
+
+Not yet: function pointers,
 the comma operator.
 
 ## Statements and expressions
@@ -181,6 +202,8 @@ the comma operator.
 - `putchar(c)`: `'\n'` prints the line. A last line without `'\n'` is
   printed when the program ends.
 - `printi(n)`: the decimal value, no padding.
+- `printr(x[, d])`: a real in АДСИС's exponential form with `d` digits
+  after the point (1..10, default 4), width 0: ` 2.50Е+00`.
 - `puts(s)`: the characters of `s` up to 0377, and a line end. With a
   literal the runtime prints the words directly.
 

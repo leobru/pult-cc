@@ -45,18 +45,14 @@ FIXES = [
     v = v << 3;
   }
 }'''),
-    # inverse: 1.0/real(i) + 2^47, then +1 cyclically
-    ('''    v31 = e48;
-    v33 = i;
-    v32 = 1.0 /* FIXME real */;
+    # inverse: 1.0/real(i) + 2^47, then +1 cyclically; СИ converts i and
+    # 1.0 itself, the division stays as in cc.pas (integer mode, РА3)
+    ('''    v32 = 1.0;
     asm("PA3=3АД7,3АC5=ЦС13,"); /* FIXME code(): registers */
     rsl = 0; /* FIXME A := ; */''',
-     '''    /* 1.0/real(i) + 2^47, plus 1 cyclically: i is slot 3, rsl 4, v31 5,
-       v32 6, v33 7 (Pascal: result 3, i 4); R makes i real */
-    v31 = e48;
-    v32 = 04050000000000000;              /* 1.0 */
-    asm("3СЧ3=16ПВR,");
-    asm("3ЗЧ7=3СЧ6,РА3=3АД7,3АС5=ЦС13,ПБВЫХ3=,");'''),
+     '''    v32 = 1.0;
+    /* i is slot 3, rsl 4, v31 5, v32 6, v33 7 (Pascal: result 3, i 4) */
+    asm("3СЧ6=РА3,3АД7=3АС5,ЦС13=ПБВЫХ3,");'''),
     ('''    asm("=15ПА15,ВИ15=СД/4/,MP=3ИК3,ЛС="); /* FIXME code(): registers */
     (*a32) = 0; /* FIXME A := ; */''',
      '''    (*a32) = (*a31) | 06400000000000000;  /* 015 shifted out through Y */'''),
