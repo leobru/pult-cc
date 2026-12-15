@@ -8,14 +8,14 @@ listing is decoded by tools/p2clist.py. Words of code (December 2026):
 | function | СИ | pas2c | main differences |
 |---|---|---|---|
 | sum (for loop) | 14 | 12 | 3 jumps per iteration against 1 |
-| ops (/ % * >>, a[x] /= 7) | 30 | 15 | / and % inline in floating point; prologue |
+| ops (/ % * >>, a[x] /= 7) | 28 | 15 | / and % inline in floating point; prologue |
 | field (p->x) | 10 | 6 | prologue; result through the frame |
 | count (*t++) | 12 | 12 | |
 | cmp3 (&&) | 11 | 7 | prologue |
 | call2 (calls) | 11 | 8 | arguments, result read back after each call |
-| main | 19 | 10 | address of a global; byte address *6 by a runtime multiply |
+| main | 20 | 10 | address of a global; byte address *6 by a runtime multiply |
 
-pas2c does not pack `char` arrays (`s[3] = 'B'` is one store), so main's
+In all, 106 words against 70. pas2c does not pack `char` arrays (`s[3] = 'B'` is one store), so main's
 byte store is not comparable.
 
 ## Patterns, largest first
@@ -28,8 +28,10 @@ byte store is not comparable.
 2. **`/` and `%`.** СИ inlines the floating-point sequence (`16 ПВ R` twice,
    `17 АД`, `МВ`, `16 ПВ ТR`, `17 ИЗ`; for `%`: `МВ`, `МВ`, `14 ПВ МОD`,
    `17 ИЗ`), about 12 halves and three runtime calls per `/`. pas2c calls
-   a helper: push, `13 ПВ helper`, 3 halves. A helper emitted once, as ЛБ
-   and ЗБ are, would do the same for СИ.
+   a helper: push, `15 ПВ helper`, 3 halves. A helper emitted once, as ЛБ
+   and ЗБ are, would do the same for СИ. Check rounding when writing it:
+   the quotient is computed in floating point, so a value within half a
+   unit of an integer, e.g. (2^40-1)/2, needs a boundary test.
 3. **Prologue of functions with two or more parameters.** СИ inlines
    `ВМ13 17СА-n РА3 17ПИ13 17ПИ2 ВМ16 ВМ1 13ЗЧ2` (8 halves); with one
    parameter it calls Z2 (2 halves). pas2c: 3 halves for any function.
@@ -37,8 +39,8 @@ byte store is not comparable.
    level and could be a helper.
 4. **Results.** A СИ function stores its result in the frame (`2 ЗЧ 3`) and
    every call is followed by `13 ПИ 2; 17 СЧ 3`; pas2c returns it in A.
-   Changing this changes the calling convention shared with АДСИС routines
-   and Pascal-autocode; not proposed.
+   Only СИ code calls СИ functions, so this is possible if the exit `Е`
+   keeps A; not checked yet.
 5. **Multiplication by a constant.** `x * 6` for every byte address of a
    `char` array goes through `ЛС Z64; АУ; 16 ПВ ЦУ`, a runtime call. A
    power of two is a shift; 6 is `(x << 1) + (x << 2)`.
@@ -48,6 +50,11 @@ byte store is not comparable.
    of a function gives `ПБ Е` twice, a store followed by a load of the same
    word, and a constant loaded again while still in A (`СЧ 12; 2 ЗЧ 6;
    СЧ 12`).
+
+Occurrences in the listings of tests 02-12: 57 runtime multiplications
+(`16 ПВ ЦУ`, most of them byte addresses), 5 divisions (`16 ПВ ТR`), 7
+remainders (`МОD`), 5 prologues with two or more parameters. Every `for`
+loop pays the two extra jumps on each iteration.
 
 Equal on both: field access through a pointer (`2 ИК 4; СЧ 1`), comparisons
 (`СЧ; АВ; У0`), shifts by a constant (`СД 102`), and byte loads through a

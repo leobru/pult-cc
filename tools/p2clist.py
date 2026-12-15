@@ -34,7 +34,7 @@ def half(m):
         reg, op, a = int(m.group(4), 8), int(m.group(5), 8), m.group(6)
         name = F2.get(op, f"?{op:o}")
     a = a.lstrip("0") or ""
-    return f"{reg if reg else '':>2} {name:<5}{a}"
+    return f"{format(reg, 'o') if reg else '':>2} {name:<5}{a}"
 
 
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
