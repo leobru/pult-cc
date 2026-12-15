@@ -214,7 +214,7 @@ v2J:bool;
 v2L, v25:idptr;
 % switch statements: case labels, constants and values of the open switches
 caseN, swBase:int; swDef:alfa;
-caseL, caseC: _array [1..200] _of alfa;
+caseL: _array [1..200] _of alfa;
 caseK: _array [1..200] _of int;
 % initializers of global char arrays: destination, source, type
 gsN:int; gsD, gsS: _array [1..32] _of alfa; gsT: _array [1..32] _of idptr;
@@ -2544,7 +2544,7 @@ _var i:int; _(
  lab := labA[i];
 _);
 (*=c- L 3 *) _proced stmt;
-_var e1, e2:expr; l1, l2, l3, sb, sd, cw:alfa; m:pInst; i, k, lo, hi, j:int;
+_var e1, e2:expr; l1, l2, l3, sb, sd, cw, dl:alfa; m:pInst; i, k, lo, hi, j:int; wx, wy:word;
 (*=c+*)
 (* L 4 *) _proced cond(_var lab:alfa);         % ( e ): to a new label lab if false
  _(
@@ -2756,37 +2756,47 @@ _( (* stmt *)
        i := i+1
      _);
      j := caseN-swBase;
-     _if (hi-lo >= 0) & (hi-lo < 512) & (2*(hi-lo+5) < 3*j) _then _(
-       % dense: a jump table, a word a value, instead of 1.5 words a label
-       sd := swDef;
-       _if sd = O _then sd := l2;
-       % A := value-lo; below: default; M15 := A; A-(hi-lo+1) >= 0: default
+     dl := swDef;
+     _if dl = O _then dl := l2;
+     _if (hi-lo >= 0) & (hi-lo < 512) & (hi-lo+19 < 3*j) _then _(
+       % dense, as pas2c: a table of two jumps a word. A := value-lo, checked
+       % against 0..hi-lo; the index is A/2 and the bit shifted out goes to Y:
+       % МР brings it back, so the left У0 takes an even value, the right ПБ
+       % an odd one. Values without a label go to the default
        ГГ(level); putIarg(XTA, l3);
-       cv.i := lo; putConst(cw, F); putIarg(sub, cw);
-       putIarg(u1a, sd);
+       cv.i := hi+1; putConst(cw, F); putIarg(sub, cw);
+       putIarg(uza, dl);
+       cv.i := hi-lo+1; putConst(cw, F); putIarg(add, cw);
+       putIarg(u1a, dl);
+       putInsn('СД101');
        putInsn('УИ15');
-       cv.i := hi-lo+1; putConst(cw, F); putIarg(sub, cw);
-       putIarg(uza, sd);
+       putInsn(yta);
        TNL(l3);
        putIarg('15ПБ', l3);
        align; ГГ(l3); write(icolon);            % no metka: its РА7 would shift the table
-       % one ПБ a word: jumps land left
        j := lo;
        _while j <= hi _do _(
-         l1 := sd;
+         l1 := dl;
          i := swBase+1;
          _while i <= caseN _do _( _if caseK[i] = j _then l1 := caseL[i]; i := i+1 _);
-         ГГ(uj); putAlign(l1);
+         _if (j-lo) _mod 2 = 0 _then putIarg(uza, l1) _else putIarg(uj, l1);
          j := j+1
-       _)
+       _);
+       align
      _) _else _(
+       % as pas2c: the value is loaded once, and each label is АСР with its
+       % difference from the one before (АСР undoes itself), then У0
        i := swBase+1;
        _if i <= caseN _then _( ГГ(level); putIarg(XTA, l3) _);
+       wy.i := 0;
        _while i <= caseN _do _(
-         putIarg(AEX, caseC[i]);
+         wx.i := caseK[i];
+         cv.b := (wx.b+wy.b)-(wx.b*wy.b);
+         putConst(cw, F);
+         putIarg(AEX, cw);
          putIarg('У0', caseL[i]);
+         wy.i := caseK[i];
          i := i+1;
-         _if i <= caseN _then _( ГГ(level); putIarg(XTA, l3) _);
        _);
        _if swDef # O _then cmd(cGOTO, swDef);
      _);
@@ -2806,8 +2816,6 @@ _( (* stmt *)
        caseN := caseN+1;
        caseK[caseN] := k;
        caseL[caseN] := l1;
-       cv.i := k;
-       putConst(caseC[caseN], F);
      _) _else _( swDef := l1; getT _);
      need(colon);
      metka(l1);
