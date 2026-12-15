@@ -1857,7 +1857,7 @@ _);
 % e[v34] for an array e
 (* L 3 *) _proced index(_var e, v34:expr);
 _label 17254, 17266;
-_var v31, v32, v33:idptr; v3E, l3v15z:pInst; l3obj2z, l3v23z:int;
+_var v31, v32, v33:idptr; v3E, l3v15z:pInst; l3obj2z, l3v23z, k:int;
 _(
  toInt(v34);
  _if (e.ty@.k = kArr) & (e.ty@.bas = charType) _then toInt(e);
@@ -1871,6 +1871,24 @@ _(
  v33 := v31@.alist;
  v32 := v31@.bas;
  l3v23z := v32@.sz;
+ % a[x - c], a[x + c] (x a variable, c a constant): c goes into the address
+ % and x indexes alone, so that a variable index is a bare ИК
+ _if (v34.ek = ek3) & (v34.in # _NIL) _then _(
+   v3E := v34.in;
+   l3v15z := v3E@.nxt;
+   _if (l3v15z # _NIL) _then
+   _if (l3v15z@.nxt = _NIL) & (l3v15z@.op = XTA) & (l3v15z@.m # O)
+     & ((v3E@.op = sub) | (v3E@.op = add)) & (v3E@.m = O) _then _(
+     l3obj2z := getConst(v3E@.a);
+     _if v3E@.op = sub _then l3obj2z := -l3obj2z;
+     l3obj2z := l3obj2z*l3v23z;
+     mapai(e.off, k);
+     _if k+l3obj2z >= 0 _then _(
+       alfAdd(e.off, l3obj2z);
+       v34 := [ek1, l3v15z@.a, l3v15z@.m, intType, _NIL, 0];
+     _)
+   _)
+ _);
  _if v34.ek = ekCONST _then _(
    l3obj2z := getConst(v34.off);
    _if (l3obj2z < v33@.lo) | (l3obj2z > v33@.hi) _then prErr(sVYR, 6);
@@ -2414,13 +2432,9 @@ _var e, w:expr; n:int; l, m, k2:alfa; _(
      cmd(cGOTO, m);
      cmd(cLAB, k2);
    _);
-   _if n = 2 _then _( putAlign('16ПВРR'); putIarg(XTA, zero) _)
-   _else putIarg(XTA, one);                     % putstr: a pending line
-   putInsn('1ЗЧ12');
+   _if n = 2 _then putAlign('16ПВРR');
  _) _else _if n = 5 _then _(                    % rewrite(): drop the output
    putAlign('16ПВRО');
-   putIarg(XTA, zero);
-   putInsn('1ЗЧ12');
  _) _else _if n = 7 _then _(                    % exit(): to the end of main
    _if exitLab = O _then TNL(exitLab);
    putInsn('1ПИ13');
@@ -2431,8 +2445,6 @@ _var e, w:expr; n:int; l, m, k2:alfa; _(
    _if n = 4 _then _(                           % ГГ(w): w without its leading zero bytes
      L12635(e);
      putAlign('14ПВГГ');
-     putIarg(XTA, one);
-     putInsn('1ЗЧ12');
    _) _else _if n = 16 _then _(                 % tnlset(c): tnl's labels start with c
      L12635(e);
      putAlign('16ПВSL');
@@ -2447,21 +2459,17 @@ _var e, w:expr; n:int; l, m, k2:alfa; _(
      L12635(e);
      ГГ('16ПВО');
      putAlign('WI');
-     putIarg(XTA, one);
-     putInsn('1ЗЧ12');                          % a pending line
    _) _else _(                                  % putchar: '\n' prints the line
      _if e.ek = ekCONST _then n := getConst(e.off) _else n := -1;
      L12635(e);
-     putInsn('1ЗЧ12');
      _if n = 125 _then putAlign('16ПВРR')
      _else _if n >= 0 _then _( putInsn('1ЗЧ10'); putAlign('16ПВРО') _)
-     _else _(
+     _else _(                                   % 10(М1) gets '\n' too: РR ignores it
        TNL(l); TNL(m);
+       putInsn('1ЗЧ10');
        cnst(w, 125, intType);
        putIarg(AEX, w.off);
        putIarg('У0', l);
-       putInsn('1СЧ12');
-       putInsn('1ЗЧ10');
        putAlign('16ПВРО');
        cmd(cGOTO, m);
        cmd(cLAB, l);
@@ -2536,7 +2544,7 @@ _var i:int; _(
  lab := labA[i];
 _);
 (*=c- L 3 *) _proced stmt;
-_var e1, e2:expr; l1, l2, l3, sb, sd:alfa; m:pInst; i, k:int;
+_var e1, e2:expr; l1, l2, l3, sb, sd, cw:alfa; m:pInst; i, k, lo, hi, j:int;
 (*=c+*)
 (* L 4 *) _proced cond(_var lab:alfa);         % ( e ): to a new label lab if false
  _(
@@ -2739,15 +2747,49 @@ _( (* stmt *)
      setAUInt;
      cmd(cGOTO, l2);
      metka(l1);
+     lo := 0; hi := -1;
      i := swBase+1;
-     _if i <= caseN _then _( ГГ(level); putIarg(XTA, l3) _);
+     _if i <= caseN _then _( lo := caseK[i]; hi := lo _);
      _while i <= caseN _do _(
-       putIarg(AEX, caseC[i]);
-       putIarg('У0', caseL[i]);
-       i := i+1;
-       _if i <= caseN _then _( ГГ(level); putIarg(XTA, l3) _);
+       _if caseK[i] < lo _then lo := caseK[i];
+       _if caseK[i] > hi _then hi := caseK[i];
+       i := i+1
      _);
-     _if swDef # O _then cmd(cGOTO, swDef);
+     j := caseN-swBase;
+     _if (hi-lo >= 0) & (hi-lo < 512) & (2*(hi-lo+5) < 3*j) _then _(
+       % dense: a jump table, a word a value, instead of 1.5 words a label
+       sd := swDef;
+       _if sd = O _then sd := l2;
+       % A := value-lo; below: default; M15 := A; A-(hi-lo+1) >= 0: default
+       ГГ(level); putIarg(XTA, l3);
+       cv.i := lo; putConst(cw, F); putIarg(sub, cw);
+       putIarg(u1a, sd);
+       putInsn('УИ15');
+       cv.i := hi-lo+1; putConst(cw, F); putIarg(sub, cw);
+       putIarg(uza, sd);
+       TNL(l3);
+       putIarg('15ПБ', l3);
+       align; ГГ(l3); write(icolon);            % no metka: its РА7 would shift the table
+       % one ПБ a word: jumps land left
+       j := lo;
+       _while j <= hi _do _(
+         l1 := sd;
+         i := swBase+1;
+         _while i <= caseN _do _( _if caseK[i] = j _then l1 := caseL[i]; i := i+1 _);
+         ГГ(uj); putAlign(l1);
+         j := j+1
+       _)
+     _) _else _(
+       i := swBase+1;
+       _if i <= caseN _then _( ГГ(level); putIarg(XTA, l3) _);
+       _while i <= caseN _do _(
+         putIarg(AEX, caseC[i]);
+         putIarg('У0', caseL[i]);
+         i := i+1;
+         _if i <= caseN _then _( ГГ(level); putIarg(XTA, l3) _);
+       _);
+       _if swDef # O _then cmd(cGOTO, swDef);
+     _);
      metka(l2);
      caseN := swBase; swBase := k; swDef := sd; brkLab := sb;
      exit
@@ -3045,7 +3087,6 @@ _( (* programme *)
  gsN := 0;
  curAU := 1;
  _if level = '1' _then _(
-   alfAdd(v2B, 1);                              % 1:12, the last character written
    _while (tokKind # tk0) | (prev # eofc) _do _(
      _if isSpec | ((tokKind = tkWord) & (tok = ktyped)) _then decl
      _else _( prErr(block, 1); skipSt _)
@@ -3062,20 +3103,22 @@ _( (* programme *)
  L4225(0);
  curLab := O;
  _if level = '1' _then _(
-   % C globals start as zero: 1:12 (the last character written) and up
-   putIarg(XTA, zero);
+   % C globals start as zero: 1:12 and up
    mapai(v2B, v2D);
    v2D := v2D-10;
-   mapia(v2D, v26);
-   ГГ('15ПА-', v26);
-   putSep;
-   TNL(v28);
-   metka(v28);
-   mapia(v2D+10, v26);
-   putIarg('1ИА', v26);
-   putInsn('15ЗЧ');
-   ГГ('15КЦ', v28);
-   putSep;
+   _if v2D > 0 _then _(
+     putIarg(XTA, zero);
+     mapia(v2D, v26);
+     ГГ('15ПА-', v26);
+     putSep;
+     TNL(v28);
+     metka(v28);
+     mapia(v2D+10, v26);
+     putIarg('1ИА', v26);
+     putInsn('15ЗЧ');
+     ГГ('15КЦ', v28);
+     putSep;
+   _);
    v2D := 1;
    _while v2D <= gsN _do _(                     % global char arrays from strings
      e1 := [ek1, gsD[v2D], level, gsT[v2D], _NIL, 0];
@@ -3096,14 +3139,17 @@ _( (* programme *)
    _if exitLab # O _then cmd(cLAB, exitLab);    % exit(): M13 = M1 already
    curAU := 0;
    setAUInt;
-   % print a last line without '\n'
-   TNL(v26);
-   cv.i := 125;
-   putConst(v27, F);
-   putInsn('1СЧ12');
+   % print a last line without '\n': АДСИС's OUTPUT holds one when its
+   % pointer 75224 has left the start 75205 or its byte mask 74254 the
+   % initial 74216 (RO resets both, PO moves them)
+   TNL(v26); TNL(v28);
+   putIarg(XTA, '75224');
+   putIarg(AEX, '75205');
+   putIarg('У1', v28);
+   putIarg(XTA, '74254');
+   putIarg(AEX, '74216');
    putIarg('У0', v26);
-   putIarg(AEX, v27);
-   putIarg('У0', v26);
+   cmd(cLAB, v28);
    putAlign('16ПВРR');
    cmd(cLAB, v26);
  _) _else _(

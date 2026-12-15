@@ -26,6 +26,6 @@ int main() {
   loop: i++; if (i < 5) goto loop;
   printi(i); putchar(' ');
   g = 0;
-  asm("СЧ 13=, 1ЗЧ 13=,");
+  asm("СЧ 13=, 1ЗЧ 12=,");
   printi(g); putchar('\n');
 }

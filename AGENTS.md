@@ -103,8 +103,10 @@ Write Git commit subjects in the past tense.
 - The level-1 frame (C globals) lies where the translator was, so the
   program prologue clears it (a `15КЦ` loop from 1:12).
 - Output is line-buffered by АДСИС and printed only by `РR`; C `putchar('\n')`
-  calls `РR`, and the program epilogue flushes a pending line (1:12 holds
-  the last character written).
+  calls `РR`, and the program epilogue flushes a pending line, which it
+  reads from АДСИС itself: the OUTPUT pointer 75224 is past the start 75205
+  or the byte mask 74254 differs from 74216. Output built-ins store nothing
+  of their own.
 - Inside expressions, build instruction lists (`emit`, `form1`, `form2`
   with `fLAB`/`fGOTO`, `append`): `assign`, `P13734`, `compnd`, `store`
   and `condJump` dump at once and belong to statements. An assignment

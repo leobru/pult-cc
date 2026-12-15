@@ -3811,6 +3811,7 @@ void programme(unsigned *a21, struct ident **a22)
     struct inst *l3v15z;
     int l3obj2z;
     int l3v23z;
+    int k;
     toInt(v34);
     if ((((*e).ty->k == kArr)) && (((*e).ty->bas == charType)))
       toInt(e);
@@ -3829,6 +3830,34 @@ void programme(unsigned *a21, struct ident **a22)
     v33 = v31->alist;
     v32 = v31->bas;
     l3v23z = v32->sz;
+    /* a[x - c], a[x + c] (x a variable, c a constant): c goes into the address */
+    /* and x indexes alone, so that a variable index is a bare ИК */
+    if ((((*v34).ek == ek3)) && (((*v34).in != 0)))
+      {
+        v3E = (*v34).in;
+        l3v15z = v3E->nxt;
+        if ((l3v15z != 0))
+          if ((((((l3v15z->nxt == 0)) && ((l3v15z->op == XTA))) && ((l3v15z->m != O))) && ((((v3E->op == sub)) || ((v3E->op == add))))) && ((v3E->m == O)))
+            {
+              l3obj2z = getConst(v3E->a);
+              if (v3E->op == sub)
+                l3obj2z = -l3obj2z;
+              l3obj2z = l3obj2z * l3v23z;
+              k = mapai((*e).off);
+              if (k + l3obj2z >= 0)
+                {
+                  alfAdd(&(*e).off, l3obj2z);
+                  {
+                    v34->ek = ek1;
+                    v34->off = l3v15z->a;
+                    v34->reg = l3v15z->m;
+                    v34->ty = intType;
+                    v34->in = 0;
+                    v34->inv = 0;
+                  }
+                }
+            }
+      }
     if ((*v34).ek == ekCONST)
       {
         l3obj2z = getConst((*v34).off);
@@ -4840,22 +4869,13 @@ void programme(unsigned *a21, struct ident **a22)
             cmd(cLAB, k2);
           }
         if (n == 2)
-          {
-            putAlign('16ПВРR');
-            putIarg(XTA, zero);
-          }
-        else
-          putIarg(XTA, oneЖ1);
-        /* putstr: a pending line */
-        putInsn('1ЗЧ12');
+          putAlign('16ПВРR');
       }
     else
       if (n == 5)
         {
           /* rewrite(): drop the output */
           putAlign('16ПВRО');
-          putIarg(XTA, zero);
-          putInsn('1ЗЧ12');
         }
       else
         if (n == 7)
@@ -4875,8 +4895,6 @@ void programme(unsigned *a21, struct ident **a22)
                 /* ГГ(w): w without its leading zero bytes */
                 L12635(&e);
                 putAlign('14ПВГГ');
-                putIarg(XTA, oneЖ1);
-                putInsn('1ЗЧ12');
               }
             else
               if (n == 16)
@@ -4903,8 +4921,6 @@ void programme(unsigned *a21, struct ident **a22)
                       L12635(&e);
                       ГГ('16ПВО');
                       putAlign('WI');
-                      putIarg(XTA, oneЖ1);
-                      putInsn('1ЗЧ12');
                     }
                   else
                     {
@@ -4914,7 +4930,6 @@ void programme(unsigned *a21, struct ident **a22)
                       else
                         n = -1;
                       L12635(&e);
-                      putInsn('1ЗЧ12');
                       if (n == 125)
                         putAlign('16ПВРR');
                       else
@@ -4925,13 +4940,13 @@ void programme(unsigned *a21, struct ident **a22)
                           }
                         else
                           {
+                            /* 10(М1) gets '\n' too: РR ignores it */
                             l = tnl();
                             m = tnl();
+                            putInsn('1ЗЧ10');
                             cnst(&w, 125, intType);
                             putIarg(aex, w.off);
                             putIarg('У0', l);
-                            putInsn('1СЧ12');
-                            putInsn('1ЗЧ10');
                             putAlign('16ПВРО');
                             cmd(cGOTO, m);
                             cmd(cLAB, l);
@@ -5055,9 +5070,13 @@ void programme(unsigned *a21, struct ident **a22)
     unsigned l3;
     unsigned sb;
     unsigned sd;
+    unsigned cw;
     struct inst *m;
     int i;
     int k;
+    int lo;
+    int hi;
+    int j;
     void cond(unsigned *lab)
     {
       need(oparen);
@@ -5361,25 +5380,86 @@ void programme(unsigned *a21, struct ident **a22)
             setAUInt();
             cmd(cGOTO, l2);
             metka(l1);
+            lo = 0;
+            hi = -1;
             i = swBase + 1;
             if (i <= caseN)
               {
-                ГГ(level);
-                putIarg(XTA, l3);
+                lo = caseK[i - 1];
+                hi = lo;
               }
             while (i <= caseN)
               {
-                putIarg(aex, caseC[i - 1]);
-                putIarg('У0', caseL[i - 1]);
+                if (caseK[i - 1] < lo)
+                  lo = caseK[i - 1];
+                if (caseK[i - 1] > hi)
+                  hi = caseK[i - 1];
                 i = i + 1;
+              }
+            j = caseN - swBase;
+            if ((((hi - lo >= 0)) && ((hi - lo < 512))) && ((2 * ((hi - lo + 5)) < 3 * j)))
+              {
+                /* dense: a jump table, a word a value, instead of 1.5 words a label */
+                sd = swDef;
+                if (sd == O)
+                  sd = l2;
+                /* A := value-lo; below: default; M15 := A; A-(hi-lo+1) >= 0: default */
+                ГГ(level);
+                putIarg(XTA, l3);
+                cv.i = lo;
+                putConst(&cw, F);
+                putIarg(sub, cw);
+                putIarg(u1a, sd);
+                putInsn('УИ15');
+                cv.i = hi - lo + 1;
+                putConst(&cw, F);
+                putIarg(sub, cw);
+                putIarg(uza, sd);
+                l3 = tnl();
+                putIarg('15ПБ', l3);
+                align();
+                ГГ(l3);
+                putchar(icolon);
+                /* no metka: its РА7 would shift the table */
+                /* one ПБ a word: jumps land left */
+                j = lo;
+                while (j <= hi)
+                  {
+                    l1 = sd;
+                    i = swBase + 1;
+                    while (i <= caseN)
+                      {
+                        if (caseK[i - 1] == j)
+                          l1 = caseL[i - 1];
+                        i = i + 1;
+                      }
+                    ГГ(uj);
+                    putAlign(l1);
+                    j = j + 1;
+                  }
+              }
+            else
+              {
+                i = swBase + 1;
                 if (i <= caseN)
                   {
                     ГГ(level);
                     putIarg(XTA, l3);
                   }
+                while (i <= caseN)
+                  {
+                    putIarg(aex, caseC[i - 1]);
+                    putIarg('У0', caseL[i - 1]);
+                    i = i + 1;
+                    if (i <= caseN)
+                      {
+                        ГГ(level);
+                        putIarg(XTA, l3);
+                      }
+                  }
+                if (swDef != O)
+                  cmd(cGOTO, swDef);
               }
-            if (swDef != O)
-              cmd(cGOTO, swDef);
             metka(l2);
             caseN = swBase;
             swBase = k;
@@ -5880,8 +5960,6 @@ void programme(unsigned *a21, struct ident **a22)
   curAU = 1;
   if (level == '1')
     {
-      alfAdd(&v2B, 1);
-      /* 1:12, the last character written */
       while (((tokKind != tk0)) || ((prev != eofc)))
         {
           if (isSpec() || ((((tokKind == tkWord)) && ((tok == ktyped)))))
@@ -5908,20 +5986,23 @@ void programme(unsigned *a21, struct ident **a22)
   curLab = O;
   if (level == '1')
     {
-      /* C globals start as zero: 1:12 (the last character written) and up */
-      putIarg(XTA, zero);
+      /* C globals start as zero: 1:12 and up */
       v2D = mapai(v2B);
       v2D = v2D - 10;
-      v26 = mapia(v2D);
-      { ГГ('15ПА-'); ГГ(v26); }
-      putSep();
-      v28 = tnl();
-      metka(v28);
-      v26 = mapia(v2D + 10);
-      putIarg('1ИА', v26);
-      putInsn('15ЗЧ');
-      { ГГ('15КЦ'); ГГ(v28); }
-      putSep();
+      if (v2D > 0)
+        {
+          putIarg(XTA, zero);
+          v26 = mapia(v2D);
+          { ГГ('15ПА-'); ГГ(v26); }
+          putSep();
+          v28 = tnl();
+          metka(v28);
+          v26 = mapia(v2D + 10);
+          putIarg('1ИА', v26);
+          putInsn('15ЗЧ');
+          { ГГ('15КЦ'); ГГ(v28); }
+          putSep();
+        }
       v2D = 1;
       while (v2D <= gsN)
         {
@@ -5965,14 +6046,18 @@ void programme(unsigned *a21, struct ident **a22)
       /* exit(): M13 = M1 already */
       curAU = 0;
       setAUInt();
-      /* print a last line without '\n' */
+      /* print a last line without '\n': АДСИС's OUTPUT holds one when its */
+      /* pointer 75224 has left the start 75205 or its byte mask 74254 the */
+      /* initial 74216 (RO resets both, PO moves them) */
       v26 = tnl();
-      cv.i = 125;
-      putConst(&v27, F);
-      putInsn('1СЧ12');
+      v28 = tnl();
+      putIarg(XTA, '75224');
+      putIarg(aex, '75205');
+      putIarg('У1', v28);
+      putIarg(XTA, '74254');
+      putIarg(aex, '74216');
       putIarg('У0', v26);
-      putIarg(aex, v27);
-      putIarg('У0', v26);
+      cmd(cLAB, v28);
       putAlign('16ПВРR');
       cmd(cLAB, v26);
     }
