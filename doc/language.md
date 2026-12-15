@@ -125,7 +125,19 @@ the comma operator.
 ## Statements and expressions
 
 - `if`/`else`, `while`, `do`/`while`, `for`, `break`, `continue`, `return`,
-  `switch` with `case`/`default` and fall-through, blocks.
+  `switch` with `case`/`default` and fall-through, blocks. A dense
+  `switch` (range no more than 3 × labels − 19) jumps through a table of
+  two jumps a word, as pas2c; otherwise it compares the value with each
+  label in turn (АСР with the difference from the label before, then У0).
+- `register` declarations at the head of a block, as pas2c:
+  `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
+  М7 until the block ends, so `p->f` is one instruction; its frame word
+  is also kept up to date and reloads М7 after every call of a C function.
+  One such pointer at a time; any other `register` declaration, or one
+  in a program with a function nested 7 levels deep, is an ordinary
+  variable. The names end with the block. Only М7 is safe: АДСИС works in
+  М3, М5, М6 and М10, and the other display registers belong to callers
+  deeper than the function. A function at level 7 after a pin: ОПИС=26.
 - `goto name;` and labeled statements `name: statement`, anywhere in the
   function. Label names are separate from other names. A label is
   recognized by the `:` after the name at the start of a statement; at

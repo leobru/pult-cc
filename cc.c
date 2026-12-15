@@ -48,6 +48,7 @@ enum {
   array = 'array',
   file = 'file',
   set = 'set',
+  kregis = 'regist',
   kint = 'int',
   kchar = 'char',
   kvoid = 'void',
@@ -396,6 +397,13 @@ int asgOp;
 int tokKind;
 int lookup;
 struct word cv;
+int pinN;
+int pinR;
+struct ident *pinV[8];
+struct ident *lastVar;
+int lastInit;
+int pinUsed;
+int deep7;
 int known;
 int leftInsn;
 int errSeen;
@@ -540,7 +548,6 @@ void programme(unsigned *a21, struct ident **a22)
   int swBase;
   unsigned swDef;
   unsigned caseL[200];
-  unsigned caseC[200];
   int caseK[200];
   int gsN;
   unsigned gsD[32];
@@ -830,6 +837,13 @@ void programme(unsigned *a21, struct ident **a22)
           {
             a31 = mapai(level);
             extras[a31 - 1] = utc;
+            if (a31 == 7)
+              {
+                /* М7 is this display now */
+                if (pinUsed)
+                  prErr(sOPIS, 26);
+                deep7 = 1;
+              }
           }
         if (!v2J)
           putchar(istar);
@@ -1012,13 +1026,14 @@ void programme(unsigned *a21, struct ident **a22)
       /* predeclared objects are made of same size 9 */
       v41 = mapai((a41 & '177'));
       {
-        v42->nm = a41;
-        v42->lev = 0;
-        v42->nxt = idTable[v41];
-        v42->bas = 0;
-        v42->cl = 0;
-        v42->sz = 1;
-        v42->k = 0;
+        register struct ident *rp = v42;
+        rp->nm = a41;
+        rp->lev = 0;
+        rp->nxt = idTable[v41];
+        rp->bas = 0;
+        rp->cl = 0;
+        rp->sz = 1;
+        rp->k = 0;
       }
       idTable[v41] = v42;
       (*a42) = v42;
@@ -1029,11 +1044,12 @@ void programme(unsigned *a21, struct ident **a22)
       p = (struct ident *)malloc(6);
       i = mapai((name & '177'));
       {
-        p->nm = name;
-        p->lev = 0;
-        p->nxt = idTable[i];
-        p->cl = cFun;
-        p->sz = curId;
+        register struct ident *rp = p;
+        rp->nm = name;
+        rp->lev = 0;
+        rp->nxt = idTable[i];
+        rp->cl = cFun;
+        rp->sz = curId;
       }
       p->bas = ival;
       ival = ival + 1;
@@ -1065,6 +1081,11 @@ void programme(unsigned *a21, struct ident **a22)
     labB = 0;
     exitLab = O;
     heapUse = F;
+    pinN = 0;
+    pinR = 0;
+    pinUsed = F;
+    deep7 = F;
+    pinR = 0;
     basReg = O;
     brkLab = O;
     contLab = O;
@@ -1891,13 +1912,14 @@ void programme(unsigned *a21, struct ident **a22)
     struct ident *p;
     p = (struct ident *)malloc(7);
     {
-      p->nm = 0;
-      p->lev = level;
-      p->nxt = 0;
-      p->bas = t;
-      p->cl = cType;
-      p->sz = 1;
-      p->k = kPtr;
+      register struct ident *rp = p;
+      rp->nm = 0;
+      rp->lev = level;
+      rp->nxt = 0;
+      rp->bas = t;
+      rp->cl = cType;
+      rp->sz = 1;
+      rp->k = kPtr;
     }
     rsl = p;
     return rsl;
@@ -1910,26 +1932,28 @@ void programme(unsigned *a21, struct ident **a22)
     struct word w;
     r = (struct ident *)malloc(9);
     {
-      r->nm = 0;
-      r->lev = level;
-      r->nxt = 0;
-      r->bas = intType;
-      r->cl = cType;
-      r->sz = 1;
-      r->k = kRng;
-      r->lo = 0;
-      r->hi = n - 1;
+      register struct ident *rp = r;
+      rp->nm = 0;
+      rp->lev = level;
+      rp->nxt = 0;
+      rp->bas = intType;
+      rp->cl = cType;
+      rp->sz = 1;
+      rp->k = kRng;
+      rp->lo = 0;
+      rp->hi = n - 1;
     }
     a = (struct ident *)malloc(9);
     {
-      a->nm = 0;
-      a->lev = level;
-      a->nxt = 0;
-      a->bas = elt;
-      a->cl = cType;
-      a->sz = 1;
-      a->k = kArr;
-      a->lo = r;
+      register struct ident *rp = a;
+      rp->nm = 0;
+      rp->lev = level;
+      rp->nxt = 0;
+      rp->bas = elt;
+      rp->cl = cType;
+      rp->sz = 1;
+      rp->k = kArr;
+      rp->lo = r;
     }
     if (elt->sz == 1)
       a->eszoff = O;
@@ -2072,11 +2096,12 @@ void programme(unsigned *a21, struct ident **a22)
                         }
                       r = (struct ident *)malloc(7);
                       {
-                        r->nm = nm;
-                        r->lev = level;
-                        r->nxt = idTable[h];
-                        r->bas = 0;
-                        r->cl = cConst;
+                        register struct ident *rp = r;
+                        rp->nm = nm;
+                        rp->lev = level;
+                        rp->nxt = idTable[h];
+                        rp->bas = 0;
+                        rp->cl = cConst;
                       }
                       idTable[h] = r;
                       r->ety = intType;
@@ -2134,24 +2159,26 @@ void programme(unsigned *a21, struct ident **a22)
                           r = (struct ident *)malloc(7);
                           if (nm == O)
                             {
-                              r->nm = nm;
-                              r->lev = level;
-                              r->nxt = 0;
-                              r->bas = 0;
-                              r->cl = cType;
-                              r->sz = 0;
-                              r->k = kRec;
+                              register struct ident *rp = r;
+                              rp->nm = nm;
+                              rp->lev = level;
+                              rp->nxt = 0;
+                              rp->bas = 0;
+                              rp->cl = cType;
+                              rp->sz = 0;
+                              rp->k = kRec;
                             }
                           else
                             {
                               {
-                                r->nm = nm;
-                                r->lev = level;
-                                r->nxt = idTable[h];
-                                r->bas = 0;
-                                r->cl = cType;
-                                r->sz = 0;
-                                r->k = kRec;
+                                register struct ident *rp = r;
+                                rp->nm = nm;
+                                rp->lev = level;
+                                rp->nxt = idTable[h];
+                                rp->bas = 0;
+                                rp->cl = cType;
+                                rp->sz = 0;
+                                rp->k = kRec;
                               }
                               idTable[h] = r;
                             }
@@ -2187,13 +2214,14 @@ void programme(unsigned *a21, struct ident **a22)
                                           {
                                             g = (struct ident *)malloc(9);
                                             {
-                                              g->nm = f->nm;
-                                              g->lev = level;
-                                              g->nxt = idTabA[i];
-                                              g->bas = 0;
-                                              g->cl = cField;
-                                              g->sz = 0;
-                                              g->lo = r;
+                                              register struct ident *rp = g;
+                                              rp->nm = f->nm;
+                                              rp->lev = level;
+                                              rp->nxt = idTabA[i];
+                                              rp->bas = 0;
+                                              rp->cl = cField;
+                                              rp->sz = 0;
+                                              rp->lo = r;
                                             }
                                             idTabA[i] = g;
                                             g->fld6 = f->fld6;
@@ -2208,13 +2236,14 @@ void programme(unsigned *a21, struct ident **a22)
                               {
                                 f = (struct ident *)malloc(9);
                                 {
-                                  f->nm = fn;
-                                  f->lev = level;
-                                  f->nxt = idTabA[h];
-                                  f->bas = 0;
-                                  f->cl = cField;
-                                  f->sz = 0;
-                                  f->lo = r;
+                                  register struct ident *rp = f;
+                                  rp->nm = fn;
+                                  rp->lev = level;
+                                  rp->nxt = idTabA[h];
+                                  rp->bas = 0;
+                                  rp->cl = cField;
+                                  rp->sz = 0;
+                                  rp->lo = r;
                                 }
                                 idTabA[h] = f;
                                 f->fld6 = ft2;
@@ -2243,13 +2272,14 @@ void programme(unsigned *a21, struct ident **a22)
                           /* not defined yet: incomplete */
                           r = (struct ident *)malloc(7);
                           {
-                            r->nm = nm;
-                            r->lev = level;
-                            r->nxt = idTable[h];
-                            r->bas = 0;
-                            r->cl = cType;
-                            r->sz = -1;
-                            r->k = kRec;
+                            register struct ident *rp = r;
+                            rp->nm = nm;
+                            rp->lev = level;
+                            rp->nxt = idTable[h];
+                            rp->bas = 0;
+                            rp->cl = cType;
+                            rp->sz = -1;
+                            rp->k = kRec;
                           }
                           idTable[h] = r;
                         }
@@ -2349,20 +2379,22 @@ void programme(unsigned *a21, struct ident **a22)
     case 5:
       {
         {
-          cur->au = 1;
-          cur->m = basReg;
-          cur->op = mul;
-          cur->a = curOff;
+          register struct inst *rp = cur;
+          rp->au = 1;
+          rp->m = basReg;
+          rp->op = mul;
+          rp->a = curOff;
         }
         form1(fIMUL, ret);
       }
       break;
     case 6:
       {
-        cur->au = 1;
-        cur->m = 0;
-        cur->op = avx;
-        cur->a = 'ЧМ1';
+        register struct inst *rp = cur;
+        rp->au = 1;
+        rp->m = 0;
+        rp->op = avx;
+        rp->a = 'ЧМ1';
       }
       break;
     case 7:
@@ -2430,10 +2462,11 @@ void programme(unsigned *a21, struct ident **a22)
       break;
     case 15:
       {
-        cur->au = 2;
-        cur->m = 0;
-        cur->op = 'РА';
-        cur->a = '23';
+        register struct inst *rp = cur;
+        rp->au = 2;
+        rp->m = 0;
+        rp->op = 'РА';
+        rp->a = '23';
       }
       break;
     case 16:
@@ -2492,10 +2525,11 @@ void programme(unsigned *a21, struct ident **a22)
         v33 = add;
        L11735:
         {
-          cur->au = 1;
-          cur->m = 0;
-          cur->op = v33;
-          cur->a = oneЖ1;
+          register struct inst *rp = cur;
+          rp->au = 1;
+          rp->m = 0;
+          rp->op = v33;
+          rp->a = oneЖ1;
         }
       }
       break;
@@ -2538,10 +2572,11 @@ void programme(unsigned *a21, struct ident **a22)
     case 24:
       {
         {
-          cur->au = 2;
-          cur->m = (*ret).ty->lev;
-          cur->op = utc;
-          cur->a = (*ret).ty->hi;
+          register struct inst *rp = cur;
+          rp->au = 2;
+          rp->m = (*ret).ty->lev;
+          rp->op = utc;
+          rp->a = (*ret).ty->hi;
         }
         addInst();
         {
@@ -2637,10 +2672,11 @@ void programme(unsigned *a21, struct ident **a22)
       break;
     case fCMD:
       {
-        cur->au = reqAU;
-        cur->m = (*ret).reg;
-        cur->op = arg;
-        cur->a = (*ret).off;
+        register struct inst *rp = cur;
+        rp->au = reqAU;
+        rp->m = (*ret).reg;
+        rp->op = arg;
+        rp->a = (*ret).off;
       }
       break;
     case fVTM15:
@@ -2780,10 +2816,11 @@ void programme(unsigned *a21, struct ident **a22)
     case fOVFL:
       {
         {
-          cur->au = 1;
-          cur->m = '15';
-          cur->op = vtm;
-          cur->a = 'ОV';
+          register struct inst *rp = cur;
+          rp->au = 1;
+          rp->m = '15';
+          rp->op = vtm;
+          rp->a = 'ОV';
         }
         addInst();
         v32 = mapia(lineNum);
@@ -2817,11 +2854,12 @@ void programme(unsigned *a21, struct ident **a22)
     mkInst(&v31);
     v32 = mapia(a33);
     {
-      v31->nxt = (*ret).in;
-      v31->au = 0;
-      v31->m = a31;
-      v31->op = a32;
-      v31->a = v32;
+      register struct inst *rp = v31;
+      rp->nxt = (*ret).in;
+      rp->au = 0;
+      rp->m = a31;
+      rp->op = a32;
+      rp->a = v32;
     }
     (*ret).in = v31;
   }
@@ -2867,11 +2905,12 @@ void programme(unsigned *a21, struct ident **a22)
     struct inst *c;
     mkInst(&c);
     {
-      c->nxt = (*ret).in;
-      c->au = auANY;
-      c->m = c2iM;
-      c->op = j;
-      c->a = lab;
+      register struct inst *rp = c;
+      rp->nxt = (*ret).in;
+      rp->au = auANY;
+      rp->m = c2iM;
+      rp->op = j;
+      rp->a = lab;
     }
     (*ret).in = c;
   }
@@ -3303,11 +3342,12 @@ void programme(unsigned *a21, struct ident **a22)
     struct inst *p;
     mkInst(&p);
     {
-      p->nxt = (*e).in;
-      p->au = au;
-      p->m = m;
-      p->op = op;
-      p->a = a;
+      register struct inst *rp = p;
+      rp->nxt = (*e).in;
+      rp->au = au;
+      rp->m = m;
+      rp->op = op;
+      rp->a = a;
     }
     (*e).in = p;
   }
@@ -3315,12 +3355,13 @@ void programme(unsigned *a21, struct ident **a22)
   {
     cv.i = v;
     {
-      e->ek = ekCONST;
-      e->off = O;
-      e->reg = 0;
-      e->ty = t;
-      e->in = 0;
-      e->inv = 0;
+      register struct expr *rp = e;
+      rp->ek = ekCONST;
+      rp->off = O;
+      rp->reg = 0;
+      rp->ty = t;
+      rp->in = 0;
+      rp->inv = 0;
     }
     putConst(&(*e).off, F);
   }
@@ -3848,12 +3889,13 @@ void programme(unsigned *a21, struct ident **a22)
                 {
                   alfAdd(&(*e).off, l3obj2z);
                   {
-                    v34->ek = ek1;
-                    v34->off = l3v15z->a;
-                    v34->reg = l3v15z->m;
-                    v34->ty = intType;
-                    v34->in = 0;
-                    v34->inv = 0;
+                    register struct expr *rp = v34;
+                    rp->ek = ek1;
+                    rp->off = l3v15z->a;
+                    rp->reg = l3v15z->m;
+                    rp->ty = intType;
+                    rp->in = 0;
+                    rp->inv = 0;
                   }
                 }
             }
@@ -3982,11 +4024,12 @@ void programme(unsigned *a21, struct ident **a22)
     {
       mkInst(&c);
       {
-        c->nxt = (*e).in;
-        c->au = au;
-        c->m = m;
-        c->op = op;
-        c->a = a;
+        register struct inst *rp = c;
+        rp->nxt = (*e).in;
+        rp->au = au;
+        rp->m = m;
+        rp->op = op;
+        rp->a = a;
       }
       (*e).in = c;
     }
@@ -4001,12 +4044,13 @@ void programme(unsigned *a21, struct ident **a22)
       }
     else
       {
-        e->ek = ek3;
-        e->off = O;
-        e->reg = O;
-        e->ty = intType;
-        e->in = 0;
-        e->inv = 0;
+        register struct expr *rp = e;
+        rp->ek = ek3;
+        rp->off = O;
+        rp->reg = O;
+        rp->ty = intType;
+        rp->in = 0;
+        rp->inv = 0;
       }
     switch (n) {
     case 8:
@@ -4108,15 +4152,29 @@ void programme(unsigned *a21, struct ident **a22)
     v31.in = a32;
     form2(fBCALL, &v31, a31->orignm);
     v31.in->au = auSETINT;
+    /* the callee may have pinned registers of its own: reload ours from their */
+    /* spill slots, through C, which leaves the result in A */
+    l3v11z = 1;
+    while (l3v11z <= pinN)
+      {
+        if (pinV[l3v11z - 1]->bas != 0)
+          {
+            emit(&v31, auANY, level, wtc, pinV[l3v11z - 1]->off);
+            v37 = mapia(pinV[l3v11z - 1]->bas);
+            emit(&v31, auANY, v37, vtm, O);
+          }
+        l3v11z = l3v11z + 1;
+      }
     /* the result is in A, and the callee has restored the display register */
     /* it set (Zi saves it, ВЫХi restores it): nothing to fix here */
     {
-      ret->ek = ek3;
-      ret->off = O;
-      ret->reg = O;
-      ret->ty = a31->vty;
-      ret->in = v31.in;
-      ret->inv = 0;
+      register struct expr *rp = ret;
+      rp->ek = ek3;
+      rp->off = O;
+      rp->reg = O;
+      rp->ty = a31->vty;
+      rp->in = v31.in;
+      rp->inv = 0;
     }
   }
   void primary(struct expr *e)
@@ -4187,12 +4245,13 @@ void programme(unsigned *a21, struct ident **a22)
                 if (((fi->cl == cVar)) || ((((fi->cl == cConst)) && ((fi->bas != 0)))))
                   {
                     {
-                      e->ek = ek1;
-                      e->off = fi->off;
-                      e->reg = fi->lev;
-                      e->ty = fi->vty;
-                      e->in = 0;
-                      e->inv = 0;
+                      register struct expr *rp = e;
+                      rp->ek = ek1;
+                      rp->off = fi->off;
+                      rp->reg = fi->lev;
+                      rp->ty = fi->vty;
+                      rp->in = 0;
+                      rp->inv = 0;
                     }
                     getT();
                   }
@@ -4201,12 +4260,13 @@ void programme(unsigned *a21, struct ident **a22)
                     {
                       /* an enum constant */
                       {
-                        e->ek = ekCONST;
-                        e->off = fi->eoff;
-                        e->reg = O;
-                        e->ty = intType;
-                        e->in = 0;
-                        e->inv = 0;
+                        register struct expr *rp = e;
+                        rp->ek = ekCONST;
+                        rp->off = fi->eoff;
+                        rp->reg = O;
+                        rp->ty = intType;
+                        rp->in = 0;
+                        rp->inv = 0;
                       }
                       getT();
                     }
@@ -4327,12 +4387,13 @@ void programme(unsigned *a21, struct ident **a22)
         load(&a);
         emit(&a, auANY, level, atx, t);
         {
-          e1->ek = ek1;
-          e1->off = t;
-          e1->reg = level;
-          e1->ty = charType;
-          e1->in = 0;
-          e1->inv = 5;
+          register struct expr *rp = e1;
+          rp->ek = ek1;
+          rp->off = t;
+          rp->reg = level;
+          rp->ty = charType;
+          rp->in = 0;
+          rp->inv = 5;
         }
         lv = (*e1);
       }
@@ -4352,12 +4413,13 @@ void programme(unsigned *a21, struct ident **a22)
         }
         emit(&lv, auANY, level, wtc, t);
         {
-          e1->ek = ek1;
-          e1->off = O;
-          e1->reg = O;
-          e1->ty = lv.ty;
-          e1->in = 0;
-          e1->inv = 0;
+          register struct expr *rp = e1;
+          rp->ek = ek1;
+          rp->off = O;
+          rp->reg = O;
+          rp->ty = lv.ty;
+          rp->in = 0;
+          rp->inv = 0;
         }
         emit(e1, auANY, level, wtc, t);
       }
@@ -4413,9 +4475,51 @@ void programme(unsigned *a21, struct ident **a22)
     (*e).ek = ek3;
     (*e).inv = 0;
   }
+  void unlink(struct ident *v)
+  {
+    int k;
+    struct ident *p;
+    k = 0;
+    while (k <= 127)
+      {
+        if (idTable[k] == v)
+          idTable[k] = v->nxt;
+        else
+          if (idTable[k] != 0)
+            {
+              p = idTable[k];
+              while (p->nxt != 0)
+                if (p->nxt == v)
+                  p->nxt = v->nxt;
+                else
+                  p = p->nxt;
+            }
+        k = k + 1;
+      }
+  }
+  unsigned pinReg(struct expr *e)
+  {
+    unsigned rsl;
+    int k;
+    unsigned r;
+    r = O;
+    if ((((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg == level))) && (((*e).inv == 0)))
+      {
+        k = 1;
+        while (k <= pinN)
+          {
+            if (((pinV[k - 1]->off == (*e).off)) && ((pinV[k - 1]->bas != 0)))
+              r = mapia(pinV[k - 1]->bas);
+            k = k + 1;
+          }
+      }
+    rsl = r;
+    return rsl;
+  }
   void postfix(struct expr *e)
   {
     struct expr ix;
+    unsigned r;
    loop:
     if (tokKind == tk0)
       {
@@ -4430,7 +4534,22 @@ void programme(unsigned *a21, struct ident **a22)
         if (((prev == oARROW)) || ((prev == dot)))
           {
             if (prev == oARROW)
-              deref(e);
+              {
+                r = pinReg(e);
+                if (r == O)
+                  deref(e);
+                else
+                  {
+                    register struct expr *rp = e;
+                    rp->ek = ek1;
+                    rp->off = O;
+                    rp->reg = r;
+                    rp->ty = (*e).ty->bas;
+                    rp->in = 0;
+                    rp->inv = 0;
+                  }
+                /* the record is at (Mr) */
+              }
             if ((((*e).ty == 0)) || (((*e).ty->k != kRec)))
               prErr(sVYR, 11);
             lookup = 3;
@@ -4658,12 +4777,13 @@ void programme(unsigned *a21, struct ident **a22)
     append(a.in, &b.in);
     form2(fLAB, &b, l2);
     {
-      e->ek = ek3;
-      e->off = O;
-      e->reg = O;
-      e->ty = a.ty;
-      e->in = b.in;
-      e->inv = 0;
+      register struct expr *rp = e;
+      rp->ek = ek3;
+      rp->off = O;
+      rp->reg = O;
+      rp->ty = a.ty;
+      rp->in = b.in;
+      rp->inv = 0;
     }
   }
   void doExpr(struct expr *e)
@@ -4754,12 +4874,13 @@ void programme(unsigned *a21, struct ident **a22)
             }
             P13734(&tm, &e3);
             {
-              e1->ek = ek1;
-              e1->off = v2T;
-              e1->reg = level;
-              e1->ty = charType;
-              e1->in = 0;
-              e1->inv = 5;
+              register struct expr *rp = e1;
+              rp->ek = ek1;
+              rp->off = v2T;
+              rp->reg = level;
+              rp->ty = charType;
+              rp->in = 0;
+              rp->inv = 5;
             }
           }
       }
@@ -5071,12 +5192,15 @@ void programme(unsigned *a21, struct ident **a22)
     unsigned sb;
     unsigned sd;
     unsigned cw;
+    unsigned dl;
     struct inst *m;
     int i;
     int k;
     int lo;
     int hi;
     int j;
+    struct word wx;
+    struct word wy;
     void cond(unsigned *lab)
     {
       need(oparen);
@@ -5104,9 +5228,56 @@ void programme(unsigned *a21, struct ident **a22)
         if (prev == obrace)
           {
             getT();
+            /* 'register T *p = e;' at the head of a block, as in pas2c: p is an */
+            /* ordinary pointer variable whose frame word is also its spill slot, and */
+            /* its value stays in M(level+k) until the block ends, so that p->f is */
+            /* one instruction. Other declarations, or no register left, ignore it */
+            i = pinN;
+            lo = pinR;
+            while (((tokKind == tkIdent)) && ((tok == kregis)))
+              {
+                getT();
+                lastVar = 0;
+                lastInit = 0;
+                if (isSpec())
+                  decl();
+                else
+                  prErr(sOPIS, 4);
+                if (((lastVar != 0)) && ((pinN < 8)))
+                  {
+                    pinN = pinN + 1;
+                    pinV[pinN - 1] = lastVar;
+                    /* М7 only: АДСИС works in М3, М5, М6 and М10, and a display */
+                    /* register above this level may be a deeper caller's, but М7 is */
+                    /* nobody's unless a function sits at level 7 (deep7), which then */
+                    /* may not follow a pin either (pinUsed); one pin at a time */
+                    k = 7;
+                    if ((((lastVar->vty->k == kPtr)) && ((pinR == 0))) && (!deep7))
+                      if (lastVar->vty->bas->k == kRec)
+                        {
+                          pinR = pinR + 1;
+                          pinUsed = 1;
+                          lastVar->bas = k;
+                          if (!lastInit)
+                            {
+                              ГГ(level);
+                              putIarg(XTA, lastVar->off);
+                            }
+                          l1 = mapia(k);
+                          putIarg('УИ', l1);
+                        }
+                  }
+              }
             while (((tokKind != tk0)) || ((((prev != cbrace)) && ((prev != eofc)))))
               stmt();
             need(cbrace);
+            while (pinN > i)
+              {
+                /* the block's register names end here */
+                unlink(pinV[pinN - 1]);
+                pinN = pinN - 1;
+              }
+            pinR = lo;
             return;
           }
         if (prev == semi)
@@ -5397,35 +5568,38 @@ void programme(unsigned *a21, struct ident **a22)
                 i = i + 1;
               }
             j = caseN - swBase;
-            if ((((hi - lo >= 0)) && ((hi - lo < 512))) && ((2 * ((hi - lo + 5)) < 3 * j)))
+            dl = swDef;
+            if (dl == O)
+              dl = l2;
+            if ((((hi - lo >= 0)) && ((hi - lo < 512))) && ((hi - lo + 19 < 3 * j)))
               {
-                /* dense: a jump table, a word a value, instead of 1.5 words a label */
-                sd = swDef;
-                if (sd == O)
-                  sd = l2;
-                /* A := value-lo; below: default; M15 := A; A-(hi-lo+1) >= 0: default */
+                /* dense, as pas2c: a table of two jumps a word. A := value-lo, checked */
+                /* against 0..hi-lo; the index is A/2 and the bit shifted out goes to Y: */
+                /* МР brings it back, so the left У0 takes an even value, the right ПБ */
+                /* an odd one. Values without a label go to the default */
                 ГГ(level);
                 putIarg(XTA, l3);
-                cv.i = lo;
+                cv.i = hi + 1;
                 putConst(&cw, F);
                 putIarg(sub, cw);
-                putIarg(u1a, sd);
-                putInsn('УИ15');
+                putIarg(uza, dl);
                 cv.i = hi - lo + 1;
                 putConst(&cw, F);
-                putIarg(sub, cw);
-                putIarg(uza, sd);
+                putIarg(add, cw);
+                putIarg(u1a, dl);
+                putInsn('СД101');
+                putInsn('УИ15');
+                putInsn(yta);
                 l3 = tnl();
                 putIarg('15ПБ', l3);
                 align();
                 ГГ(l3);
                 putchar(icolon);
                 /* no metka: its РА7 would shift the table */
-                /* one ПБ a word: jumps land left */
                 j = lo;
                 while (j <= hi)
                   {
-                    l1 = sd;
+                    l1 = dl;
                     i = swBase + 1;
                     while (i <= caseN)
                       {
@@ -5433,29 +5607,34 @@ void programme(unsigned *a21, struct ident **a22)
                           l1 = caseL[i - 1];
                         i = i + 1;
                       }
-                    ГГ(uj);
-                    putAlign(l1);
+                    if (((j - lo)) % 2 == 0)
+                      putIarg(uza, l1);
+                    else
+                      putIarg(uj, l1);
                     j = j + 1;
                   }
+                align();
               }
             else
               {
+                /* as pas2c: the value is loaded once, and each label is АСР with its */
+                /* difference from the one before (АСР undoes itself), then У0 */
                 i = swBase + 1;
                 if (i <= caseN)
                   {
                     ГГ(level);
                     putIarg(XTA, l3);
                   }
+                wy.i = 0;
                 while (i <= caseN)
                   {
-                    putIarg(aex, caseC[i - 1]);
+                    wx.i = caseK[i - 1];
+                    cv.i = wx.i ^ wy.i;
+                    putConst(&cw, F);
+                    putIarg(aex, cw);
                     putIarg('У0', caseL[i - 1]);
+                    wy.i = caseK[i - 1];
                     i = i + 1;
-                    if (i <= caseN)
-                      {
-                        ГГ(level);
-                        putIarg(XTA, l3);
-                      }
                   }
                 if (swDef != O)
                   cmd(cGOTO, swDef);
@@ -5489,8 +5668,6 @@ void programme(unsigned *a21, struct ident **a22)
                 caseN = caseN + 1;
                 caseK[caseN - 1] = k;
                 caseL[caseN - 1] = l1;
-                cv.i = k;
-                putConst(&caseC[caseN - 1], F);
               }
             else
               {
@@ -5591,6 +5768,8 @@ void programme(unsigned *a21, struct ident **a22)
     unsigned skip;
     unsigned sb;
     unsigned sc;
+    int pn;
+    int r;
     if (old != 0)
       {
         if (((old->cl != cFun)) || ((old->chain == 0)))
@@ -5605,18 +5784,19 @@ void programme(unsigned *a21, struct ident **a22)
         v26 = tnl();
         v27 = tnl();
         {
-          obj1->nm = nm;
-          obj1->lev = level;
-          obj1->nxt = idTable[h];
-          obj1->bas = 0;
-          obj1->cl = cFun;
-          obj1->sz = rt;
-          obj1->k = 0;
-          obj1->lo = 0;
-          obj1->hi = v27;
-          obj1->orignm = v26;
-          obj1->args = 0;
-          obj1->chain = 0;
+          register struct ident *rp = obj1;
+          rp->nm = nm;
+          rp->lev = level;
+          rp->nxt = idTable[h];
+          rp->bas = 0;
+          rp->cl = cFun;
+          rp->sz = rt;
+          rp->k = 0;
+          rp->lo = 0;
+          rp->hi = v27;
+          rp->orignm = v26;
+          rp->args = 0;
+          rp->chain = 0;
         }
         idTable[h] = obj1;
         if (nm == /*=A1*/ 'main')
@@ -5677,7 +5857,14 @@ void programme(unsigned *a21, struct ident **a22)
         brkLab = O;
         contLab = O;
       }
+    pn = pinN;
+    pinN = 0;
+    /* the outer pins are not this function's */
+    r = pinR;
+    pinR = 0;
     programme(&v27, &obj1);
+    pinN = pn;
+    pinR = r;
     v2D = mapai(v27);
     v27 = mapia(v2D - 2);
     P4511(7, obj1->lbl, v27);
@@ -5715,14 +5902,16 @@ void programme(unsigned *a21, struct ident **a22)
         }
       v = (struct ident *)malloc(8);
       {
-        v->nm = nm;
-        v->lev = level;
-        v->nxt = idTable[h];
-        v->bas = 0;
-        v->cl = cVar;
-        v->sz = t2;
-        v->k = v2B;
+        register struct ident *rp = v;
+        rp->nm = nm;
+        rp->lev = level;
+        rp->nxt = idTable[h];
+        rp->bas = 0;
+        rp->cl = cVar;
+        rp->sz = t2;
+        rp->k = v2B;
       }
+      lastVar = v;
       v->trace = F;
       idTable[h] = v;
       alfAdd(&v2B, t2->sz);
@@ -5793,6 +5982,7 @@ void programme(unsigned *a21, struct ident **a22)
             {
               setAUInt();
               P13734(&e1, &e2);
+              lastInit = 1;
             }
         }
     }
@@ -5811,13 +6001,14 @@ void programme(unsigned *a21, struct ident **a22)
           prErr(sOPIS, 1);
         v = (struct ident *)malloc(7);
         {
-          v->nm = nm;
-          v->lev = level;
-          v->nxt = idTable[h];
-          v->bas = t2;
-          v->cl = cType;
-          v->sz = 1;
-          v->k = kAlias;
+          register struct ident *rp = v;
+          rp->nm = nm;
+          rp->lev = level;
+          rp->nxt = idTable[h];
+          rp->bas = t2;
+          rp->cl = cType;
+          rp->sz = 1;
+          rp->k = kAlias;
         }
         idTable[h] = v;
         need(semi);

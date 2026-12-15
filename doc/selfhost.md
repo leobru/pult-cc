@@ -9,10 +9,10 @@ Pascal-built one (tools/ccdiff.py), and that, compiled by itself, gives the
 same image except the date word (`make checkself`). cc.pas is still the
 master; the inventory below is what it took.
 
-**Size.** Both builds take 8 zones: 7991 words from Pascal, 8080 from C
-(the zone counts and МАХАDR are octal: 0010 and 17467 / 17620). The C
+**Size.** Both builds take 8 zones: 8161 words from Pascal, 8146 from C
+(the zone counts and МАХАDR are octal: 0010 and 17741 / 17722). The C
 build was first 10 zones and 9579 words. Most of the excess came from
-four patterns, three of them now fixed in СИ:
+four patterns, all now handled in СИ:
 - every call from a nested function rebuilt the caller's display
   registers; Zi now saves the old Mi in frame word 2 and ВЫХi restores it;
 - Pascal's 1-based arrays became `a[i - 1]`, which needed a load, a
@@ -20,9 +20,11 @@ four patterns, three of them now fixed in СИ:
   the address and a variable index is a bare `ИК`;
 - each output call stored a pending-line flag; the epilogue now reads
   АДСИС's OUTPUT pointer and byte mask instead;
-- (open) Pascal's record constructors and `with` keep a record pointer in
-  M11 and store each field with `11 ЗЧ`; C reloads the pointer (`ИК`) for
-  every `p->f`. This is most of the remaining 89 words.
+- Pascal's record constructors keep the record pointer in M11 and store
+  each field with `11 ЗЧ`, while C reloads the pointer (`ИК`) for every
+  `p->f`. p2c now opens such a constructor with pas2c's
+  `register struct T *rp = p;` when it has at least four fields more than
+  twice its calls, and СИ keeps `rp` in М7: 36 constructors, 52 words.
 
 An inventory of what `cc.pas` (2715 lines) uses, measured against what
 СИ accepts now. It sorts the work into three groups: language features

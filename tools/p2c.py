@@ -937,6 +937,14 @@ class P2C:
             if k == 4 or norm(fields[0]) == norm('cl'):
                 tag = v
             out.append(f'{ind}  {self.member(lhs, f)} = {v};')
+        # through a pointer, pin it as pas2c's `register` does, when the
+        # fields saved outweigh the pin and the reloads after calls
+        m = re.fullmatch(r'\(\*(\w+)\)', lhs) or re.fullmatch(r'(\w+)\[0\]', lhs)
+        calls = sum(len(re.findall(r'\w\(', v)) for v in vals)
+        if m and rec.sname and len(out) - 2 * calls >= 4:
+            ptr = m.group(1)
+            out = [o.replace(self.member(lhs, ''), 'rp->', 1) if self.member(lhs, '') else o for o in out]
+            out.insert(0, f'{ind}  register struct {rec.sname} *rp = {ptr};')
         return f'{ind}{{\n' + '\n'.join(out) + f'\n{ind}}}'
 
     def variant_field(self, rec, off, tag):

@@ -109,6 +109,9 @@ FIXES = [
     ('''                      a = shw(a, 64 + b);''', '''                      a = (unsigned)a >> b;'''),
     # Pascal's NIL is the word 064000, and the generated code takes it from here
     ('''    pool[9 - 1] = 0;''', '''    pool[9 - 1] = 064000;                 /* Pascal's NIL, for the generated code */'''),
+    # the XOR chain of a sparse switch: Pascal's set difference of words
+    ('''                    cv.b = (wx.b + wy.b) - ((wx.b * wy.b));''',
+     '''                    cv.i = wx.i ^ wy.i;'''),
     # the error exit 27721 of prErr and error
     ('''      goto L27721;
   }''', '''      fatal(1);

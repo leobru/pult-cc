@@ -10,7 +10,7 @@ goto='goto';begin='begin';in='in';kdiv='div';mod='mod';extern='extern';const='co
 var='var';functi='functi';proced='proced';nil='nil';record='record';case='case';
 of='of';end='end';array='array';file='file';set='set';
 % C keywords, truncated to 6 characters like every identifier
-kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
+kregis='regist';kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
 kenum='enum';kasm='asm';kunion='union';kunsig='unsign';
 % token codes kept in prev for the multi-character operators and the braces
@@ -92,6 +92,11 @@ _var
    endl, seqGOST, seqITM, prev, asgOp: char;
    tokKind:tkind;
    lookup:int; cv:word;
+   % the register variables of the blocks open in the current function, as
+   % pas2c: a pointer to a struct is pinned in the register ord(bas), М7
+   % (else bas is NIL), and its frame word is the spill slot; pinR counts
+   % pinned
+   pinN, pinR:int; pinV:_array [1..8] _of idptr; lastVar:idptr; lastInit, pinUsed, deep7:bool;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
    boolType, intType, realType, charType, alfaType, mainId:idptr;
@@ -394,6 +399,10 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  _if level # '1' _then _(
    mapai(level, a31);
    extras[a31] := UTC;
+   _if a31 = 7 _then _(                         % М7 is this display now
+     _if pinUsed _then prErr(sOPIS, 26);
+     deep7 := true
+   _)
  _);
  _if ~v2J  _then write(istar);
  ГГ(v32@.orignm);
@@ -532,7 +541,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- exitLab := O; heapUse := F;
+ exitLab := O; heapUse := F; pinN := 0; pinR := 0; pinUsed := F; deep7 := F; pinR := 0;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -2047,6 +2056,17 @@ _(
   v31.in := a32;
   form2(fBCALL, v31, a31@.orignm);
   v31.in@.au := auSETINT;
+  % the callee may have pinned registers of its own: reload ours from their
+  % spill slots, through C, which leaves the result in A
+  l3v11z := 1;
+  _while l3v11z <= pinN _do _(
+    _if pinV[l3v11z]@.bas # _NIL _then _(
+      emit(v31, auANY, level, WTC, pinV[l3v11z]@.off);
+      mapia(ord(pinV[l3v11z]@.bas), v37);
+      emit(v31, auANY, v37, VTM, O);
+    _);
+    l3v11z := l3v11z+1
+  _);
   % the result is in A, and the callee has restored the display register
   % it set (Zi saves it, ВЫХi restores it): nothing to fix here
   ret := [ek3, O, O, a31@.vty, v31.in, 0];
@@ -2196,8 +2216,36 @@ _var k:int; c:expr; opn:alfa; _(
  e.ek := ek3;
  e.inv := 0;
 _);
+% Takes a name out of the symbol table, wherever its bucket chain has it
+(* L 3 *) _proced unlink(v:idptr);
+_var k:int; p:idptr; _(
+ k := 0;
+ _while k <= 127 _do _(
+   _if idTable[k] = v _then idTable[k] := v@.nxt
+   _else _if idTable[k] # _NIL _then _(
+     p := idTable[k];
+     _while p@.nxt # _NIL _do
+       _if p@.nxt = v _then p@.nxt := v@.nxt _else p := p@.nxt;
+   _);
+   k := k+1
+ _)
+_);
+% The register a pointer variable is pinned in (see stmt), or O: e must be
+% that variable itself, in the current function
+(* L 3 *) _function pinReg(_var e:expr):alfa;
+_var k:int; r:alfa; _(
+ r := O;
+ _if (e.ek = ek1) & (e.in = _NIL) & (e.reg = level) & (e.inv = 0) _then _(
+   k := 1;
+   _while k <= pinN _do _(
+     _if (pinV[k]@.off = e.off) & (pinV[k]@.bas # _NIL) _then mapia(ord(pinV[k]@.bas), r);
+     k := k+1
+   _)
+ _);
+ pinReg := r
+_);
 (* L 3 *) _proced postfix(_var e:expr);
-_var ix:expr; _(
+_var ix:expr; r:alfa; _(
  (loop) _if tokKind = tk0 _then _(
    _if prev = obrack _then _(
      getT;
@@ -2207,7 +2255,11 @@ _var ix:expr; _(
      _goto loop;
    _);
    _if (prev = oARROW) | (prev = dot) _then _(
-     _if prev = oARROW _then deref(e);
+     _if prev = oARROW _then _(
+       r := pinReg(e);
+       _if r = O _then deref(e)
+       _else e := [ek1, O, r, e.ty@.bas, _NIL, 0]  % the record is at (Mr)
+     _);
      _if (e.ty = _NIL) | (e.ty@.k # kRec) _then prErr(sVYR, 11);
      lookup := 3;
      curRec := e.ty;
@@ -2566,8 +2618,40 @@ _( (* stmt *)
  _if tokKind = tk0 _then _(
    _if prev = obrace _then _(
      getT;
+     % 'register T *p = e;' at the head of a block, as in pas2c: p is an
+     % ordinary pointer variable whose frame word is also its spill slot, and
+     % its value stays in M(level+k) until the block ends, so that p->f is
+     % one instruction. Other declarations, or no register left, ignore it
+     i := pinN; lo := pinR;
+     _while (tokKind = tkIdent) & (tok = kregis) _do _(
+       getT;
+       lastVar := _NIL; lastInit := false;
+       _if isSpec _then decl _else prErr(sOPIS, 4);
+       _if (lastVar # _NIL) & (pinN < 8) _then _(
+         pinN := pinN+1;
+         pinV[pinN] := lastVar;
+         % М7 only: АДСИС works in М3, М5, М6 and М10, and a display
+         % register above this level may be a deeper caller's, but М7 is
+         % nobody's unless a function sits at level 7 (deep7), which then
+         % may not follow a pin either (pinUsed); one pin at a time
+         k := 7;
+         _if (lastVar@.vty@.k = kPtr) & (pinR = 0) & ~deep7 _then
+         _if lastVar@.vty@.bas@.k = kRec _then _(
+           pinR := pinR+1;
+           pinUsed := true;
+           lastVar@.bas := ptr(k);
+           _if ~lastInit _then _( ГГ(level); putIarg(XTA, lastVar@.off) _);
+           mapia(k, l1); putIarg('УИ', l1);
+         _)
+       _)
+     _);
      _while (tokKind # tk0) | ((prev # cbrace) & (prev # eofc)) _do stmt;
      need(cbrace);
+     _while pinN > i _do _(                    % the block's register names end here
+       unlink(pinV[pinN]);
+       pinN := pinN-1
+     _);
+     pinR := lo;
      exit
    _);
    _if prev = semi _then _( getT; exit _);
@@ -2875,7 +2959,7 @@ _(
 _);
 % a function, the token is (: a prototype or a definition
 (* L 3 *) _proced funDef(rt:idptr; nm:alfa; h:int; old:idptr);
-_var skip, sb, sc:alfa; _(
+_var skip, sb, sc:alfa; pn, r:int; _(
  _if old # _NIL _then _(
    _if (old@.cl # cFun) | (old@.chain = _NIL) _then _( prErr(sOPIS, 1); old := _NIL _)
  _);
@@ -2920,7 +3004,10 @@ _var skip, sb, sc:alfa; _(
    cmd(cGOTO, skip);
    sb := brkLab; sc := contLab; brkLab := O; contLab := O;
  _);
+ pn := pinN; pinN := 0;                       % the outer pins are not this function's
+ r := pinR; pinR := 0;
  programme(v27, obj1);
+ pinN := pn; pinR := r;
  mapai(v27, v2D);
  mapia(v2D-2, v27);
  P4511(7, obj1@.lbl, v27);
@@ -2944,6 +3031,7 @@ _var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr;
  _if t2 = _NIL _then _( prErr(sOPIS, 2); t2 := intType _);
  new(v; trace);
  v@ := [nm, level, idTable[h], _NIL, cVar, t2, v2B];
+ lastVar := v;
  v@.trace := F;
  idTable[h] := v;
  alfAdd(v2B, t2@.sz);
@@ -2979,6 +3067,7 @@ _var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr;
    _) _else _(
      setAUInt;
      P13734(e1, e2);
+     lastInit := true;                          % the value is still in A
    _)
  _)
  _);
