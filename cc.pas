@@ -339,7 +339,8 @@ _);
 _var v31:alfa; v32:idptr; (*=c+*) _(
  curLab := O;
  _case a31 _of
- 1: _(  ГГ('ПБЕ'); _if v2V # O _then ГГ('F')_);
+ 1: _if level # '1' _then ГГ('ПБВЫХ')         % a C function: ВЫХ keeps A
+    _else _(  ГГ('ПБЕ'); _if v2V # O _then ГГ('F')_);
  0: _(
  v32 := a22;
  align;
@@ -1726,11 +1727,7 @@ _(
   v31.in := a32;
   form2(fBCALL, v31, a31@.orignm);
   v31.in@.au := auSETINT;
-  form2(fFIXRT, v31, a31@.lev);
-  _if a31@.vty # _NIL _then _(
-    mapia(l3v11z-1, v31.off);
-    form1(10, v31);
-  _);
+  % the result is in A, and ВЫХ has restored M2
   ret := [ek3, O, O, a31@.vty, v31.in, 0];
 _);
 (* L 3 *) _proced unary(_var e:expr);+
@@ -2314,10 +2311,10 @@ _( (* stmt *)
      _if (tokKind # tk0) | (prev # semi) _then _(
        _if a22@.vty = _NIL _then prErr(sOPER, 4);
        setup(m);
-       doExpr(e2);
-       e1 := [ek1, '3', level, a22@.vty, _NIL, 0];
+       doExpr(e2);                              % the result goes back in A
+       toInt(e2);
        setAUInt;
-       assign(e1, e2);
+       L12635(e2);
        rollup(m);
      _);
      need(semi);
@@ -2600,6 +2597,11 @@ _( (* header *)
   write('Н;КД,К;');
   programme(v33, prog);
   P3330;
+  % ВЫХ: return from a C function with the result in A, as pas2c's C/E
+  % does (АДСИС's Е loads the caller's frame through A). M17 := M13,
+  % M13 := the caller's frame, M2 := M13, then to the return address;
+  % ПИ takes its register from C, so it comes before the last ИК.
+  write('ВЫХ:13ПИ17=13ИК,13ПА=13ПИ2,17ИК1=ПБ,');
   _if bytes _then _(
     % ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the
     % reciprocal), k = p - 6q, the byte is word q >> (40 - 8k) & 0377.

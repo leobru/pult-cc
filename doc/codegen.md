@@ -8,14 +8,14 @@ listing is decoded by tools/p2clist.py. Words of code (December 2026):
 | function | СИ | pas2c | main differences |
 |---|---|---|---|
 | sum (for loop) | 14 | 12 | 3 jumps per iteration against 1 |
-| ops (/ % * >>, a[x] /= 7) | 28 | 15 | / and % inline in floating point; prologue |
-| field (p->x) | 10 | 6 | prologue; result through the frame |
+| ops (/ % * >>, a[x] /= 7) | 27 | 15 | / and % inline in floating point; prologue |
+| field (p->x) | 9 | 6 | prologue |
 | count (*t++) | 12 | 12 | |
 | cmp3 (&&) | 11 | 7 | prologue |
-| call2 (calls) | 11 | 8 | arguments, result read back after each call |
-| main | 20 | 10 | address of a global; byte address *6 by a runtime multiply |
+| call2 (calls) | 9 | 8 | arguments |
+| main | 18 | 10 | address of a global; byte address *6 by a runtime multiply |
 
-In all, 106 words against 70. pas2c does not pack `char` arrays (`s[3] = 'B'` is one store), so main's
+In all, 100 words against 70 (106 before results came back in A). pas2c does not pack `char` arrays (`s[3] = 'B'` is one store), so main's
 byte store is not comparable.
 
 ## Patterns, largest first
@@ -37,10 +37,11 @@ byte store is not comparable.
    parameter it calls Z2 (2 halves). pas2c: 3 halves for any function.
    After `ВМ13 17СА-n` the rest is the same for every function of a
    level and could be a helper.
-4. **Results.** A СИ function stores its result in the frame (`2 ЗЧ 3`) and
-   every call is followed by `13 ПИ 2; 17 СЧ 3`; pas2c returns it in A.
-   Only СИ code calls СИ functions, so this is possible if the exit `Е`
-   keeps A; not checked yet.
+4. **Results** (done). Functions used to store the result in the frame
+   and leave through АДСИС's `Е`, which loads the caller's frame through
+   A; every call was followed by `13 ПИ 2; 17 СЧ 3`. Like pas2c's `C/E`,
+   the helper `ВЫХ` now pops the frame and restores M2 with ПИ/ИК/ПА only,
+   so the result stays in A and nothing follows a call.
 5. **Multiplication by a constant.** `x * 6` for every byte address of a
    `char` array goes through `ЛС Z64; АУ; 16 ПВ ЦУ`, a runtime call. A
    power of two is a shift; 6 is `(x << 1) + (x << 2)`.

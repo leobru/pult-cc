@@ -200,6 +200,14 @@ reach a fixpoint under ПУЛЬТ: the C-built compiler and the Pascal-built
 compiler produce identical autocode for the test suite, and then identical
 images of themselves. Plan this in detail only after Phase 3.
 
+Requirements for that rewrite (December 2026):
+- A C-style way to switch the encoding of character and string literals,
+  replacing Pascal-autocode's `(*=a0*)`/`(*=a1*)`: a pseudo-comment as in
+  Pascal or a `#pragma`, whichever is cheaper to parse, supporting GOST,
+  ITM and ISO/KOI-7.
+- `printf`, eventually, from a C-targeted АДСИС page, which should also
+  support overlays (LOAD/UNLOAD).
+
 ## Critical files
 
 - `~/git/besm6/pasauto-re/pasauto.pas`: base of `cc.pas`. Back-end ranges:

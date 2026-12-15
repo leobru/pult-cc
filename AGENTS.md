@@ -112,3 +112,7 @@ Write Git commit subjects in the past tense.
   already parsed, and unconditionally under `&&`, `||` and `?:`.
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
+- C functions return their result in A and leave through `ВЫХ`, a helper
+  emitted into every program (pas2c's `C/E` convention). АДСИС's `Е` loads
+  the caller's frame through A, so the level-1 body still ends with `Е`.
+  Frame slot 3 of a function is still reserved for the old result word.
