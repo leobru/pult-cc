@@ -1,0 +1,1298 @@
+#!/usr/bin/env python3
+"""Translate cc.pas (Pascal-autocode) into a first draft of cc.c for СИ.
+
+  tools/p2c.py [cc.pas] [-o build/cc-draft.c]
+
+The draft is meant to be finished by hand: what needs a decision is marked
+FIXME. Done mechanically:
+  - keywords, operators with C precedence (& and | become && and || between
+    conditions), comments, literals (≡ooo -> \\ooo, alfa constants ->
+    multi-character constants, B/C/T numbers -> octal words), the encoding
+    pragmas (*=a0*)/(*=a1*) -> /*=A0*/ /*=A1*/, re-emitted where literals
+    move;
+  - constants -> enum, types -> struct/union/enum, arrays with their lower
+    bounds subtracted at every index;
+  - nested routines flattened; locals of programme and of routines with
+    nested children become globals (marked);
+  - var parameters -> pointers ((*p) in the body, &x at the call);
+    function results -> a local rsl and return;
+  - record constructors [a, , c] -> field assignments, by word offset;
+    new(p; f) -> malloc of the words up to f; with -> p->field;
+  - built-ins: write/writeln/ГГ, input@/get, output@/put, mapia/mapai,
+    MAPГА/MAPЯГА, TNL, setup/rollup, pck/unpck, ord/chr/succ/odd/abs;
+  - _case -> switch, _select -> if chains, named statements -> labels.
+code(...) becomes asm("...") and x := ; after other code a FIXME.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# ---------------------------------------------------------------- names
+LAT = {'A': 'А', 'B': 'В', 'C': 'С', 'E': 'Е', 'H': 'Н', 'K': 'К', 'M': 'М', 'O': 'О',
+       'P': 'Р', 'T': 'Т', 'X': 'Х', 'Y': 'У'}
+
+
+def norm(name):
+    """The identity of a name under GOST: one case, Latin look-alikes are
+    Cyrillic, 6 characters."""
+    s = ''.join(LAT.get(c, c) for c in name.upper())
+    return s[:6]
+
+
+C_RESERVED = {norm(w) for w in (
+    'int char void struct union enum typedef return break continue switch case '
+    'default sizeof if else while do for goto asm').split()}
+BUILTINS = {norm(w) for w in ('putchar printi puts putstr ГГ rewrite release exit getchar '
+                              'malloc mark tnl МАРГА МАРЯГА mapia mapai main').split()}
+
+# ---------------------------------------------------------------- lexer
+
+
+class Tok:
+    __slots__ = ('k', 'v', 'enc', 'line')
+
+    def __init__(self, k, v, enc, line):
+        self.k, self.v, self.enc, self.line = k, v, enc, line
+
+    def __repr__(self):
+        return f'{self.k}:{self.v!r}'
+
+
+def lex(text):
+    toks = []
+    i, n, line = 0, len(text), 1
+    enc = 1                      # (*=a1*) GOST is the start; a0 ITM
+    while i < n:
+        c = text[i]
+        if c == '\n':
+            line += 1
+            i += 1
+            continue
+        if c.isspace():
+            i += 1
+            continue
+        if text.startswith('(*', i):
+            j = text.index('*)', i + 2)
+            body = text[i + 2:j]
+            line += body.count('\n')
+            if body.startswith('='):
+                m = re.search(r'[aA]([01])', body)
+                if m:
+                    enc = int(m.group(1))
+                rest = re.sub(r'^=[^ ]*', '', body).strip()
+                if rest and not re.match(r'^L \d', rest):
+                    toks.append(Tok('com', rest, enc, line))
+            elif not re.match(r'^\s*L \d+\s*$', body):
+                toks.append(Tok('com', body.strip(), enc, line))
+            i = j + 2
+            continue
+        if c == '%':
+            j = text.find('\n', i)
+            j = n if j < 0 else j
+            toks.append(Tok('com', text[i + 1:j].strip(), enc, line))
+            i = j
+            continue
+        if c == "'":
+            j, s = i + 1, ''
+            while True:
+                if text[j] == "'":
+                    if j + 1 < n and text[j + 1] == "'":
+                        s += "'"
+                        j += 2
+                        continue
+                    break
+                s += text[j]
+                j += 1
+            toks.append(Tok('str', s, enc, line))
+            i = j + 1
+            continue
+        if c.isdigit():
+            j = i
+            while j < n and text[j].isdigit():
+                j += 1
+            digits = text[i:j]
+            if j + 1 < n and text[j] == '.' and text[j + 1].isdigit():
+                k = j + 1
+                while k < n and text[k].isdigit():
+                    k += 1
+                toks.append(Tok('num', text[i:k] + ' /* FIXME real */', enc, line))
+                i = k
+                continue
+            if j < n and text[j] in 'BCTВСТ' and not (j + 1 < n and (text[j + 1].isalnum())):
+                suf = text[j]
+                j += 1
+                if suf in 'TТ':
+                    val = '0' + digits + '0' * (16 - len(digits))
+                else:
+                    val = '0' + digits if not digits.startswith('0') else digits
+                toks.append(Tok('num', val, enc, line))
+            else:
+                toks.append(Tok('num', digits, enc, line))
+            i = j
+            continue
+        if c == '_' and i + 1 < n and text[i + 1] in '()':
+            toks.append(Tok('op', '_' + text[i + 1], enc, line))
+            i += 2
+            continue
+        if c == '_' or c.isalpha():
+            j = i + 1
+            while j < n and (text[j].isalnum()):
+                j += 1
+            w = text[i:j]
+            if w.startswith('_'):
+                toks.append(Tok('kw', w[1:].lower(), enc, line))
+            else:
+                toks.append(Tok('id', w, enc, line))
+            i = j
+            continue
+        for op in (':=', '<=', '>=', '..'):
+            if text.startswith(op, i):
+                toks.append(Tok('op', op, enc, line))
+                i += len(op)
+                break
+        else:
+            toks.append(Tok('op', c, enc, line))
+            i += 1
+    toks.append(Tok('eof', None, enc, line))
+    return toks
+
+# ---------------------------------------------------------------- types
+
+
+class T:
+    """kind: int char bool alfa real ptr arr rec enum set; ptr: target;
+    arr: lo, hi, elem; rec: name, fields {norm: (offset, type, name)}, size."""
+
+    def __init__(self, kind, **kw):
+        self.kind = kind
+        self.__dict__.update(kw)
+
+    def __repr__(self):
+        return f'T({self.kind})'
+
+
+INT, CHAR, BOOL, ALFA, REAL = (T(k) for k in ('int', 'char', 'bool', 'alfa', 'real'))
+
+# ---------------------------------------------------------------- translator
+
+
+class P2C:
+    def __init__(self, toks):
+        self.t = toks
+        self.i = 0
+        self.types = {norm(k): v for k, v in (('integer', INT), ('int', INT), ('char', CHAR),
+                                                ('boolean', BOOL), ('bool', BOOL),
+                                                ('alfa', ALFA), ('real', REAL))}
+        self.consts = {}          # norm -> (cname, type)
+        self.enum_lines = []      # (enc or None, text)
+        self.type_lines = []
+        self.glob_lines = []
+        self.protos = []
+        self.funcs = []           # finished function texts
+        self.procs = {}           # norm -> dict(cname, params=[(norm, cname, type, var)], ret)
+        self.scopes = [{}]        # norm -> dict(cname, type, var, arr)
+        self.used_names = set(BUILTINS)
+        self.out_enc = 1
+        self.withs = []
+        self.cur = None           # current routine info
+        self.labels_named = []
+
+    # -- token helpers
+    def peek(self, k=0):
+        j = self.i
+        while self.t[j].k == 'com':
+            j += 1
+        while k:
+            j += 1
+            while self.t[j].k == 'com':
+                j += 1
+            k -= 1
+        return self.t[j]
+
+    def next(self):
+        while self.t[self.i].k == 'com':
+            self.i += 1
+        tok = self.t[self.i]
+        self.i += 1
+        return tok
+
+    def comments(self):
+        """Pending comments before the next token, as C."""
+        out = []
+        while self.t[self.i].k == 'com':
+            txt = self.t[self.i].v.replace('*/', '* /')
+            if txt:
+                out.append('/* ' + txt + ' */')
+            self.i += 1
+        return out
+
+    def isop(self, v, k=0):
+        tk = self.peek(k)
+        return tk.k == 'op' and tk.v == v
+
+    def iskw(self, v, k=0):
+        tk = self.peek(k)
+        return tk.k == 'kw' and tk.v == v
+
+    def expect_op(self, v):
+        tk = self.next()
+        if not (tk.k == 'op' and tk.v == v):
+            raise SyntaxError(f'line {tk.line}: expected {v!r}, got {tk!r}')
+
+    def expect_kw(self, v):
+        tk = self.next()
+        if not (tk.k == 'kw' and tk.v == v):
+            raise SyntaxError(f'line {tk.line}: expected _{v}, got {tk!r}')
+
+    # -- names
+    def fresh(self, name):
+        """A C name for a Pascal name that will be global."""
+        base = name
+        if norm(base) in C_RESERVED:
+            base = 'k' + base
+        cand, k = base, 0
+        while norm(cand) in self.used_names:
+            k += 1
+            cand = (base[:5 - len(str(k))] if len(base) > 5 - len(str(k)) else base) + 'Ж' + str(k)
+        self.used_names.add(norm(cand))
+        return cand
+
+    def lookup(self, name):
+        nm = norm(name)
+        for sc in reversed(self.scopes):
+            if nm in sc:
+                return sc[nm]
+        return None
+
+    # -- literals
+    def lit(self, tok, want=None):
+        """A Pascal string literal as C: 'c', a multi-character constant, or a
+        string. want='str' forces a string."""
+        s = tok.v
+        pre = ''
+        if tok.enc != self.out_enc:
+            pre = f'/*=A{tok.enc}*/ '
+            self.out_enc = tok.enc
+        body = ''
+        k = 0
+        chars = 0
+        while k < len(s):
+            ch = s[k]
+            if ch == '≡' and re.match(r'[0-7]{3}', s[k + 1:k + 4]):
+                body += '\\' + s[k + 1:k + 4]
+                k += 4
+            elif ch in '\\\'"':
+                body += '\\' + ch
+                k += 1
+            else:
+                body += ch
+                k += 1
+            chars += 1
+        if want == 'str' or chars > 6:
+            return pre + '"' + body + '"', 'str'
+        return pre + "'" + body + "'", (CHAR if chars == 1 else ALFA)
+
+    # -- program
+    def program(self):
+        self.expect_kw('program')
+        self.next()
+        self.expect_op(';')
+        self.block(level=1, info=None)
+        self.expect_op('.')
+
+    def block(self, level, info):
+        """Declarations and the body of the program or a routine; returns the
+        body text (for routines)."""
+        while True:
+            if self.iskw('label'):
+                self.next()
+                while not self.isop(';'):
+                    self.next()
+                self.next()
+            elif self.iskw('const'):
+                self.next()
+                self.const_section()
+            elif self.iskw('type'):
+                self.next()
+                self.type_section()
+            elif self.iskw('var'):
+                self.next()
+                self.var_section(level, info)
+            elif self.iskw('proced') or self.iskw('procedure') or self.iskw('function'):
+                self.routine(level + 1)
+            else:
+                break
+        self.comments()
+        return self.compound(top=True)
+
+    def const_section(self):
+        while self.peek().k == 'id' and self.isop('=', 1):
+            name = self.next().v
+            self.next()
+            val, ty = self.const_value()
+            cname = self.fresh(name)
+            self.consts[norm(name)] = (cname, ty)
+            self.enum_lines.append(f'{cname} = {val}')
+            if self.isop(';'):
+                self.next()
+
+    def const_value(self):
+        neg = ''
+        if self.isop('-'):
+            self.next()
+            neg = '-'
+        tok = self.next()
+        if tok.k == 'num':
+            return neg + tok.v, INT
+        if tok.k == 'str':
+            txt, ty = self.lit(tok)
+            return txt, ty
+        if tok.k == 'id':
+            c = self.consts.get(norm(tok.v))
+            if c:
+                return neg + c[0], c[1]
+            if norm(tok.v) in (norm('true'),):
+                return '1', BOOL
+            if norm(tok.v) in (norm('false'),):
+                return '0', BOOL
+        raise SyntaxError(f'line {tok.line}: constant {tok!r}')
+
+    def type_section(self):
+        # pointer types may be used before their declaration (idptr, pInst)
+        j = self.i
+        while self.t[j].k != 'kw' or self.t[j].v not in ('var', 'proced', 'procedure', 'function'):
+            a, b, c = self.t[j], self.t[j + 1], self.t[j + 2]
+            if a.k == 'id' and b.k == 'op' and b.v == '=' and c.k == 'op' and c.v == '@':
+                self.types[norm(a.v)] = T('ptr', target=norm(self.t[j + 3].v), tname=self.t[j + 3].v)
+            j += 1
+        while self.peek().k == 'id' and self.isop('=', 1):
+            name = self.next().v
+            self.next()
+            ty = self.type_expr(name)
+            self.types[norm(name)] = ty
+            if self.isop(';'):
+                self.next()
+
+    def type_expr(self, name=None):
+        if self.isop('@'):
+            self.next()
+            target = self.next().v
+            return T('ptr', target=norm(target), tname=target)
+        if self.iskw('record'):
+            self.next()
+            return self.record(name)
+        if self.iskw('array'):
+            self.next()
+            self.expect_op('[')
+            dims = []
+            while True:
+                lo = self.const_int()
+                self.expect_op('..')
+                hi = self.const_int()
+                dims.append((lo, hi))
+                if self.isop(','):
+                    self.next()
+                    continue
+                break
+            self.expect_op(']')
+            self.expect_kw('of')
+            elem = self.type_expr()
+            for lo, hi in reversed(dims):
+                elem = T('arr', lo=lo, hi=hi, elem=elem)
+            return elem
+        if self.iskw('set'):
+            self.next()
+            self.expect_kw('of')
+            self.type_expr()
+            return T('set')
+        if self.isop('('):
+            self.next()
+            names = []
+            while not self.isop(')'):
+                tok = self.next()
+                if tok.k == 'id':
+                    names.append(tok.v)
+            self.next()
+            for k, nm in enumerate(names):
+                cname = self.fresh(nm)
+                self.consts[norm(nm)] = (cname, INT)
+                self.enum_lines.append(f'{cname} = {k}')
+            return INT
+        tok = self.next()
+        if tok.k == 'str' or tok.k == 'num':        # subrange
+            self.expect_op('..')
+            self.next()
+            return CHAR if tok.k == 'str' else INT
+        ty = self.types.get(norm(tok.v))
+        if ty is None:
+            raise SyntaxError(f'line {tok.line}: type {tok.v}')
+        return ty
+
+    def const_int(self):
+        neg = 1
+        if self.isop('-'):
+            self.next()
+            neg = -1
+        tok = self.next()
+        if tok.k == 'num':
+            return neg * int(tok.v, 8 if tok.v.startswith('0') and len(tok.v) > 1 else 10)
+        if tok.k == 'str':
+            return ord(tok.v[0])
+        c = self.consts.get(norm(tok.v))
+        if c and re.fullmatch(r'-?\d+', self.const_text(c[0])):
+            return neg * int(self.const_text(c[0]))
+        raise SyntaxError(f'line {tok.line}: bound {tok.v}')
+
+    def const_text(self, cname):
+        for line in self.enum_lines:
+            if line.startswith(cname + ' = '):
+                return line.split(' = ', 1)[1]
+        return ''
+
+    def record(self, name):
+        rec = T('rec', name=name, fields={}, size=0, order=[])
+        lines = []
+        size = self.fields(rec, 0, lines, '  ')
+        self.expect_kw('end')
+        rec.size = size
+        sname = name or self.fresh('rec')
+        rec.sname = sname
+        self.type_lines.append(f'struct {sname} {{\n' + '\n'.join(lines) + '\n};')
+        return rec
+
+    def fields(self, rec, off, lines, ind):
+        """Field list at offset off; returns the end offset."""
+        while True:
+            self.comments()
+            if self.iskw('case'):
+                self.next()
+                tag = self.next().v
+                if self.isop(':'):
+                    self.next()
+                    tagty = self.next().v
+                    self.add_field(rec, tag, INT, off, lines, ind)
+                    off += 1
+                self.expect_kw('of')
+                lines.append(ind + 'union {')
+                end = off
+                while not self.iskw('end') and not self.isop(')'):
+                    while not self.isop(':'):
+                        self.next()
+                    self.next()
+                    self.expect_op('(')
+                    sub = []
+                    e = self.fields(rec, off, sub, ind + '    ')
+                    self.expect_op(')')
+                    if self.isop(';'):
+                        self.next()
+                    lines.append(ind + '  struct {\n' + '\n'.join(sub) + '\n' + ind + '  };')
+                    end = max(end, e)
+                lines.append(ind + '};')
+                return end
+            if self.peek().k != 'id':
+                return off
+            names = [self.next().v]
+            while self.isop(','):
+                self.next()
+                names.append(self.next().v)
+            self.expect_op(':')
+            ty = self.type_expr()
+            for nm in names:
+                self.add_field(rec, nm, ty, off, lines, ind)
+                off += self.size(ty)
+            self.comments()
+            if self.isop(';'):
+                self.next()
+
+    def add_field(self, rec, nm, ty, off, lines, ind):
+        rec.fields.setdefault(norm(nm), (off, ty, nm))
+        rec.order.append((off, nm, ty))
+        lines.append(ind + self.decl(ty, nm) + ';')
+
+    def size(self, ty):
+        if ty.kind == 'arr':
+            return (ty.hi - ty.lo + 1) * self.size(ty.elem)
+        if ty.kind == 'rec':
+            return ty.size
+        return 1
+
+    def ctype(self, ty):
+        if ty.kind == 'ptr':
+            tgt = self.types.get(ty.target)
+            if tgt is not None and tgt.kind == 'rec':
+                return f'struct {tgt.sname} *'
+            return f'struct {ty.tname} *'
+        if ty.kind == 'rec':
+            return f'struct {ty.sname} '
+        return 'int '
+
+    def decl(self, ty, nm):
+        dims = ''
+        while ty.kind == 'arr':
+            dims += f'[{ty.hi - ty.lo + 1}]'
+            ty = ty.elem
+        return self.ctype(ty) + nm + dims
+
+    def var_section(self, level, info):
+        while self.peek().k == 'id':
+            names = [self.next().v]
+            while self.isop(','):
+                self.next()
+                names.append(self.next().v)
+            self.expect_op(':')
+            ty = self.type_expr()
+            if self.isop(';'):
+                self.next()
+            for nm in names:
+                if level <= 2 or (info and info.get('promote')):
+                    cname = self.fresh(nm)
+                    mark = '' if level == 1 else (f'   /* local of {info["pname"]} */' if level == 2
+                                                  else f'   /* FIXME local of {info["pname"]} */')
+                    self.glob_lines.append(self.decl(ty, cname) + ';' + mark)
+                    self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
+                else:
+                    cname = nm if norm(nm) not in C_RESERVED else 'k' + nm
+                    info['locals'].append(self.decl(ty, cname) + ';')
+                    self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
+
+    def routine(self, level):
+        kind = self.next().v
+        name = self.next().v
+        nm = norm(name)
+        params = None
+        if self.isop('('):
+            self.next()
+            params = self.param_list()
+        self.comments()
+        ret = None
+        if self.isop(':'):
+            self.next()
+            ret = self.type_expr()
+        if self.isop(';'):
+            self.next()
+        forward = False
+        if self.isop('+'):
+            self.next()
+            if self.isop(';'):
+                self.next()
+            forward = nm not in self.procs
+        self.comments()
+        if nm in self.procs and params is None:
+            pinfo = self.procs[nm]
+        elif nm in self.procs:
+            pinfo = self.procs[nm]
+        else:
+            cname = name if norm(name) not in self.used_names else self.fresh(name)
+            self.used_names.add(norm(cname))
+            pinfo = dict(cname=cname, params=params or [], ret=ret, level=level)
+            self.procs[nm] = pinfo
+            self.protos.append(self.proto(pinfo) + ';')
+        if forward:
+            return
+        # body
+        info = dict(pname=pinfo['cname'], locals=[], promote=self.has_children(), level=level,
+                    ret=pinfo['ret'], nm=nm)
+        sc = {}
+        for (pn, cn, ty, var) in pinfo['params']:
+            sc[pn] = dict(cname=cn, type=ty, var=var)
+        if pinfo['ret'] is not None:
+            sc[nm] = dict(cname='rsl', type=pinfo['ret'], var=False, result=True)
+        self.scopes.append(sc)
+        saved = self.cur
+        self.cur = info
+        body = self.block(level, info)
+        self.scopes.pop()
+        self.cur = saved
+        head = self.proto(pinfo)
+        loc = ''.join('  ' + l + '\n' for l in info['locals'])
+        if pinfo['ret'] is not None:
+            loc += f'  {self.ctype(pinfo["ret"])}rsl;\n'
+            body = body.rstrip()
+            assert body.endswith('}')
+            body = body[:-1] + '  return rsl;\n}'
+        note = ''
+        if level > 3:
+            note = f'/* FIXME nested in level {level - 1}: check the outer names it uses */\n'
+        text = note + head + '\n{\n' + loc + body.lstrip()[1:].lstrip('\n')
+        if self.isop(';'):
+            self.next()
+        self.funcs.append(text)
+
+    def has_children(self):
+        """Does the routine starting here contain nested routines?"""
+        j = self.i
+        depth = 0
+        while True:
+            tk = self.t[j]
+            if tk.k == 'kw' and tk.v in ('proced', 'procedure', 'function') and depth == 0:
+                return True
+            if tk.k == 'op' and tk.v == '_(':
+                return False
+            if tk.k == 'eof':
+                return False
+            j += 1
+
+    def param_list(self):
+        params = []
+        while not self.isop(')'):
+            var = False
+            if self.iskw('var'):
+                self.next()
+                var = True
+            names = [self.next().v]
+            while self.isop(','):
+                self.next()
+                names.append(self.next().v)
+            self.expect_op(':')
+            ty = self.type_expr()
+            for nm in names:
+                cn = nm if norm(nm) not in C_RESERVED else 'k' + nm
+                params.append((norm(nm), cn, ty, var))
+            if self.isop(';'):
+                self.next()
+        self.next()
+        return params
+
+    def proto(self, p):
+        ret = 'void ' if p['ret'] is None else self.ctype(p['ret'])
+        ps = []
+        for (_, cn, ty, var) in p['params']:
+            if ty.kind == 'arr':
+                ps.append(self.ctype(ty.elem) + '*' + cn)
+            elif var:
+                ps.append(self.ctype(ty) + '*' + cn)
+            else:
+                ps.append(self.ctype(ty) + cn)
+        return f'{ret}{p["cname"]}({", ".join(ps) or "void"})'
+
+    # -- statements
+    def compound(self, top=False, ind='  '):
+        self.expect_op('_(')
+        out = []
+        prev_asg = None
+        while not self.isop('_)'):
+            out += [ind + c for c in self.comments()]
+            if self.isop('_)'):
+                break
+            s, prev_asg = self.statement(ind, prev_asg)
+            if s:
+                out.append(s)
+            out += [ind + c for c in self.comments()]
+            if self.isop(';'):
+                self.next()
+        self.next()
+        if top:
+            return '{\n' + '\n'.join(out) + '\n}'
+        return '{\n' + '\n'.join(out) + '\n' + ind[:-2] + '}'
+
+    def statement(self, ind, prev_asg=None):
+        """One statement as C text; returns (text, lhs of an assignment)."""
+        tk = self.peek()
+        if (tk.k == 'op' and tk.v in (';', '_)')) or (tk.k == 'kw' and tk.v in ('end', 'else', 'until')):
+            return '', None
+        if tk.k == 'op' and tk.v == '_(':
+            return ind + self.compound(ind=ind + '  '), None
+        if tk.k == 'num' and self.isop(':', 1):          # numeric label
+            self.next()
+            self.next()
+            s, a = self.statement(ind, prev_asg)
+            return f'{ind[:-1]}L{tk.v}:\n' + (s or ind + ';'), a
+        if tk.k == 'op' and tk.v == '(' and self.peek(1).k == 'id' and self.isop(')', 2):
+            self.next()
+            lab = self.next().v
+            self.next()
+            self.labels_named.append(lab)
+            s, a = self.statement(ind, prev_asg)
+            self.labels_named.pop()
+            return f'{ind[:-1]}{lab}:\n{s}\n{ind[:-1]}{lab}X: ;', a
+        if tk.k == 'kw':
+            v = tk.v
+            if v == 'if':
+                self.next()
+                c = self.expr_bool()
+                self.expect_kw('then')
+                s1, _ = self.statement(ind + '  ')
+                out = f'{ind}if ({c})\n{s1 or ind + "  ;"}'
+                if self.iskw('else'):
+                    self.next()
+                    s2, _ = self.statement(ind + '  ')
+                    out += f'\n{ind}else\n{s2 or ind + "  ;"}'
+                return out, None
+            if v == 'while':
+                self.next()
+                c = self.expr_bool()
+                self.expect_kw('do')
+                s1, _ = self.statement(ind + '  ')
+                return f'{ind}while ({c})\n{s1 or ind + "  ;"}', None
+            if v == 'repeat':
+                self.next()
+                body = []
+                pa = None
+                while not self.iskw('until'):
+                    body += [ind + '  ' + c for c in self.comments()]
+                    if self.iskw('until'):
+                        break
+                    s, pa = self.statement(ind + '  ', pa)
+                    if s:
+                        body.append(s)
+                    if self.isop(';'):
+                        self.next()
+                self.next()
+                c = self.expr_bool()
+                return f'{ind}do {{\n' + '\n'.join(body) + f'\n{ind}}} while (!({c}));', None
+            if v == 'for':
+                self.next()
+                var = self.designator()[0]
+                self.expect_op(':=')
+                a = self.expr()[0]
+                down = self.next().v == 'downto'
+                b = self.expr()[0]
+                self.expect_kw('do')
+                s1, _ = self.statement(ind + '  ')
+                op, step = ('>=', '--') if down else ('<=', '++')
+                return f'{ind}for ({var} = {a}; {var} {op} {b}; {var}{step})\n{s1}', None
+            if v == 'case':
+                return self.case_stmt(ind), None
+            if v == 'select':
+                return self.select_stmt(ind), None
+            if v == 'with':
+                return self.with_stmt(ind), None
+            if v == 'goto':
+                self.next()
+                lab = self.next().v
+                return f'{ind}goto {"L" + lab if lab[0].isdigit() else lab};', None
+            if v == 'exit':
+                self.next()
+                lab = self.next().v
+                return f'{ind}goto {lab}X;', None
+            raise SyntaxError(f'line {tk.line}: statement _{v}')
+        if tk.k == 'id':
+            nm = norm(tk.v)
+            if nm == norm('exit'):
+                self.next()
+                if self.cur and self.cur['ret'] is not None:
+                    return f'{ind}return rsl;', None
+                return f'{ind}return;', None
+            if nm == norm('code') or nm == norm('СОDЕ'):
+                return ind + self.code_stmt(), None
+            # assignment or call
+            save = self.i
+            lhs, lty = self.designator()
+            if self.isop(':='):
+                self.next()
+                if self.isop(';') or self.isop('_)') or self.iskw('else') or self.iskw('end') \
+                        or self.peek().k == 'com':
+                    if prev_asg:
+                        return f'{ind}{lhs} = {prev_asg};', lhs
+                    return f'{ind}{lhs} = 0; /* FIXME A := ; */', lhs
+                if self.isop('['):
+                    return self.constructor(ind, lhs, lty), None
+                rhs, rty = self.expr()
+                if lhs == 'ich':
+                    return f'{ind}ich = {rhs}; /* FIXME input@ := */', None
+                return f'{ind}{lhs} = {rhs};', lhs
+            self.i = save
+            return ind + self.call_stmt() + ';', None
+        raise SyntaxError(f'line {tk.line}: statement at {tk!r}')
+
+    def case_stmt(self, ind):
+        self.next()
+        e = self.expr()[0]
+        self.expect_kw('of')
+        out = [f'{ind}switch ({e}) {{']
+        bare_end = lambda: self.iskw('end') or (self.peek().k == 'id' and self.peek().v == 'end')
+        while not bare_end():
+            out += [ind + c for c in self.comments()]
+            if bare_end():
+                break
+            labs = []
+            while True:
+                labs.append(self.case_label())
+                if self.isop(','):
+                    self.next()
+                    continue
+                break
+            self.expect_op(':')
+            s, _ = self.statement(ind + '  ')
+            out.append(''.join(f'{ind}case {l}:\n' for l in labs) + (s or '') + f'\n{ind}  break;')
+            out += [ind + c for c in self.comments()]
+            if self.isop(';'):
+                self.next()
+        self.next()
+        out.append(ind + '}')
+        return '\n'.join(out)
+
+    def case_label(self):
+        tok = self.peek()
+        if tok.k == 'str':
+            self.next()
+            return self.lit(tok)[0]
+        return self.expr()[0]
+
+    def select_stmt(self, ind):
+        self.next()
+        out = []
+        first = True
+        while not self.iskw('end'):
+            self.comments()
+            if self.iskw('end'):
+                break
+            if self.peek().k == 'id' and norm(self.peek().v) == norm('T') and self.isop(':', 1):
+                self.next()
+                c = None
+            else:
+                c = self.expr_bool()
+            self.expect_op(':')
+            s, _ = self.statement(ind + '  ')
+            if c is None:
+                out.append(f'{ind}else\n{s}' if not first else s)
+            else:
+                out.append(f'{ind}{"" if first else "else "}if ({c})\n{s}')
+            first = False
+            if self.isop(';'):
+                self.next()
+        self.next()
+        return '\n'.join(out)
+
+    def with_stmt(self, ind):
+        self.next()
+        target, ty = self.designator()
+        self.expect_kw('do')
+        rec = self.rec_of(ty)
+        self.withs.append((target, rec))
+        s, _ = self.statement(ind)
+        self.withs.pop()
+        return s
+
+    def code_stmt(self):
+        self.next()
+        self.expect_op('(')
+        depth = 1
+        parts = []
+        # raw text: re-read characters between the parentheses
+        tokstart = self.t[self.i]
+        while True:
+            tk = self.next()
+            if tk.k == 'op' and tk.v == '(':
+                depth += 1
+            if tk.k == 'op' and tk.v == ')':
+                depth -= 1
+                if depth == 0:
+                    break
+            parts.append(tk.v if tk.k != 'kw' else '_' + tk.v)
+        return 'asm("' + ''.join(str(p) for p in parts) + '"); /* FIXME code(): registers */'
+
+    def constructor(self, ind, lhs, lty):
+        self.expect_op('[')
+        vals = []
+        cur = ''
+        while True:
+            if self.isop(']'):
+                vals.append(cur)
+                self.next()
+                break
+            if self.isop(','):
+                vals.append(cur)
+                cur = ''
+                self.next()
+                continue
+            cur = self.expr()[0]
+        rec = self.rec_of(lty)
+        if rec is None:
+            return f'{ind}/* FIXME constructor */ {lhs} = [{", ".join(vals)}];'
+        out = []
+        tag = None
+        for k, v in enumerate(vals):
+            if not v:
+                continue
+            fields = [f for (off, f, ty) in rec.order if off == k]
+            if not fields:
+                out.append(f'{ind}/* FIXME constructor offset {k} */')
+                continue
+            f = fields[0]
+            if len(fields) > 1 and tag is not None:
+                f = self.variant_field(rec, k, tag) or f
+            if k == 4 or norm(fields[0]) == norm('cl'):
+                tag = v
+            out.append(f'{ind}{self.member(lhs, f)} = {v};')
+        return '\n'.join(out)
+
+    def variant_field(self, rec, off, tag):
+        return None
+
+    def member(self, lhs, f):
+        if lhs.endswith('->') or lhs.endswith('.'):
+            return lhs + f
+        if lhs.startswith('(*') and lhs.endswith(')'):
+            return lhs[2:-1] + '->' + f
+        if lhs.endswith('[0]'):
+            return lhs[:-3] + '->' + f
+        return lhs + '.' + f
+
+    def rec_of(self, ty):
+        if ty is None:
+            return None
+        if ty.kind == 'rec':
+            return ty
+        return None
+
+    # -- calls
+    def args(self):
+        out = []
+        if not self.isop('('):
+            return out
+        self.next()
+        while not self.isop(')'):
+            out.append(self.arg())
+            if self.isop(','):
+                self.next()
+            elif self.isop(';'):
+                self.next()
+        self.next()
+        return out
+
+    def arg(self):
+        """(text, type, width) of an actual parameter, with an optional :w."""
+        tok = self.peek()
+        e, ty = self.expr()
+        w = None
+        if self.isop(':'):
+            self.next()
+            w = self.expr()[0]
+        return e, ty, w, tok
+
+    def call_stmt(self):
+        tok = self.next()
+        nm = norm(tok.v)
+        if nm in (norm('write'), norm('writeln')):
+            parts = []
+            for e, ty, w, t0 in self.args():
+                if w is not None:
+                    parts.append(f'printi({e})')
+                elif ty == 'str' or (ty is ALFA and e.lstrip().endswith("'") and len(t0.v) > 1):
+                    parts.append(f'putstr({e if ty == "str" else self.lit(t0, "str")[0]})')
+                else:
+                    parts.append(f'putchar({e})')
+            if nm == norm('writeln'):
+                parts.append("putchar('\\n')")
+            return '; '.join(parts) if parts else ';'
+        if nm == norm('ГГ'):
+            return '; '.join(f'ГГ({e})' for e, ty, w, t0 in self.args())
+        if nm == norm('get'):
+            self.args()
+            return 'ich = getchar()'
+        if nm == norm('put'):
+            self.args()
+            return 'putchar(och)'
+        if nm == norm('rewrite'):
+            self.args()
+            return 'rewrite()'
+        if nm == norm('mapia') or nm == norm('mapai'):
+            a = self.args()
+            return f'{a[1][0]} = {tok.v.lower()}({a[0][0]})'
+        if nm == norm('MAPГА'):
+            a = self.args()
+            return f'{a[1][0]} = МАРГА({a[0][0]})'
+        if nm == norm('MAPЯГА'):
+            a = self.args()
+            return f'{a[1][0]} = МАРЯГА({a[0][0]})'
+        if nm == norm('TNL'):
+            a = self.args()
+            return f'{a[0][0]} = tnl()'
+        if nm == norm('setup'):
+            a = self.args()
+            return f'{a[0][0]} = mark()'
+        if nm == norm('rollup'):
+            a = self.args()
+            return f'release({a[0][0]})'
+        if nm == norm('pck'):
+            a = self.args()
+            return f'{a[1][0]} = pck(&{a[0][0]})'
+        if nm == norm('unpck'):
+            a = self.args()
+            return f'unpck(&{a[0][0]}, {a[1][0]})'
+        if nm == norm('new'):
+            self.expect_op('(')
+            p, pty = self.designator()
+            upto = None
+            if self.isop(';'):
+                self.next()
+                upto = self.next().v
+            self.expect_op(')')
+            tgt = self.types.get(pty.target) if pty is not None and pty.kind == 'ptr' else None
+            if tgt is None:
+                return f'{p} = malloc(1) /* FIXME new */'
+            n = tgt.size if upto is None else tgt.fields[norm(upto)][0] + 1
+            return f'{p} = ({self.ctype(pty)})malloc({n})'
+        p = self.procs.get(nm)
+        if p is None:
+            a = self.args()
+            return f'{tok.v}({", ".join(x[0] for x in a)}) /* FIXME unknown */'
+        return self.call(p)
+
+    def call(self, p):
+        a = self.args()
+        texts = []
+        for k, (e, ty, w, t0) in enumerate(a):
+            if k < len(p['params']) and p['params'][k][3] and p['params'][k][2].kind != 'arr':
+                if e.startswith('(*') and e.endswith(')') and e.count('(') == 1:
+                    texts.append(e[2:-1])
+                else:
+                    texts.append('&' + e)
+            else:
+                texts.append(e)
+        return f'{p["cname"]}({", ".join(texts)})'
+
+    # -- expressions: (text, type), Pascal precedence, C output with parentheses
+    def expr_bool(self):
+        e, ty = self.expr()
+        return e
+
+    def expr(self):
+        a, at = self.simple()
+        tk = self.peek()
+        if tk.k == 'op' and tk.v in ('=', '#', '<', '>', '<=', '>=', '⩽', '⩾', '≠'):
+            self.next()
+            b, bt = self.simple()
+            op = {'=': '==', '#': '!=', '≠': '!=', '⩽': '<=', '⩾': '>='}.get(tk.v, tk.v)
+            return f'{a} {op} {b}', BOOL
+        if tk.k == 'kw' and tk.v == 'in':
+            self.next()
+            b, bt = self.simple()
+            return f'isletr({a}) /* FIXME _in {b} */', BOOL
+        return a, at
+
+    def simple(self):
+        neg = ''
+        if self.isop('-'):
+            self.next()
+            neg = '-'
+        elif self.isop('+'):
+            self.next()
+        a, at = self.term()
+        if neg:
+            a = '-' + a
+        while True:
+            tk = self.peek()
+            if tk.k == 'op' and tk.v in ('+', '-', '|', '∨'):
+                self.next()
+                b, bt = self.term()
+                if tk.v in ('|', '∨'):
+                    if at is BOOL or bt is BOOL:
+                        a, at = f'{self.par(a, "||")} || {self.par(b, "||")}', BOOL
+                    else:
+                        a, at = f'({a} | {b})', INT
+                else:
+                    a, at = f'{a} {tk.v} {self.par(b, "+")}', INT
+                continue
+            return a, at
+
+    def term(self):
+        a, at = self.factor()
+        while True:
+            tk = self.peek()
+            if tk.k == 'op' and tk.v in ('*', '/', '&', '∧'):
+                self.next()
+                b, bt = self.factor()
+                if tk.v in ('&', '∧'):
+                    if at is BOOL or bt is BOOL:
+                        a, at = f'{self.par(a, "&&")} && {self.par(b, "&&")}', BOOL
+                    else:
+                        a, at = f'({a} & {b})', INT
+                else:
+                    a, at = f'{self.par(a, "*")} {tk.v} {self.par(b, "*")}', INT
+                continue
+            if tk.k == 'kw' and tk.v in ('div', 'mod'):
+                self.next()
+                b, bt = self.factor()
+                a, at = f'{self.par(a, "*")} {"/" if tk.v == "div" else "%"} {self.par(b, "*")}', INT
+                continue
+            return a, at
+
+    def par(self, e, op):
+        if re.fullmatch(r"[\w\[\]\.\->*()'&]+", e) and ' ' not in e:
+            return e
+        return f'({e})'
+
+    def factor(self):
+        tk = self.peek()
+        if tk.k == 'num':
+            self.next()
+            return tk.v, INT
+        if tk.k == 'str':
+            self.next()
+            return self.lit(tk)
+        if tk.k == 'op' and tk.v == '(':
+            self.next()
+            e, ty = self.expr()
+            self.expect_op(')')
+            return f'({e})', ty
+        if tk.k == 'op' and tk.v in ('~', '¬'):
+            self.next()
+            e, ty = self.factor()
+            if ty is BOOL:
+                return f'!{self.par(e, "!")}', BOOL
+            return f'~{self.par(e, "~")}', INT
+        if tk.k == 'op' and tk.v == '[':
+            self.next()
+            items = []
+            while not self.isop(']'):
+                items.append(self.next().v)
+            self.next()
+            return f'0 /* FIXME set [{" ".join(map(str, items))}] */', T('set')
+        if tk.k == 'kw' and tk.v == 'nil':
+            self.next()
+            return '0', INT
+        if tk.k == 'id':
+            nm = norm(tk.v)
+            if nm in self.consts and not self.lookup(tk.v):
+                self.next()
+                c = self.consts[nm]
+                return c[0], c[1]
+            fn = {norm('ord'): '', norm('chr'): '', norm('ptr'): ''}
+            if nm in fn and self.isop('(', 1):
+                self.next()
+                a = self.args()
+                return a[0][0], INT
+            if nm == norm('succ') or nm == norm('pred'):
+                self.next()
+                a = self.args()
+                return f'{self.par(a[0][0], "+")} {"+" if nm == norm("succ") else "-"} 1', INT
+            if nm == norm('odd'):
+                self.next()
+                a = self.args()
+                return f'({a[0][0]} & 1)', BOOL
+            if nm == norm('abs'):
+                self.next()
+                a = self.args()
+                return f'iabs({a[0][0]})', INT
+            if nm == norm('time') and not self.lookup(tk.v) and nm not in self.procs:
+                pass
+            v = self.lookup(tk.v)
+            if v is not None and v.get('result') and (self.isop('(', 1) or True) \
+                    and nm in self.procs and self.isop('(', 1):
+                v = None                             # a recursive call
+            if v is None and nm in self.procs and not self.with_field(tk.v):
+                self.next()
+                p = self.procs[nm]
+                self.i -= 1
+                self.next()
+                text = self.call(p)
+                return text, p['ret'] if p['ret'] is not None else INT
+            d, ty = self.designator()
+            return d, ty
+        raise SyntaxError(f'line {tk.line}: factor {tk!r}')
+
+    def with_field(self, name):
+        for target, rec in reversed(self.withs):
+            if rec is not None and norm(name) in rec.fields:
+                return target, rec
+        return None
+
+    def designator(self):
+        tok = self.next()
+        nm = norm(tok.v)
+        if nm == norm('input') and self.isop('@'):
+            self.next()
+            return 'ich', CHAR
+        if nm == norm('output') and self.isop('@'):
+            self.next()
+            return 'och', CHAR
+        wf = self.with_field(tok.v)
+        v = self.lookup(tok.v)
+        if wf and not v:
+            target, rec = wf
+            off, ty, fname = rec.fields[nm]
+            text, ty = self.member(target, fname), ty
+        elif v is None:
+            c = self.consts.get(nm)
+            if c:
+                return c[0], c[1]
+            text, ty = tok.v + ' /* FIXME ? */', None
+        else:
+            ty = v['type']
+            if v.get('var') and ty.kind != 'arr':
+                text = f'(*{v["cname"]})'
+            else:
+                text = v['cname']
+        while True:
+            if self.isop('['):
+                self.next()
+                idx = [self.expr()[0]]
+                while self.isop(','):
+                    self.next()
+                    idx.append(self.expr()[0])
+                self.expect_op(']')
+                for e in idx:
+                    if ty is not None and ty.kind == 'arr':
+                        lo = ty.lo
+                        sub = e if lo == 0 else (f'{e} - {lo}' if lo > 0 else f'{e} + {-lo}')
+                        text = f'{text}[{sub}]'
+                        ty = ty.elem
+                    else:
+                        text = f'{text}[{e}]'
+                continue
+            if self.isop('@'):
+                self.next()
+                tgt = self.types.get(ty.target) if ty is not None and ty.kind == 'ptr' else None
+                if self.isop('.'):
+                    self.next()
+                    f = self.next().v
+                    if tgt is not None and norm(f) in tgt.fields:
+                        off, fty, fname = tgt.fields[norm(f)]
+                        text, ty = f'{text}->{fname}', fty
+                    else:
+                        text, ty = f'{text}->{f}', None
+                else:
+                    text, ty = f'{text}[0]', tgt
+                continue
+            if self.isop('.'):
+                self.next()
+                f = self.next().v
+                if ty is not None and ty.kind == 'rec' and norm(f) in ty.fields:
+                    off, fty, fname = ty.fields[norm(f)]
+                    text, ty = f'{text}.{fname}', fty
+                else:
+                    text, ty = f'{text}.{f}', None
+                continue
+            break
+        return text, ty
+
+    # -- output
+    def emit(self):
+        out = ['/* cc.c: СИ in C, translated from cc.pas by tools/p2c.py and then by hand */', '']
+        out.append('enum {')
+        out += ['  ' + l + ',' for l in self.enum_lines]
+        out.append('  ENDENUM\n};')
+        out += self.type_lines
+        out += ['int ich, och;                 /* input@, output@ */']
+        out += self.glob_lines
+        out += self.protos
+        out += self.funcs
+        return '\n'.join(out) + '\n'
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('src', nargs='?', default=str(ROOT / 'cc.pas'))
+    ap.add_argument('-o', default=str(ROOT / 'build/cc-draft.c'))
+    args = ap.parse_args()
+    toks = lex(Path(args.src).read_text())
+    p = P2C(toks)
+    try:
+        p.program()
+    except SyntaxError as e:
+        tk = p.t[p.i] if p.i < len(p.t) else None
+        sys.exit(f'{args.src}: {e} (near token {p.i}: {tk!r})')
+    Path(args.o).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.o).write_text(p.emit())
+    print(f'{args.o}: {sum(1 for _ in Path(args.o).open())} lines, '
+          f'{Path(args.o).read_text().count("FIXME")} FIXME')
+
+
+if __name__ == '__main__':
+    main()
