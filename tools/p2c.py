@@ -52,7 +52,7 @@ HELPERS = '''/* Pascal-autocode built-ins without a СИ counterpart */
 int isletr(int c) { return c >= 040 && c <= 0114; }
 int iabs(int x) { if (x < 0) return -x; return x; }
 /* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
-int pck(int *v) { int w, k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
+unsigned pck(int *v) { unsigned w; int k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
 void unpck(int *v, int w) { int k; for (k = 5; k >= 0; k--) { v[k] = w & 0377; w = w >> 8; } }'''
 
 # ---------------------------------------------------------------- lexer

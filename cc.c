@@ -365,7 +365,7 @@ int ich, och;                 /* input@, output@ */
 int isletr(int c) { return c >= 040 && c <= 0114; }
 int iabs(int x) { if (x < 0) return -x; return x; }
 /* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
-int pck(int *v) { int w, k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
+unsigned pck(int *v) { unsigned w; int k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
 void unpck(int *v, int w) { int k; for (k = 5; k >= 0; k--) { v[k] = w & 0377; w = w >> 8; } }
 int errcnt;
 int maxerr;
@@ -1075,7 +1075,7 @@ void programme(unsigned *a21, struct ident **a22)
     setType = 0;
     errcnt = 0;
     maxerr = 10;
-    pool[9 - 1] = 0;
+    pool[9 - 1] = 064000;                 /* Pascal's NIL, for the generated code */
     pool[9 + 1 - 1] = 0;
     pool[9 + 2 - 1] = 1;
     poolIdx = 11;
