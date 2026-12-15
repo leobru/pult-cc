@@ -154,6 +154,26 @@ the comma operator.
 - `puts(s)`: the characters of `s` up to 0377, and a line end. With a
   literal the runtime prints the words directly.
 
+Runtime built-ins, over АДСИС. Where they correspond to Pascal-autocode
+built-ins they keep its names (the C source of the compiler uses them):
+
+| built-in | does | АДСИС |
+|---|---|---|
+| `putstr(s)` | as `puts`, without the line end | ГТ |
+| `ГГ(w)` | prints the word `w` without its leading zero bytes | ГГ |
+| `rewrite()` | drops what was written to OUTPUT (a translator's autocode after an error) | RО |
+| `exit()` | ends the program, printing a pending line | — |
+| `getchar()` | the current character of INPUT, then advances (Pascal `c := input@; get(input)`); in a translator run INPUT is the source text | GI |
+| `malloc(n)` | `n` words from the heap | AL |
+| `mark()`, `release(m)` | the heap top, and back to it (Pascal SETUP/ROLLUP), through the control pair whose address is in 75231 | — |
+| `tnl()` | the next autocode label name | TNL |
+| `МАРГА(c)`, `МАРЯГА(w)` | GOST → ITM, a character or a word | ГА, ЯГА |
+| `mapia(i)`, `mapai(w)` | the low 15 bits of `i` as five octal digit bytes, and back | IА, АI |
+
+`getchar`, `malloc`, `mark`, `tnl`, `МАРГА`, `МАРЯГА`, `mapia` and `mapai`
+have values and work inside expressions; the others are statements.
+`malloc` returns an `int`, so cast it (`(struct n *)malloc(2)`).
+
 Bytes are loaded and stored by two helpers emitted once into the program
 when used: `ЛБ` (A = byte address, returns the byte) and `ЗБ` (stack top =
 byte address, A = the byte; pops the address and returns the byte). They divide by 6 with a reciprocal multiply

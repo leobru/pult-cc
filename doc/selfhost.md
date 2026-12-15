@@ -105,6 +105,8 @@ Not needed:
 
 ## Built-ins
 
+Done in December 2026 (test 20_runtime); see doc/language.md.
+
 These replace Pascal's standard files, the heap and the АДСИС entries the
 compiler calls. Names are at most 6 characters.
 

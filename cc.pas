@@ -101,6 +101,7 @@ _var
    labN:int;                                    % goto labels of the function:
    labNm, labA: _array [1..32] _of alfa;        % name, autocode label,
    labD: _array [1..32] _of bool;               % defined
+   exitLab:alfa;                                % the end of main, for exit()
    inv6, c40, c377, cHi, cAll:alfa;             % their constants in the pool
    rets: _array [3..8,1..6] _of alfa;
    extras: _array [1..17] _of alfa;
@@ -518,6 +519,7 @@ _( (* init *)
  leftInsn := T; modeM := T; curAU := 1;
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
+ exitLab := O;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -566,6 +568,19 @@ _( (* init *)
  declStFun('putcha');  % 0
  declStFun('printi');  % 1
  declStFun('puts');    % 2
+ declStFun('putstr');  % 3, statements
+ declStFun('ГГ');      % 4
+ declStFun('rewrit');  % 5
+ declStFun('releas');  % 6
+ declStFun('exit');    % 7
+ declStFun('getcha');  % 8, values
+ declStFun('malloc');  % 9
+ declStFun('mark');    % 10
+ declStFun('tnl');     % 11
+ declStFun('МАРГА');   % 12
+ declStFun('МАРЯГА');  % 13
+ declStFun('mapia');   % 14
+ declStFun('mapai');   % 15
  (*=a0*)
 _);
 (*=c- L 3 *) _function withSp(a31:alfa):alfa;
@@ -650,7 +665,7 @@ _);
 _label 1, 2, 3;
 _const max = 1000000000000;
 _var v31:_array [0..12] _of char;
-i, k:int; c:char; w:alfa; first:bool;
+i, k, lk:int; c:char; w:alfa; first:bool;
 (*=c+*)
 (* L 4 *) _proced scanErr(n:int);
  _(
@@ -688,6 +703,8 @@ _var c:char; _(
  _goto 1
 _);
 _( (* getT *)
+ lk := lookup;                                  % lookup applies to this token only
+ lookup := 1;
 1:
  _while (input@ = sp) | (input@ > asg) _do get(input);
  _if input@ = endl _then _(
@@ -716,7 +733,7 @@ _( (* getT *)
    tokKind := tkIdent;
    known := F;
    (*=c-*)mapai(tok & '000177', hash);(*=c+*)
-   _case lookup _of
+   _case lk _of
    0: _(                                        % definition: the current level only
      curId := idTable[hash];
      _while curId # _NIL _do _(
@@ -1865,6 +1882,52 @@ _);
  _);
  getT;
  _);
+% A built-in with a value, the token is its name: an ek3 list. АДСИС
+% returns in A: getchar (input@, then GI), malloc(n) (AL with M12 = n words
+% and M14 = the address of a frame temp), mark (the first free word, the
+% first word of the heap's control pair, whose address is in 75231), tnl,
+% MAPГА, MAPЯГА, mapia, mapai.
+(* L 3 *) _proced bValue(fi:idptr; _var e:expr);
+_var n:int; t:alfa; c:pInst;
+(* L 4 *) _proced put1(m, op, a:alfa; au:int);
+ _(
+ mkInst(c);
+ c@ := [e.in, au, m, op, a];
+ e.in := c;
+ _);
+_(
+ n := ord(fi@.bas);
+ getT;
+ need(oparen);
+ _if (n = 9) | (n >= 12) _then _( doExpr(e); toInt(e); load(e) _)
+ _else e := [ek3, O, O, intType, _NIL, 0];
+ _case n _of
+ 8: _(
+   put1('1', XTA, '7', auANY);
+   put1('17', ATX, O, auANY);
+   put1('16', VJM, 'GI', auSETINT);
+   put1('17', XTA, O, auANY);
+ _);
+ 9: _(
+   t := v2B;
+   alfAdd(v2B, 1);
+   put1(O, 'УИ', '12', auANY);
+   put1(level, UTC, t, auANY);
+   put1('14', VTM, O, auANY);
+   put1('16', VJM, 'АL', auSETINT);
+   put1(level, XTA, t, auANY);
+ _);
+ 10: _( put1(O, WTC, '75231', auANY); put1(O, XTA, O, auANY) _);
+ 11: put1('16', VJM, 'ТNL', auSETINT);
+ 12: put1('16', VJM, 'ГА', auSETINT);
+ 13: put1('16', VJM, 'ЯГА', auSETINT);
+ 14: put1('16', VJM, 'IА', auSETINT);
+ 15: put1('16', VJM, 'АI', auSETINT)
+ _end;
+ _if (n = 8) | (n = 12) _then e.ty := charType _else e.ty := intType;
+ e.ek := ek3; e.off := O; e.reg := O; e.inv := 0;
+ need(cparen);
+_);
 % a call of the user function a31; the token is (
 (* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
 _var v31:expr; v37:alfa; l3v11z, v3E:int; a32, l3v18z:pInst; more:bool;
@@ -1939,7 +2002,8 @@ _var ct:idptr; fi:idptr; n:int; _(
      getT;
      _if (tokKind = tk0) & (prev = oparen) _then actCall(fi, e)
      _else _( prErr(sVYZ, 0); cnst(e, 0, intType) _)
-   _) _else _( prErr(sVYR, 9); cnst(e, 0, intType); getT _)
+   _) _else _if (fi@.cl = cFun) & (ord(fi@.bas) >= 8) _then bValue(fi, e)
+   _else _( prErr(sVYR, 9); cnst(e, 0, intType); getT _)
  _) _else _( prErr(sVYR, 10); cnst(e, 0, intType); getT _)
 _);
 % ++/-- inside an expression, for a simple variable: the list loads it,
@@ -2252,7 +2316,7 @@ _var e, w:expr; n:int; l, m, k2:alfa; _(
  n := ord(fi@.bas);
  getT;
  need(oparen);
- _if n = 2 _then _(                             % puts
+ _if (n = 2) | (n = 3) _then _(                % puts, putstr
    _if tokKind = tkStr _then _(
      mapia(strLen, l);
      P4511(6, tok, l);
@@ -2282,13 +2346,30 @@ _var e, w:expr; n:int; l, m, k2:alfa; _(
      cmd(cGOTO, m);
      cmd(cLAB, k2);
    _);
-   putAlign('16ПВРR');
+   _if n = 2 _then _( putAlign('16ПВРR'); putIarg(XTA, zero) _)
+   _else putIarg(XTA, one);                     % putstr: a pending line
+   putInsn('1ЗЧ12');
+ _) _else _if n = 5 _then _(                    % rewrite(): drop the output
+   putAlign('16ПВRО');
    putIarg(XTA, zero);
    putInsn('1ЗЧ12');
+ _) _else _if n = 7 _then _(                    % exit(): to the end of main
+   _if exitLab = O _then TNL(exitLab);
+   putInsn('1ПИ13');
+   cmd(cGOTO, exitLab);
  _) _else _(
    doExpr(e);
    toInt(e);
-   _if n = 1 _then _(                           % printi
+   _if n = 4 _then _(                           % ГГ(w): w without its leading zero bytes
+     L12635(e);
+     putAlign('14ПВГГ');
+     putIarg(XTA, one);
+     putInsn('1ЗЧ12');
+   _) _else _if n = 6 _then _(                  % release(m): the heap back to mark m
+     L12635(e);
+     putIarg(WTC, '75231');
+     putInsn(ATX);
+   _) _else _if n = 1 _then _(                  % printi
      cnst(w, 0, intType);
      L12635(w);
      putInsn('17ЗЧ');
@@ -2325,7 +2406,7 @@ _);
 (* L 3 *) _proced simple;
 _var e1, e2:expr; op:char; _(
  _if (tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cFun) _then _(
-   _if curId@.lev = O _then _( builtin(curId); exit _);
+   _if (curId@.lev = O) & (ord(curId@.bas) < 8) _then _( builtin(curId); exit _);
    unary(e1);
    dump(e1.in);
    exit
@@ -2915,6 +2996,7 @@ _( (* programme *)
    _);
    dump(gInit);
    _if mainId # _NIL _then cmd(call16, mainId@.orignm);
+   _if exitLab # O _then cmd(cLAB, exitLab);    % exit(): M13 = M1 already
    curAU := 0;
    setAUInt;
    % print a last line without '\n'
