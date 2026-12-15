@@ -3552,12 +3552,12 @@ void programme(unsigned *a21, struct ident **a22)
     int rsl;
     int m;
     m = 1;
-    while (w > 0)
+    while (w > 1)
       {
         m = m * 2;
         w = w - 1;
       }
-    rsl = m - 1;
+    rsl = (m - 1) + m;
     return rsl;
   }
   void toReal(struct expr *e)
@@ -4690,7 +4690,7 @@ void programme(unsigned *a21, struct ident **a22)
       rsl = 0;
     return rsl;
   }
-  void bitAsg(struct expr *e1, struct expr *e2)
+  void bitAsg(struct expr *e1, struct expr *e2, int want)
   {
     struct expr a;
     struct expr w;
@@ -4703,9 +4703,10 @@ void programme(unsigned *a21, struct ident **a22)
     conv((*e1).ty->bas, e2);
     load(e2);
     cnst(&mk, bitMask(n), intType);
-    emit(e2, auANY, O, aax, mk.off);
+    if (want)
+      emit(e2, auANY, O, aax, mk.off);
     emit(e2, auANY, '17', atx, O);
-    /* v, the result */
+    /* v */
     a = (*e1);
     a.ty = intType;
     if (((a.ek == ek1)) && ((a.in == 0)))
@@ -4735,9 +4736,13 @@ void programme(unsigned *a21, struct ident **a22)
     emit(e2, auANY, w.reg, XTA, w.off);
     if (s > 0)
       P12422(O, asn, 64 + s, e2);
-    emit(e2, auANY, '17', aex, '-1');
-    /* v, not popped */
-    emit(e2, auANY, O, aax, mk.off);
+    if (want)
+      emit(e2, auANY, '17', aex, '-1');
+    else
+      emit(e2, auANY, '17', aex, O);
+    /* v, popped */
+    if (s + n < 48)
+      emit(e2, auANY, O, aax, mk.off);
     if (s > 0)
       P12422(O, asn, 64 - s, e2);
     if (t != O)
@@ -4746,7 +4751,8 @@ void programme(unsigned *a21, struct ident **a22)
     if (t != O)
       emit(e2, auANY, level, wtc, t);
     emit(e2, auANY, w.reg, atx, w.off);
-    emit(e2, auANY, '17', XTA, O);
+    if (want)
+      emit(e2, auANY, '17', XTA, O);
     (*e2).ek = ek3;
     (*e2).ty = (*e1).ty->bas;
     (*e2).inv = 0;
@@ -4756,7 +4762,7 @@ void programme(unsigned *a21, struct ident **a22)
     struct expr a;
     if (isBits((*e1).ty))
       {
-        bitAsg(e1, e2);
+        bitAsg(e1, e2, 1);
         (*e1) = (*e2);
         return;
       }
@@ -5338,7 +5344,7 @@ void programme(unsigned *a21, struct ident **a22)
       prErr(sOPER, 1);
     if (isBits((*e1).ty))
       {
-        bitAsg(e1, e2);
+        bitAsg(e1, e2, 0);
         dump((*e2).in);
         return;
       }

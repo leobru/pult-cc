@@ -93,9 +93,12 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   unused, `int : 0;` ends the word. Types `int`, `unsigned` and `char`,
   widths 1..40 (the masks stay within an `int` constant); in a union every
   bit field starts at the high end of word 0. A field reads as its bits
-  without sign extension: `СЧ word; СД 64+s; ЛУ m` with m = 2^w − 1. A store
-  keeps the other bits, `W ^ ((((W >> s) ^ v) & m) << s)`, and its value is
-  `v & m`; a computed address goes to a frame word first, so `p->f++`,
+  without sign extension: `СЧ word; СД 64+s; ЛУ m` with m = 2^w − 1, and
+  no `ЛУ` for the leftmost field of a word (s + w = 48). A store keeps the
+  other bits, `W ^ ((((W >> s) ^ v) & m) << s)`, again without `& m` for
+  the leftmost field; its value is `v & m`, and a statement, which needs no
+  value, does not mask v at all. A computed address goes to a frame word
+  first, so `p->f++`,
   `a[i].f += 2` and `x = (s.f = 5)` work. `&` of a bit field: ВЫР=16.
   Errors: ОПИС=27 (no constant width), 28 (not int, unsigned or char),
   29 (width out of 1..40, or 0 with a name).

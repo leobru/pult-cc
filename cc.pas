@@ -1705,9 +1705,10 @@ _);
 % A bit field's type: a kRng (see spec)
 (* L 3 *) _function isBits(t:idptr):bool;
  _( isBits := false; _if t # _NIL _then isBits := t@.k = kRng _);
-% 2^w-1, the mask of a field of w bits
+% 2^w-1, the mask of a field of w bits, as 2^(w-1)-1 + 2^(w-1): 2^40 itself
+% is out of the int range
 (* L 3 *) _function bitMask(w:int):int;
-_var m:int; _( m := 1; _while w > 0 _do _( m := m*2; w := w-1 _); bitMask := m-1 _);
+_var m:int; _( m := 1; _while w > 1 _do _( m := m*2; w := w-1 _); bitMask := (m-1)+m _);
 (* L 3 *) _proced toInt(_var e:expr);+
 % A value as a real: an int through АДСИС's R, which leaves real mode
 (* L 3 *) _proced toReal(_var e:expr);
@@ -2292,19 +2293,21 @@ _);
  _);
 % e1 = e2 inside an expression: e1 becomes a list that stores the value
 % and leaves it in A, so that it can be used under && || ?: as well
-% e1 = e2 for a bit field e1 of shift s, width w, mask m: a list whose value
-% is v = e2 & m, which it pushes; the word W then becomes
-% W ^ ((((W >> s) ^ v) & m) << s), with only small constants. A computed
+% e1 = e2 for a bit field e1 of shift s, width w, mask m: v = e2 goes on
+% the stack, and the word W becomes W ^ ((((W >> s) ^ v) & m) << s), with
+% only small constants. The value of the list is v & m (want); a statement
+% wants none, and then v is not masked and not kept. The leftmost field of
+% a word (s + w = 48) needs no & m: W >> s has no other bits. A computed
 % address goes to a frame temporary first
-(* L 3 *) _proced bitAsg(_var e1, e2:expr);
+(* L 3 *) _proced bitAsg(_var e1, e2:expr; want:bool);
 _var a, w, mk:expr; s, n:int; t:alfa; _(
  s := e1.ty@.lo;
  n := e1.ty@.hi;
  conv(e1.ty@.bas, e2);
  load(e2);
  cnst(mk, bitMask(n), intType);
- emit(e2, auANY, O, AAX, mk.off);
- emit(e2, auANY, '17', ATX, O);                 % v, the result
+ _if want _then emit(e2, auANY, O, AAX, mk.off);
+ emit(e2, auANY, '17', ATX, O);                 % v
  a := e1;
  a.ty := intType;
  _if (a.ek = ek1) & (a.in = _NIL) _then _( w := a; t := O _)
@@ -2320,21 +2323,22 @@ _var a, w, mk:expr; s, n:int; t:alfa; _(
  _if t # O _then emit(e2, auANY, level, WTC, t);
  emit(e2, auANY, w.reg, XTA, w.off);
  _if s > 0 _then P12422(O, ASN, 64+s, e2);
- emit(e2, auANY, '17', AEX, '-1');              % v, not popped
- emit(e2, auANY, O, AAX, mk.off);
+ _if want _then emit(e2, auANY, '17', AEX, '-1')  % v, kept as the result
+ _else emit(e2, auANY, '17', AEX, O);           % v, popped
+ _if s+n < 48 _then emit(e2, auANY, O, AAX, mk.off);
  _if s > 0 _then P12422(O, ASN, 64-s, e2);
  _if t # O _then emit(e2, auANY, level, WTC, t);
  emit(e2, auANY, w.reg, AEX, w.off);
  _if t # O _then emit(e2, auANY, level, WTC, t);
  emit(e2, auANY, w.reg, ATX, w.off);
- emit(e2, auANY, '17', XTA, O);
+ _if want _then emit(e2, auANY, '17', XTA, O);
  e2.ek := ek3;
  e2.ty := e1.ty@.bas;
  e2.inv := 0;
 _);
 (* L 3 *) _proced asgVal(_var e1, e2:expr);
 _var a:expr; _(
- _if isBits(e1.ty) _then _( bitAsg(e1, e2); e1 := e2; exit _);
+ _if isBits(e1.ty) _then _( bitAsg(e1, e2, true); e1 := e2; exit _);
  _if (e1.inv # 5) & (e1.ty # _NIL) _then        % one word only
    _if (e1.ty@.k = kRec) | (e1.ty@.k = kArr) _then _( prErr(sVYR, 14); e1 := e2; exit _);
  conv(e1.ty, e2);
@@ -2641,7 +2645,7 @@ _var r:expr; op:char; _(
    exit
  _);
  _if (e1.ek # ek1) & (e1.ek # ek2) _then prErr(sOPER, 1);
- _if isBits(e1.ty) _then _( bitAsg(e1, e2); dump(e2.in); exit _);
+ _if isBits(e1.ty) _then _( bitAsg(e1, e2, false); dump(e2.in); exit _);
  _if (e2.ty = _NIL) | (e2.ty # e1.ty) | (e1.ty@.k # kRec) _then conv(e1.ty, e2);
  P13734(e1, e2);
  _);

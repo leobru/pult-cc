@@ -19,7 +19,7 @@ int main() {
   putchar('\n');
   m.before = 'A'; m.bits = 63; m.more = 12345; m.after = 'B';
   putchar(m.before); printi(m.bits); printi(m.more); putchar(m.after); putchar(' ');
-  m.bits = 70; printi(m.bits); putchar(' ');
+  m.bits = 70; printi(m.bits); printi(k = (m.bits = 71)); printi(m.more); putchar(' ');
   g.x = 5; g.y = 9; g.z = 3; printi(g.x * 100 + g.y * 10 + g.z); putchar(' ');
   u.w = 0; u.bits = 1; printi(u.w >> 42 == 1); putchar('\n');
   for (i = 0; i < 3; i++) { ns[i].tag = i + 1; ns[i].len = 100 * i; ns[i].nxt = &ns[i]; }
