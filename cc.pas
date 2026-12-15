@@ -92,6 +92,7 @@ _var
    endl, seqGOST, seqITM, prev, asgOp: char;
    tokKind:tkind;
    lookup:int; cv:word;
+   sjUse, ljUse:bool;                           % setjmp, longjmp: SJ, LJ wanted
    % the register variables of the blocks open in the current function, as
    % pas2c: a pointer to a struct is pinned in the register ord(bas),
    % М5..М7 (else bas is NIL), and its frame word is the spill slot; pinR
@@ -537,7 +538,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- exitLab := O; heapUse := F; pinN := 0; pinR := 0;
+ exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -601,6 +602,8 @@ _( (* init *)
  declStFun('mapia');   % 14
  declStFun('mapai');   % 15
  declStFun('tnlset');  % 16, a statement: SL, the label prefix
+ declStFun('setjmp');  % 17, a value: SJ
+ declStFun('longjm');  % 18, a statement: LJ
  (*=a0*)
 _);
 (*=c- L 3 *) _function withSp(a31:alfa):alfa;
@@ -1974,6 +1977,9 @@ _);
 % and M14 = the address of a frame temp), mark (the first free word, the
 % first word of the heap's control pair, whose address is in 75231), tnl,
 % MAPГА, MAPЯГА, mapia, mapai.
+% Built-ins that give a value (the others are statements)
+(* L 3 *) _function isVal(n:int):bool;
+ _( isVal := ((n >= 8) & (n <= 15)) | (n = 17) _);
 (* L 3 *) _proced bValue(fi:idptr; _var e:expr);
 _var n:int; t:alfa; c:pInst;
 (* L 4 *) _proced put1(m, op, a:alfa; au:int);
@@ -2010,7 +2016,11 @@ _(
  12: put1('16', VJM, 'ГА', auSETINT);
  13: put1('16', VJM, 'ЯГА', auSETINT);
  14: put1('16', VJM, 'IА', auSETINT);
- 15: put1('16', VJM, 'АI', auSETINT)
+ 15: put1('16', VJM, 'АI', auSETINT);
+ 17: _(                                         % setjmp(jb): SJ returns 0, and
+   sjUse := true;                               % longjmp returns here again
+   put1('16', VJM, 'SJ', auSETINT)
+ _)
  _end;
  _if (n = 8) | (n = 12) _then e.ty := charType _else e.ty := intType;
  e.ek := ek3; e.off := O; e.reg := O; e.inv := 0;
@@ -2102,7 +2112,7 @@ _var ct:idptr; fi:idptr; n:int; _(
      getT;
      _if (tokKind = tk0) & (prev = oparen) _then actCall(fi, e)
      _else _( prErr(sVYZ, 0); cnst(e, 0, intType) _)
-   _) _else _if (fi@.cl = cFun) & (ord(fi@.bas) >= 8) & (ord(fi@.bas) <= 15) _then bValue(fi, e)
+   _) _else _if (fi@.cl = cFun) & isVal(ord(fi@.bas)) _then bValue(fi, e)
    _else _( prErr(sVYR, 9); cnst(e, 0, intType); getT _)
  _) _else _( prErr(sVYR, 10); cnst(e, 0, intType); getT _)
 _);
@@ -2496,6 +2506,15 @@ _var e, w:expr; n:int; l, m, k2:alfa; _(
    _) _else _if n = 16 _then _(                 % tnlset(c): tnl's labels start with c
      L12635(e);
      putAlign('16ПВSL');
+   _) _else _if n = 18 _then _(                 % longjmp(jb, v): v, then jb in A
+     need(comma);
+     doExpr(w);
+     toInt(w);
+     L12635(w);
+     putInsn('17ЗЧ');
+     L12635(e);
+     putAlign('16ПВLJ');
+     ljUse := true;
    _) _else _if n = 6 _then _(                  % release(m): the heap back to mark m
      L12635(e);
      putIarg(WTC, '75231');
@@ -2533,7 +2552,7 @@ _);
 (* L 3 *) _proced simple;
 _var e1, e2:expr; op:char; _(
  _if (tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cFun) _then _(
-   _if (curId@.lev = O) & ((ord(curId@.bas) < 8) | (ord(curId@.bas) > 15)) _then _( builtin(curId); exit _);
+   _if (curId@.lev = O) & ~isVal(ord(curId@.bas)) _then _( builtin(curId); exit _);
    unary(e1);
    dump(e1.in);
    exit
@@ -3134,6 +3153,18 @@ _( (* header *)
   % M17 := M13, Mi := the old Mi from frame word 2, M13 := the caller's
   % frame, then to the return address, all through ИК/ПА.
   write('ВЫХ:13ПИ17=13ИК2,2ПА=13ИК,13ПА=17ИК1,ПБ=,');
+  % setjmp/longjmp, as pas2c's: a jmp_buf is 9 words, M13 (the frame),
+  % M17 (the stack), M16 (where setjmp returns), then M2..M7 (the display
+  % and the register pointers), which the frames longjmp skips do not give
+  % back. SJ: A = jb, returns 0. LJ: A = jb, the value on the stack (0
+  % gives 1); it loads the registers through C, which leaves A alone
+  _if sjUse _then
+    write('SJ:УИ14=ВИ13,14ЗЧ=ВИ17,14ЗЧ1=ВИ16,14ЗЧ2=ВИ2,14ЗЧ3=ВИ3,',
+      '14ЗЧ4=ВИ4,14ЗЧ5=ВИ5,14ЗЧ6=ВИ6,14ЗЧ7=ВИ7,14ЗЧ10=СЧ,16ПБ=,');
+  _if ljUse _then
+    write('LJ:УИ14=17СЧ,СР=У1LJ1,15ПА1=ВИ15,LJ1:14ИК=13ПА,14ИК1=17ПА,',
+      '14ИК3=2ПА,14ИК4=3ПА,14ИК5=4ПА,14ИК6=5ПА,14ИК7=6ПА,14ИК10=7ПА,',
+      'РА7=14ИК2,ПБ=,');
   i := 3;
   _while i <= 7 _do _(
     _if extras[i] # O _then

@@ -193,6 +193,8 @@ built-ins they keep its names (the C source of the compiler uses them):
 | `ГГ(w)` | prints the word `w` without its leading zero bytes | ГГ |
 | `rewrite()` | drops what was written to OUTPUT (a translator's autocode after an error) | RО |
 | `exit()` | ends the program, printing a pending line | — |
+| `setjmp(jb)` | saves M13, M17, the return address and M2..M7 in `int jb[9]`; 0, or the value of a later `longjmp` | SJ |
+| `longjmp(jb, v)` | back to the `setjmp` of `jb`, which then gives `v` (1 if `v` is 0); the frames in between are dropped, and their registers come back from `jb` | LJ |
 | `getchar()` | the current character of INPUT, then advances (Pascal `c := input@; get(input)`); in a translator run INPUT is the source text | GI |
 | `malloc(n)` | `n` words from the heap | AL |
 | `mark()`, `release(m)` | the heap top, and back to it (Pascal SETUP/ROLLUP), through the control pair whose address is in 75231 | — |

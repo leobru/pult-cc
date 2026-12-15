@@ -397,6 +397,8 @@ int asgOp;
 int tokKind;
 int lookup;
 struct word cv;
+int sjUse;
+int ljUse;
 int pinN;
 int pinR;
 struct ident *pinV[8];
@@ -1072,6 +1074,8 @@ void programme(unsigned *a21, struct ident **a22)
     labB = 0;
     exitLab = O;
     heapUse = F;
+    sjUse = F;
+    ljUse = F;
     pinN = 0;
     pinR = 0;
     basReg = O;
@@ -1160,6 +1164,10 @@ void programme(unsigned *a21, struct ident **a22)
     declStFun('mapai');
     /* 15 */
     declStFun('tnlset');
+    /* 16, a statement: SL, the label prefix */
+    declStFun('setjmp');
+    /* 17, a value: SJ */
+    declStFun('longjm');
   }
   unsigned withSp(unsigned a31)
   {
@@ -4003,6 +4011,12 @@ void programme(unsigned *a21, struct ident **a22)
       }
     getT();
   }
+  int isVal(int n)
+  {
+    int rsl;
+    rsl = ((((n >= 8)) && ((n <= 15)))) || ((n == 17));
+    return rsl;
+  }
   void bValue(struct ident *fi, struct expr *e)
   {
     int n;
@@ -4081,6 +4095,14 @@ void programme(unsigned *a21, struct ident **a22)
       break;
     case 15:
       put1('16', vjm, 'АI', auSETINT);
+      break;
+    case 17:
+      {
+        /* setjmp(jb): SJ returns 0, and */
+        sjUse = 1;
+        /* longjmp returns here again */
+        put1('16', vjm, 'SJ', auSETINT);
+      }
       break;
     }
     if (((n == 8)) || ((n == 12)))
@@ -4271,7 +4293,7 @@ void programme(unsigned *a21, struct ident **a22)
                           }
                       }
                     else
-                      if ((((fi->cl == cFun)) && ((fi->bas >= 8))) && ((fi->bas <= 15)))
+                      if (((fi->cl == cFun)) && isVal(fi->bas))
                         bValue(fi, e);
                       else
                         {
@@ -5013,56 +5035,69 @@ void programme(unsigned *a21, struct ident **a22)
                   putAlign('16ПВSL');
                 }
               else
-                if (n == 6)
+                if (n == 18)
                   {
-                    /* release(m): the heap back to mark m */
+                    /* longjmp(jb, v): v, then jb in A */
+                    need(comma);
+                    doExpr(&w);
+                    toInt(&w);
+                    L12635(&w);
+                    putInsn('17ЗЧ');
                     L12635(&e);
-                    putIarg(wtc, '75231');
-                    putInsn(atx);
+                    putAlign('16ПВLJ');
+                    ljUse = 1;
                   }
                 else
-                  if (n == 1)
+                  if (n == 6)
                     {
-                      /* printi */
-                      cnst(&w, 0, intType);
-                      L12635(&w);
-                      putInsn('17ЗЧ');
+                      /* release(m): the heap back to mark m */
                       L12635(&e);
-                      ГГ('16ПВО');
-                      putAlign('WI');
+                      putIarg(wtc, '75231');
+                      putInsn(atx);
                     }
                   else
-                    {
-                      /* putchar: '\n' prints the line */
-                      if (e.ek == ekCONST)
-                        n = getConst(e.off);
-                      else
-                        n = -1;
-                      L12635(&e);
-                      if (n == 125)
-                        putAlign('16ПВРR');
-                      else
-                        if (n >= 0)
-                          {
-                            putInsn('1ЗЧ10');
-                            putAlign('16ПВРО');
-                          }
+                    if (n == 1)
+                      {
+                        /* printi */
+                        cnst(&w, 0, intType);
+                        L12635(&w);
+                        putInsn('17ЗЧ');
+                        L12635(&e);
+                        ГГ('16ПВО');
+                        putAlign('WI');
+                      }
+                    else
+                      {
+                        /* putchar: '\n' prints the line */
+                        if (e.ek == ekCONST)
+                          n = getConst(e.off);
                         else
-                          {
-                            /* 10(М1) gets '\n' too: РR ignores it */
-                            l = tnl();
-                            m = tnl();
-                            putInsn('1ЗЧ10');
-                            cnst(&w, 125, intType);
-                            putIarg(aex, w.off);
-                            putIarg('У0', l);
-                            putAlign('16ПВРО');
-                            cmd(cGOTO, m);
-                            cmd(cLAB, l);
-                            putAlign('16ПВРR');
-                            cmd(cLAB, m);
-                          }
-                    }
+                          n = -1;
+                        L12635(&e);
+                        if (n == 125)
+                          putAlign('16ПВРR');
+                        else
+                          if (n >= 0)
+                            {
+                              putInsn('1ЗЧ10');
+                              putAlign('16ПВРО');
+                            }
+                          else
+                            {
+                              /* 10(М1) gets '\n' too: РR ignores it */
+                              l = tnl();
+                              m = tnl();
+                              putInsn('1ЗЧ10');
+                              cnst(&w, 125, intType);
+                              putIarg(aex, w.off);
+                              putIarg('У0', l);
+                              putAlign('16ПВРО');
+                              cmd(cGOTO, m);
+                              cmd(cLAB, l);
+                              putAlign('16ПВРR');
+                              cmd(cLAB, m);
+                            }
+                      }
           }
     curAU = 1;
     need(cparen);
@@ -5074,7 +5109,7 @@ void programme(unsigned *a21, struct ident **a22)
     int op;
     if ((((tokKind == tkIdent)) && ((curId != 0))) && ((curId->cl == cFun)))
       {
-        if (((curId->lev == O)) && ((((curId->bas < 8)) || ((curId->bas > 15)))))
+        if (((curId->lev == O)) && (!isVal(curId->bas)))
           {
             builtin(curId);
             return;
@@ -6075,6 +6110,15 @@ void programme(unsigned *a21, struct ident **a22)
     /* M17 := M13, Mi := the old Mi from frame word 2, M13 := the caller's */
     /* frame, then to the return address, all through ИК/ПА. */
     putstr("ВЫХ:13ПИ17=13ИК2,2ПА=13ИК,13ПА=17ИК1,ПБ=,");
+    /* setjmp/longjmp, as pas2c's: a jmp_buf is 9 words, M13 (the frame), */
+    /* M17 (the stack), M16 (where setjmp returns), then M2..M7 (the display */
+    /* and the register pointers), which the frames longjmp skips do not give */
+    /* back. SJ: A = jb, returns 0. LJ: A = jb, the value on the stack (0 */
+    /* gives 1); it loads the registers through C, which leaves A alone */
+    if (sjUse)
+      { putstr("SJ:УИ14=ВИ13,14ЗЧ=ВИ17,14ЗЧ1=ВИ16,14ЗЧ2=ВИ2,14ЗЧ3=ВИ3,"); putstr("14ЗЧ4=ВИ4,14ЗЧ5=ВИ5,14ЗЧ6=ВИ6,14ЗЧ7=ВИ7,14ЗЧ10=СЧ,16ПБ=,"); }
+    if (ljUse)
+      { putstr("LJ:УИ14=17СЧ,СР=У1LJ1,15ПА1=ВИ15,LJ1:14ИК=13ПА,14ИК1=17ПА,"); putstr("14ИК3=2ПА,14ИК4=3ПА,14ИК5=4ПА,14ИК6=5ПА,14ИК7=6ПА,14ИК10=7ПА,"); putstr("РА7=14ИК2,ПБ=,"); }
     i = 3;
     while (i <= 7)
       {
