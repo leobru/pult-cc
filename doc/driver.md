@@ -7,7 +7,7 @@ in the current archive:
 | file | zones | contents |
 |---|---|---|
 | СИ | 1 | the driver: a copy of ПАСК (2248:01050) with 9 words changed, build/si.img |
-| СИТРАН | 7 | the C translator, the image of cc.pas, build/cc.img |
+| СИТРАН | 7 (December 2026; grows with cc.pas) | the C translator, the image of cc.pas, build/cc.img |
 
 No system volume is changed, so `пас` and every other command stay as
 they are.
@@ -59,7 +59,9 @@ archive file НОВ:
 пас нов - па зонгп ситран
 ```
 
-ЗОНГП writes the compiled translator into the file («НА БОБ ... ЗАПИСЬ
+Allocate as many zones as `пас` reports for ЗОНГП (МАХАDR/02000 + 1;
+too few gives «В МАССИВЕ НЕ ХВАТАЕТ ЗОН»). ЗОНГП writes the compiled
+translator into the file («НА БОБ ... ЗАПИСЬ
 0007 ЗОН С ... ЗОНЫ(СИТРАН)»). СИ has no such path: it is written into a
 one-zone archive file from build/si.img (tools/pult.py uses besmtool,
 which writes words with the instruction tag, as on the system volumes).

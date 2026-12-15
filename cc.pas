@@ -1953,15 +1953,16 @@ _);
  _else _if (c = star) | (c = slash) | (c = percnt) _then prec := 10
  _else prec := 0;
  _);
-(* L 3 *) _proced binary(_var e:expr; minp:int);
+% the binary operators after the operand e, of precedence minp and above
+(* L 3 *) _proced binRest(_var e:expr; minp:int);
 _var op:char; p:int; r:expr; _(
- unary(e);
  (loop) _if tokKind = tk0 _then _(
    op := prev;
    p := prec(op);
    _if (p = 0) | (p < minp) _then exit;
    getT;
-   binary(r, p+1);
+   unary(r);
+   binRest(r, p+1);
    binop(op, e, r);
    _goto loop;
  _)
@@ -1979,10 +1980,10 @@ _);
    _else _( form2(fGOTO, e, lab); form2(fLAB, e, e.off) _)
  _end
  _);
-% c ? a : b, a list: c, if false to l1; a; to l2; l1: b; l2:
-(* L 3 *) _proced condEx(_var e:expr);
+% after the condition e: ? a : b, a list: e, if false to l1; a; to l2;
+% l1: b; l2:. Both operands may be void calls.
+(* L 3 *) _proced condRest(_var e:expr);
 _var a, b:expr; l1, l2:alfa; _(
- binary(e, 1);
  _if (tokKind # tk0) | (prev # qmark) _then exit;
  getT;
  toCond(e);
@@ -1990,12 +1991,16 @@ _var a, b:expr; l1, l2:alfa; _(
  jmpF(e, l1);
  doExpr(a);
  need(colon);
- condEx(b);
- toInt(a); toInt(b);
- load(a); load(b);
- _if a.ty@.k # kPtr _then
-   _if b.ty@.k = kPtr _then a.ty := b.ty
-   _else _if (a.ty # charType) | (b.ty # charType) _then a.ty := intType;
+ unary(b);
+ binRest(b, 1);
+ condRest(b);
+ _if (a.ty # _NIL) | (b.ty # _NIL) _then _(
+   toInt(a); toInt(b);
+   load(a); load(b);
+   _if a.ty@.k # kPtr _then
+     _if b.ty@.k = kPtr _then a.ty := b.ty
+     _else _if (a.ty # charType) | (b.ty # charType) _then a.ty := intType;
+ _);
  form2(fGOTO, a, l2);
  form2(fLAB, a, l1);
  append(e.in, a.in);
@@ -2006,7 +2011,9 @@ _);
 % an expression: a conditional one, or an assignment, = or op=
 (* L 3 *) _proced doExpr(* _var e:expr *)+
 _var r:expr; op:char; _(
- condEx(e);
+ unary(e);
+ binRest(e, 1);
+ condRest(e);
  _if tokKind # tk0 _then exit;
  _if prev = eq _then _( getT; doExpr(r); asgVal(e, r) _)
  _else _if prev = oASG _then _( op := asgOp; getT; doExpr(r); opAsg(op, e, r) _);
@@ -2165,8 +2172,15 @@ _var e1, e2:expr; op:char; _(
    getT;
    cnst(e2, 1, intType);
    compnd(op, e1, e2);
- _) _else _if e1.ek = ek3 _then dump(e1.in)    % x++ or a call
- _else prErr(sOPER, 2);
+ _) _else _if (tokKind = tk0) & ((prec(prev) > 0) | (prev = qmark)) _then _(
+   binRest(e1, 1);                              % p && f(), c ? f() : g()
+   condRest(e1);
+   _if e1.ty # _NIL _then _( toInt(e1); load(e1) _);
+   dump(e1.in);
+ _) _else _if e1.ek = ek3 _then _(              % x++, a call, (a && f())
+   _if e1.ty = boolType _then load(e1);         % places a condition's labels
+   dump(e1.in)
+ _) _else prErr(sOPER, 2);
 _);
 (* L 3 *) _proced decl;+
 (*=c- L 3 *) _proced stmt;

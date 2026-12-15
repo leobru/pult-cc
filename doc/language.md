@@ -57,8 +57,10 @@ the comma operator, `goto`.
 
 - `if`/`else`, `while`, `do`/`while`, `for`, `break`, `continue`, `return`,
   `switch` with `case`/`default` and fall-through, blocks.
-- Expression statements: `=`, `op=`, `++`/`--` (prefix or postfix), calls.
-  A statement `s = t;` copies a whole struct.
+- Expression statements: `=`, `op=`, `++`/`--` (prefix or postfix), calls,
+  and operator expressions such as `p && f();` or `c ? f() : g();` (the
+  operands of `?:` may then be void calls). A statement `s = t;` copies a
+  whole struct.
 - Assignments are expressions: `a = b = 0`, `while ((c = *p++) != '\0')`,
   `n = (i += 2) * 3`. Their value is the stored value; a `char` target
   gives the stored byte. Inside an expression the target must be one
