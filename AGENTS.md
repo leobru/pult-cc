@@ -110,6 +110,8 @@ Write Git commit subjects in the past tense.
   and `condJump` dump at once and belong to statements. An assignment
   dumped while its expression is still a list would run before operands
   already parsed, and unconditionally under `&&`, `||` and `?:`.
+- GOST has one case: a local `f` hides the constant `F` (= false), as
+  in `spec`; write `false` there. ПАРАМ=5 is the symptom.
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper

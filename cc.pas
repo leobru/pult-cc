@@ -12,11 +12,12 @@ of='of';end='end';array='array';file='file';set='set';
 % C keywords, truncated to 6 characters like every identifier
 kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
+kenum='enum';
 % token codes kept in prev for the multi-character operators and the braces
 obrace='≡241';cbrace='≡242';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
 eofc='≡172';dquote='≡134';escc='≡125';excl='≡133';amp='≡121';bar='≡120';
-caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';
+caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';chA='A';
 qmark='≡136';
 (*=a0*)
 icomma=',';icolon=':';ieq='=';e050='Э050';asn='СД';vm='ВМ';yta='МР';xts='СМ';
@@ -96,6 +97,7 @@ _var
    boolType, intType, realType, charType, alfaType, mainId:idptr;
    gInit:pInst;
    bytes:bool;                                  % the byte helpers are needed
+   litEnc:int;                                  % literals: 0 ITM, 1 GOST, 2 KOI-7
    inv6, c40, c377, cHi, cAll:alfa;             % their constants in the pool
    rets: _array [3..8,1..6] _of alfa;
    extras: _array [1..17] _of alfa;
@@ -501,7 +503,7 @@ _( (* init *)
  lineNum := 1; level := ;
  leftInsn := T; modeM := T; curAU := 1;
  reqAU := 0; lookup := 0; nLex := 0;
- errSeen := F; silent := F; modeX := F; modeC := F; modeL := F;
+ errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -594,8 +596,19 @@ _var i:int; _(
 (*=c- L 3 *) _proced getT;
 _label 1, 2, 3;
 _const max = 1000000000000;
+% GOST 0..0137 -> KOI-7 N2: Latin for the letters Latin and Cyrillic share,
+% the KOI-7 positions 0140-0176 for the other Cyrillic letters, space for
+% the symbols KOI-7 lacks; the inverse of tools/togost.c
+iso0='≡060≡061≡062≡063≡064≡065';iso1='≡066≡067≡070≡071≡053≡055';
+iso2='≡057≡054≡056≡040≡040≡100';iso3='≡050≡051≡040≡075≡073≡133';
+iso4='≡135≡052≡140≡047≡043≡074';iso5='≡076≡072≡101≡142≡102≡147';
+iso6='≡144≡105≡166≡172≡151≡152';iso7='≡113≡154≡115≡110≡117≡160';
+iso8='≡120≡103≡124≡131≡146≡130';iso9='≡143≡176≡173≡175≡171≡170';
+iso10='≡174≡140≡161≡104≡106≡107';iso11='≡111≡112≡114≡116≡121≡122';
+iso12='≡123≡125≡126≡127≡132≡136';iso13='≡040≡040≡174≡046≡040≡176';
+iso14='≡040≡134≡045≡044≡040≡040';iso15='≡137≡041≡042≡040≡077≡040';
 _var v31:_array [0..12] _of char;
-i:int; c:char; w:alfa; first:bool;
+i, k:int; c:char; w:alfa; first:bool;
 (*=c+*)
 (* L 4 *) _proced scanErr(n:int);
  _(
@@ -617,9 +630,27 @@ _);
 % A character of a literal, with C escapes after ≡ (typed as a backslash):
 % \n, \ooo (one to three octal digits; \0 alone is the terminator 0377),
 % and any other character standing for itself. Leaves input@ after it.
+% c in the literal encoding chosen by /*=A0*/ (ITM), /*=A1*/ (GOST, the
+% default) or /*=A2*/ (KOI-7)
+(* L 4 *) _function encCh(c:char):char;
+_var v:_array [0..5] _of char; w:alfa; _(
+ _if litEnc = 1 _then encCh := c
+ _else _if litEnc = 0 _then _( MAPГA(c, c); encCh := c _)
+ _else _if ord(c) > 95 _then encCh := c
+ _else _(
+   _case ord(c) _div 6 _of
+   0: w := iso0; 1: w := iso1; 2: w := iso2; 3: w := iso3;
+   4: w := iso4; 5: w := iso5; 6: w := iso6; 7: w := iso7;
+   8: w := iso8; 9: w := iso9; 10: w := iso10; 11: w := iso11;
+   12: w := iso12; 13: w := iso13; 14: w := iso14; 15: w := iso15
+   _end;
+   unpck(v[0], w);
+   encCh := v[ord(c) _mod 6];
+ _)
+_);
 (* L 4 *) _function litCh:char;
 _var n, k:int; _(
- _if input@ # escc _then _( litCh := input@; get(input); exit _);
+ _if input@ # escc _then _( litCh := encCh(input@); get(input); exit _);
  get(input);
  _if input@ = chn _then _( litCh := endl; get(input); exit _);
  _if input@ > '7' _then _( litCh := input@; get(input); exit _);
@@ -637,7 +668,14 @@ _);
 (* L 4 *) _proced skipCm;                       % after /*; /*=L requests a listing
 _label 1;
 _var c:char; _(
- _if input@ = eq _then _( get(input); modeL := input@ = chL _);
+ _if input@ = eq _then _(
+   get(input);
+   _if input@ = chL _then modeL := T
+   _else _if input@ = chA _then _(
+     get(input);
+     _if input@ > '2' _then scanErr(8) _else litEnc := ord(input@);
+   _)
+ _);
 1: c := input@;
  _if c = eofc _then fatal(0);
  get(input);
@@ -668,7 +706,7 @@ _( (* getT *)
    _if (tok = kint) | (tok = kchar) | (tok = kvoid) | (tok = kstruc) | (tok = ktyped)
    | (tok = if) | (tok = else) | (tok = while) | (tok = do) | (tok = for)
    | (tok = kret) | (tok = kbreak) | (tok = kcont) | (tok = kswit) | (tok = case)
-   | (tok = kdefau) | (tok = ksizeo) _then _goto 3;
+   | (tok = kdefau) | (tok = ksizeo) | (tok = kenum) _then _goto 3;
    tokKind := tkIdent;
    known := F;
    (*=c-*)mapai(tok & '000177', hash);(*=c+*)
@@ -716,10 +754,29 @@ _( (* getT *)
    _goto 3;
  _);
  _if input@ = qu _then _(
+   % 'c', or up to 6 characters packed as a word like an alfa: right-
+   % justified, with leading zero bytes; such a constant is an int
    get(input);
-   ival := ord(litCh);
-   _if input@ # qu _then scanErr(2) _else get(input);
-   tokKind := tkChar;
+   i := 0;
+   _while (input@ # qu) & (input@ # endl) & (input@ # eofc) _do _(
+     c := litCh;
+     _if i < 6 _then v31[i] := c;
+     i := i+1;
+   _);
+   _if (input@ # qu) | (i = 0) | (i > 6) _then scanErr(2);
+   _if input@ = qu _then get(input);
+   _if i > 6 _then i := 6;
+   _if i <= 1 _then _( ival := ord(v31[0]); tokKind := tkChar _)
+   _else _(
+     _while i < 6 _do _(
+       _for k := 5 _downto 1 _do v31[k] := v31[k-1];
+       v31[0] := chr(0);
+       i := i+1;
+     _);
+     pck(v31[0], cv.a);
+     ival := cv.i;
+     tokKind := tkInt;
+   _);
    _goto 3;
  _);
  _if input@ = dquote _then _(
@@ -800,6 +857,21 @@ _var v31:int; _(
     getConst := pool[v31];
  _)
 _);
+% A constant of a declarator, a case label or an enum: [-] a number, a
+% character constant or an enum constant. The token stays current.
+(* L 3 *) _function constant(_var v:int):bool;
+_var neg, ok:bool; _(
+ neg := (tokKind = tk0) & (prev = minus);
+ _if neg _then getT;
+ ok := T;
+ _if (tokKind = tkInt) | (tokKind = tkChar) _then v := ival
+ _else _if (tokKind = tkIdent) & (curId # _NIL) _then _(
+   _if (curId@.cl = cConst) & (curId@.bas = _NIL) _then v := getConst(curId@.eoff)
+   _else ok := F
+ _) _else ok := F;
+ _if neg _then v := -v;
+ constant := ok;
+_);
 (* L 3 *) _function typeCheck(t1, t2:idptr):bool;
 _label 7355;
 _var v31:@typchain; v32, v33:idptr;
@@ -875,7 +947,8 @@ _var r, a:idptr; w:word; _(
 _);
 (* L 3 *) _function isSpec:bool;               % the token starts a declaration
  _(
- isSpec := ((tokKind = tkWord) & ((tok = kint) | (tok = kchar) | (tok = kvoid) | (tok = kstruc)))
+ isSpec := ((tokKind = tkWord) & ((tok = kint) | (tok = kchar) | (tok = kvoid) | (tok = kstruc)
+     | (tok = kenum)))
    | ((tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cType));
  _);
 % '*'... [name] ['[' n ']']...; old = the same name defined at this level
@@ -895,8 +968,8 @@ _var d:_array [1..8] _of int; n:int; _(
    _if n = 8 _then prErr(sOPIS, 4)
    _else _if (tokKind = tk0) & (prev = cbrack) _then _( n := n+1; d[n] := 0 _)
    _else _(
-     _if tokKind # tkInt _then prErr(sOPIS, 4);
-     n := n+1; d[n] := ival;
+     n := n+1;
+     _if ~constant(d[n]) _then prErr(sOPIS, 4);
      getT;
    _);
    need(cbrack);
@@ -914,16 +987,50 @@ _(
  _) _else _if tok = kint _then t := intType
  _else _if tok = kchar _then t := charType
  _else _if tok = kvoid _then t := _NIL
- _else _(                                       % struct tag [_( fields _)]
+ _else _if tok = kenum _then _(                 % enum [tag] [_( name [= c], ... _)]: int
+   t := intType;
+   getT;
+   _if tokKind = tkIdent _then getT;            % the tag is not kept
+   _if (tokKind # tk0) | (prev # obrace) _then exit;
+   sz := 0;
+   lookup := 0;
+   getT;
+   _while tokKind = tkIdent _do _(
+     _if known _then prErr(sOPIS, 1);
+     nm := tok; h := hash;
+     getT;
+     _if (tokKind = tk0) & (prev = eq) _then _(
+       getT;
+       _if ~constant(sz) _then prErr(sOPIS, 11);
+       getT;
+     _);
+     new(r; eoff);
+     r@ := [nm, level, idTable[h], _NIL, cConst];
+     idTable[h] := r;
+     r@.ety := intType;
+     cv.i := sz;
+     putConst(nm, false);
+     r@.eoff := nm;
+     sz := sz+1;
+     _if (tokKind = tk0) & (prev = comma) _then _( lookup := 0; getT _);
+   _);
+   _if (tokKind # tk0) | (prev # cbrace) _then prErr(sSIN, ord(cbrace));
+ _) _else _(                                    % struct tag [_( fields _)]
    getT;
    _if tokKind # tkIdent _then _( prErr(sOPIS, 5); t := intType; exit _);
    nm := tok; h := hash; r := curId;
    lookup := 0;
    getT;
    _if (tokKind = tk0) & (prev = obrace) _then _(
-     new(r; k);
-     r@ := [nm, level, idTable[h], _NIL, cType, 0, kRec];
-     idTable[h] := r;
+     % a tag used before at this level (sz = -1) is completed in place
+     _if (r = _NIL) | (r@.lev # level) | (r@.cl # cType) _then old := _NIL
+     _else _if (r@.k # kRec) | (r@.sz # -1) _then old := _NIL
+     _else old := r;
+     _if old = _NIL _then _(
+       new(r; k);
+       r@ := [nm, level, idTable[h], _NIL, cType, 0, kRec];
+       idTable[h] := r;
+     _);
      sz := 0;
      getT;
      _while (tokKind # tk0) | ((prev # cbrace) & (prev # eofc)) _do _(
@@ -944,7 +1051,11 @@ _(
      _);
      r@.sz := sz;
    _) _else _(
-     _if (r = _NIL) | (r@.cl # cType) _then _( prErr(sOPIS, 6); r := intType _);
+     _if r = _NIL _then _(                      % not defined yet: incomplete
+       new(r; k);
+       r@ := [nm, level, idTable[h], _NIL, cType, -1, kRec];
+       idTable[h] := r;
+     _) _else _if r@.cl # cType _then _( prErr(sOPIS, 6); r := intType _);
      t := r;
      exit
    _);
@@ -1772,6 +1883,9 @@ _var ct:idptr; fi:idptr; n:int; _(
    _else _if (fi@.cl = cVar) | ((fi@.cl = cConst) & (fi@.bas # _NIL)) _then _(
      e := [ek1, fi@.off, fi@.lev, fi@.vty, _NIL, 0];
      getT;
+   _) _else _if fi@.cl = cConst _then _(        % an enum constant
+     e := [ekCONST, fi@.eoff, O, intType, _NIL, 0];
+     getT;
    _) _else _if (fi@.cl = cFun) & (fi@.lev # O) _then _(
      getT;
      _if (tokKind = tk0) & (prev = oparen) _then actCall(fi, e)
@@ -2382,10 +2496,7 @@ _( (* stmt *)
      TNL(l1);
      _if tok = case _then _(
        getT;
-       k := 1;
-       _if (tokKind = tk0) & (prev = minus) _then _( k := -1; getT _);
-       _if (tokKind # tkInt) & (tokKind # tkChar) _then prErr(sOPER, 7);
-       k := k*ival;
+       _if ~constant(k) _then prErr(sOPER, 7);
        i := swBase+1;
        _while i <= caseN _do _( _if caseK[i] = k _then prErr(sOPER, 8); i := i+1 _);
        _if caseN = 200 _then sysErr(24);

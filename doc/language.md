@@ -11,12 +11,26 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   Identifiers are silently truncated to 6 characters; so are keywords
   (`typedef` is `typede`, `continue` is `contin`, `default` is `defaul`).
 - Blocks are written `_(` and `_)`; there are no `{` `}` in GOST.
-- Comments: `/* ... */`. `/*=L*/` at the start requests the autocode listing.
+- Comments: `/* ... */`. Pseudo-comments set options:
+  - `/*=L*/` at the start requests the autocode listing.
+  - `/*=A0*/`, `/*=A1*/` and `/*=A2*/` set the encoding of the character
+    and string literals that follow, until the next such comment:
+    - A0 is ITM, through АДСИС MAPГА, as Pascal-autocode's `(*=A0*)`;
+    - A1 is GOST, the default;
+    - A2 is KOI-7 N2. Letters that Latin and Cyrillic share become
+      Latin; the other Cyrillic letters go to 0140–0176; symbols that
+      KOI-7 lacks become a space. This is the inverse of tools/togost.c.
+  - Only characters typed literally are converted. Escapes are taken
+    as written, so `\n` stays 0175 in every encoding.
 - Integers: decimal, or octal with a leading 0.
 - Character constants `'c'` have the GOST code of `c`. The escape character
   `≡` is typed as a backslash: `\n` is 0175 (line end), `\ooo` one to three
   octal digits, `\0` alone is 0377 (the string terminator), and `\c` is `c`
   for any other `c` (`\\`, `\'`, `\"`).
+- A character constant of 2 to 6 characters (`'СЧ'`, `'14ПВZ'`) is an
+  `int` word packed as a Pascal alfa: right-justified, the last character
+  in the low byte, with zero bytes in front. АДСИС ГГ prints such a word
+  without its leading zero bytes.
 - Strings `"..."` are packed six characters a word, first character in the
   high byte, followed by 0377. GOST code 0 is the digit `0`, so 0377, not 0,
   ends strings.
@@ -35,7 +49,15 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   word*6+k with k = 0 for the high byte. The address of a scalar `char` is
   word*6+5, its low byte. Pointer arithmetic counts elements; `p - q` of two
   `char *` counts bytes.
-- `struct`, `typedef`.
+- `struct`, `typedef`. A struct tag may be used in a declaration before
+  its definition (`struct a { struct b *p; }; struct b { ... };`). The
+  definition later at the same level completes that type.
+- `enum [tag] { name [= c], ... }` declares `int` constants, numbered from
+  0 or from the previous value plus 1. `enum tag` is `int`, and the tag is
+  not checked.
+- Array sizes, case labels and enum values are single constants: an
+  optional `-`, then a number, a character constant or an enum constant.
+  Expressions such as `N + 1` are not accepted there yet.
 - `void` as a function result, and `f(void)` for no parameters.
 - Global and local variables, with initializers. Globals start as zero
   (every word, so an uninitialized `char` array holds the character `0`,
@@ -50,7 +72,7 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored.
 
-Not yet: unions, enums, `unsigned`, floating point, function pointers,
+Not yet: unions, `unsigned`, floating point, function pointers,
 the comma operator, `goto`.
 
 ## Statements and expressions

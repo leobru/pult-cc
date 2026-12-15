@@ -26,7 +26,8 @@ words that use all 48 bits.
 
 In order of need:
 
-1. **Named constants.** There are no `enum`, `#define` or `const`. The
+1. **Named constants** (`enum` done). Before it there were no `enum`,
+   `#define` or `const`. The
    source has about 150 `_const` entries: keywords, token codes, the
    `form1`/`form2`/`cmd` codes and the error sections. It also has four
    enumerated types (`class`, `kind`, `ekind`, `tkind`).
@@ -34,7 +35,8 @@ In order of need:
      including the word constants below.
    - Cost: low. pasauto's scalar types and `declConst` are still in the
      back end.
-2. **Multi-character constants** for alfa words: `'int'`, `'СЧ'`,
+2. **Multi-character constants** (done, with the `/*=A0*/`, `/*=A1*/`,
+   `/*=A2*/` pragma) for alfa words: `'int'`, `'СЧ'`,
    `'14ПВZ'`.
    - pasauto packs an alfa right-justified with leading zero bytes (a
      Pascal probe gave `'AB'` = 8226 = 040·256 + 042). That is also how C
@@ -46,14 +48,13 @@ In order of need:
      (`(*=a0*)`) and the messages are in GOST (`(*=a1*)`); the switch
      occurs 13 times. So the pragma is needed for self-hosting, not
      afterwards.
-   - Now: ЛЕКС=2.
 3. **Full 48-bit octal constants**, for masks applied to alfa words:
    `070000`, `77774T`, `01603777T`, `6400000000000006C`.
    - Now a 16-digit octal is ЛЕКС=7.
    - Only the logical operators and `==` need to be exact for them. Such
      words don't have to make sense as arithmetic values.
-4. **Forward struct tags** (bug). After `struct a { struct b *p; };
-   struct b { int y; };`, `s.p->y` gives ВЫР=7. The later definition has
+4. **Forward struct tags** (fixed). After `struct a { struct b *p; };
+   struct b { int y; };`, `s.p->y` gave ВЫР=7. The later definition has
    to complete the type object that `struct b *` already refers to. `ident`
    and `inst` refer to each other through `expr` and `typchain`.
 5. **`goto`** to a label within the function.
@@ -156,7 +157,8 @@ compiler calls. Names are at most 6 characters.
 
 1. `enum` and multi-character constants, under the literal-encoding pragma
    (GOST/ITM/KOI-7). This is enough to translate the whole declaration
-   part. Fix forward struct tags (item 4) at the same time.
+   part. Fix forward struct tags (item 4) at the same time. Done in
+   December 2026 (tests 16_literals, 17_enum, 92_enumerr).
 2. 48-bit octal constants, `goto`, `asm`.
 3. Unions, and the built-ins in the table.
 4. Translate `cc.pas` to `cc.c` and compile it with the Pascal-built СИ.
