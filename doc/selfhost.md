@@ -4,10 +4,25 @@
 by tools/p2c.py (the mechanical translation, keeping the nesting of
 routines) and tools/ccfix.py (the hand-written fixes: inline autocode, the
 date, the pool search, ...). Compiled by the Pascal-built СИ, cc.c gives a
-12-zone compiler that passes all tests with autocode identical to the
+compiler that passes all tests with autocode identical to the
 Pascal-built one (tools/ccdiff.py), and that, compiled by itself, gives the
 same image except the date word (`make checkself`). cc.pas is still the
 master; the inventory below is what it took.
+
+**Size.** Both builds take 8 zones: 7991 words from Pascal, 8080 from C
+(the zone counts and МАХАDR are octal: 0010 and 17467 / 17620). The C
+build was first 10 zones and 9579 words. Most of the excess came from
+four patterns, three of them now fixed in СИ:
+- every call from a nested function rebuilt the caller's display
+  registers; Zi now saves the old Mi in frame word 2 and ВЫХi restores it;
+- Pascal's 1-based arrays became `a[i - 1]`, which needed a load, a
+  subtraction, a push and an `ИК` of the stack; the constant now goes into
+  the address and a variable index is a bare `ИК`;
+- each output call stored a pending-line flag; the epilogue now reads
+  АДСИС's OUTPUT pointer and byte mask instead;
+- (open) Pascal's record constructors and `with` keep a record pointer in
+  M11 and store each field with `11 ЗЧ`; C reloads the pointer (`ИК`) for
+  every `p->f`. This is most of the remaining 89 words.
 
 An inventory of what `cc.pas` (2715 lines) uses, measured against what
 СИ accepts now. It sorts the work into three groups: language features
