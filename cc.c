@@ -9,6 +9,7 @@ enum {
   T = 1,
   F = 0,
   O = '0',
+  all1 = 07777777777777777,
   branch = 'branch',
   back = 'back',
   kexit = 'exit',
@@ -3550,14 +3551,7 @@ void programme(unsigned *a21, struct ident **a22)
   int bitMask(int w)
   {
     int rsl;
-    int m;
-    m = 1;
-    while (w > 1)
-      {
-        m = m * 2;
-        w = w - 1;
-      }
-    rsl = (m - 1) + m;
+    rsl = (unsigned)all1 >> (48 - w);
     return rsl;
   }
   void toReal(struct expr *e)
@@ -5052,6 +5046,7 @@ void programme(unsigned *a21, struct ident **a22)
     struct ident *ct;
     struct expr r;
     struct word x;
+    struct word y;
     if (tokKind == tk0)
       {
         op = prev;
@@ -5136,16 +5131,23 @@ void programme(unsigned *a21, struct ident **a22)
               else
                 if (op == tilde)
                   {
+                    /* every bit of the word, as pas2c */
                     toInt(e);
                     if ((*e).ek == ekCONST)
-                      cnst(e, -getConst((*e).off) - 1, intType);
+                      {
+                        x.i = getConst((*e).off);
+                        y.i = all1;
+                        x.i = ~x.i;
+                        cnst(e, x.i, (*e).ty);
+                      }
                     else
                       {
                         load(e);
-                        cnst(&r, -1, intType);
+                        cnst(&r, all1, intType);
                         apply(aex, T, e, &r, 0);
-                        (*e).ty = intType;
                       }
+                    if ((*e).ty != alfaType)
+                      (*e).ty = intType;
                   }
                 else
                   if (op == star)

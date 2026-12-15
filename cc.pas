@@ -3,6 +3,7 @@ _label 27721;
 _const spaces='      ';sp=' ';
 asg='≡200';                     % The character escape symbol is a la CDC 6600
 c4096=4096;T=true;F=false;O='0';
+all1=7777777777777777T;            % every bit of the word, as pas2c's all1 = ~0
 branch='branch';back='back';kexit='exit';select='select';not='not';and='and';or='or';
 label='label';type='type';with = 'with';downto='downto';for='for';repeat='repeat';
 until='until';while='while';do='do';to='to';go='go';if='if';then='then';else='else';
@@ -1705,10 +1706,9 @@ _);
 % A bit field's type: a kRng (see spec)
 (* L 3 *) _function isBits(t:idptr):bool;
  _( isBits := false; _if t # _NIL _then isBits := t@.k = kRng _);
-% 2^w-1, the mask of a field of w bits, as 2^(w-1)-1 + 2^(w-1): 2^40 itself
-% is out of the int range
+% 2^w-1, the mask of a field of w bits: all1 >> (48-w), as pas2c
 (* L 3 *) _function bitMask(w:int):int;
-_var m:int; _( m := 1; _while w > 1 _do _( m := m*2; w := w-1 _); bitMask := (m-1)+m _);
+ _( bitMask := shw(all1, 112-w) _);
 (* L 3 *) _proced toInt(_var e:expr);+
 % A value as a real: an int through АДСИС's R, which leaves real mode
 (* L 3 *) _proced toReal(_var e:expr);
@@ -2504,7 +2504,7 @@ _var ix:expr; r:alfa; _(
  _)
 _);
 (* L 3 *) _proced unary(* _var e:expr *)+
-_var op:char; ct:idptr; r:expr; x:word; _(
+_var op:char; ct:idptr; r:expr; x, y:word; _(
  _if tokKind = tk0 _then _(
    op := prev;
    _if op = oparen _then _(
@@ -2538,10 +2538,12 @@ _var op:char; ct:idptr; r:expr; x:word; _(
      _else _( load(e); form1(fNEG, e); e.ty := intType _)
    _) _else _if op = plus _then _( _if e.ty # realType _then toInt(e) _)
    _else _if op = excl _then _( toCond(e); e.inv := ord(odd(e.inv+1)) _)
-   _else _if op = tilde _then _(
+   _else _if op = tilde _then _(                 % every bit of the word, as pas2c
      toInt(e);
-     _if e.ek = ekCONST _then cnst(e, -getConst(e.off)-1, intType)
-     _else _( load(e); cnst(r, -1, intType); apply(AEX, T, e, r, 0); e.ty := intType _)
+     _if e.ek = ekCONST _then _(
+       x.i := getConst(e.off); y.i := all1; x.b := y.b-x.b; cnst(e, x.i, e.ty)
+     _) _else _( load(e); cnst(r, all1, intType); apply(AEX, T, e, r, 0) _);
+     _if e.ty # alfaType _then e.ty := intType
    _) _else _if op = star _then deref(e)
    _else _if (op = oINC) | (op = oDEC) _then incdec(e, op = oINC, F)
    _else addr(e);

@@ -214,6 +214,9 @@ the comma operator.
   does (which rounds toward minus infinity instead); `%` uses the runtime
   MOD on absolute values.
 - `>>` shifts in zeros.
+- `~` complements every bit of the word, as pas2c's (`АСР` with the word
+  of all ones): `~5` is 7777777777777772, not the `int` −6, and `~0` is
+  all ones, so `~0 >> (48 - n)` is the mask of n bits.
 
 ## Built-in output
 

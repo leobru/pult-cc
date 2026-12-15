@@ -21,7 +21,7 @@ int main() {
   ok = ok & same(HI, x >> 40) & same(LO, x & 0377) & same(sizeof(h), 32) & same(W, 15);
   ok = ok & same((1 << 40) >> 38, 4) & same(-1 << 3, y << 3) & same(('AB' << 8) | 'C', x >> 24);
   printi(ok); putchar(' ');
-  printi(N); printi(M); printi(B); printi(C); printi(D); printi(E); putchar(' ');
+  printi(N); printi(M); printi(B); printi(C); printi(D >> 42); printi(E); putchar(' ');
   printi(sizeof(t)); printi(sizeof(s)); printi(sizeof(a)); putchar(' ');
   for (k = 0; k < 4; k++)
     switch (k) {

@@ -103,6 +103,10 @@ FIXES = [
                       else
                         a = a << b;'''),
     ('''                      a = shw(a, 64 + b);''', '''                      a = (unsigned)a >> b;'''),
+    # bitMask: all1 >> (48 - w), as pas2c
+    ('''    rsl = shw(all1, 112 - w);''', '''    rsl = (unsigned)all1 >> (48 - w);'''),
+    # ~ of a constant: the complement of the word
+    (re.compile(r'(\n +)x\.b = y\.b - x\.b;'), r'\1x.i = ~x.i;'),
     # Pascal's NIL is the word 064000, and the generated code takes it from here
     ('''    pool[9 - 1] = 0;''', '''    pool[9 - 1] = 064000;                 /* Pascal's NIL, for the generated code */'''),
     # the XOR chain of a sparse switch: Pascal's set difference of words
