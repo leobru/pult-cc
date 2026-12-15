@@ -172,6 +172,11 @@ compiler calls. Names are at most 6 characters.
    - Fixpoint, step 2: compiled by itself, the C-built compiler gives an
      identical image.
 
+Capacity: a generated program of the compiler's size (75 functions,
+95000 bytes, about 2000 labels) compiles and runs (`make checkcapacity`)
+once each function is its own autocode block, as in Pascal-autocode's
+self-compilation (2313 labels in its listing).
+
 The code budget is 014 zones (pages 0–13), which is what СИТРАН is
 loaded into. The Pascal-built compiler takes 7 zones (МАХАDR 15105).
 Both compilers share the back end, so the C build should not need

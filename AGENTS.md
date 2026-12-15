@@ -110,6 +110,13 @@ Write Git commit subjects in the past tense.
   and `condJump` dump at once and belong to statements. An assignment
   dumped while its expression is still a list would run before operands
   already parsed, and unconditionally under `&&`, `||` and `?:`.
+- Every C function is an autocode block `В;К; … Е;К;` and its name is
+  global (`*`), as Pascal-autocode does for routines when compiled with
+  `c-` (`v2J := modeC`). With one flat block AITM lost names past about
+  2000 labels and reported ОШИБКА 06 at the first labels; `make
+  checkcapacity` compiles a generated compiler-sized program. The label
+  prefix still steps per routine (GOST А…, then the Latin letters up to
+  W = chr(75)).
 - СЛУЖ reads `з NAME(N)` lengths in octal: an 8-zone СИТРАН is `(10)`
   (tools/pult.py writes `:o`).
 - GOST has one case: a local `f` hides the constant `F` (= false), as

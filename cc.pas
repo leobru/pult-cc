@@ -2948,7 +2948,10 @@ _);
 _( (* programme *)
  _if tok = sp _then _(  init; header; exit _);
  v2B := a21;
- v2J := T;
+ % As pasauto: each function is an autocode block, so that its labels leave
+ % AITM's name table at Е; (the function's own name is global, with *)
+ v2J := level = '1';
+ _if ~v2J _then ГГ('В;К;');
  v2V := O;
  v2T := O;
  caseN := 0;
@@ -3021,6 +3024,7 @@ _( (* programme *)
  _);
  L4225(1);
  align;
+ _if ~v2J _then ГГ('Е;К;');
  a21 := v2B;
 _);
 

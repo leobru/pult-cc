@@ -2,7 +2,7 @@
 # Every target runs dispak on private volume copies (tools/pult.py).
 PULT = python3 tools/pult.py
 
-.PHONY: all baseline test checkdriver clean
+.PHONY: all baseline test checkdriver checkcapacity clean
 all: build/cc.img build/si.img
 
 build/cc.img: cc.pas tools/togost.c tools/pult.py
@@ -26,6 +26,10 @@ test: build/cc.img build/si.img
 # `си` without СИТРАН, комп overrides, and building СИТРАН inside ПУЛЬТ
 checkdriver: build/cc.img build/si.img
 	python3 tests/driver.py
+
+# a generated program as large as the compiler's own source
+checkcapacity: build/cc.img build/si.img
+	python3 tests/capacity.py
 
 clean:
 	rm -rf build
