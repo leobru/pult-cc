@@ -2037,6 +2037,13 @@ _var r:expr; op:char; _(
  _if (e2.ty = _NIL) | (e2.ty # e1.ty) | (e1.ty@.k # kRec) _then toInt(e2);
  P13734(e1, e2);
  _);
+% a copy of an instruction list: apply links code after the last node of
+% an operand's list, so two exprs must not share one
+(* L 3 *) _function copyL(p:pInst):pInst;
+_var q:pInst; _(
+ _if p = _NIL _then copyL := _NIL
+ _else _( mkInst(q); q@ := p@; q@.nxt := copyL(p@.nxt); copyL := q _)
+ _);
 % e1 op= e2: the lvalue is used twice, so a computed address goes to a temporary
 (* L 3 *) _proced compnd(op:char; _var e1, e2:expr);
 _var e3, tm:expr; _(
@@ -2062,6 +2069,7 @@ _var e3, tm:expr; _(
    e1 := e3;
  _);
  e3 := e1;
+ e3.in := copyL(e1.in);                         % e1's WTC prefix is used again
  binop(op, e3, e2);
  assign(e1, e3);
 _);
