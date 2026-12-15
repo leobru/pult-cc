@@ -105,3 +105,10 @@ Write Git commit subjects in the past tense.
 - Output is line-buffered by АДСИС and printed only by `РR`; C `putchar('\n')`
   calls `РR`, and the program epilogue flushes a pending line (1:12 holds
   the last character written).
+- Inside expressions, build instruction lists (`emit`, `form1`, `form2`
+  with `fLAB`/`fGOTO`, `append`): `assign`, `P13734`, `compnd`, `store`
+  and `condJump` dump at once and belong to statements. An assignment
+  dumped while its expression is still a list would run before operands
+  already parsed, and unconditionally under `&&`, `||` and `?:`.
+- In emitted autocode text a word with only a left instruction is written
+  `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.

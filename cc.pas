@@ -17,6 +17,7 @@ obrace='≡241';cbrace='≡242';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='�
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
 eofc='≡172';dquote='≡134';escc='≡125';excl='≡133';amp='≡121';bar='≡120';
 caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';
+qmark='≡136';
 (*=a0*)
 icomma=',';icolon=':';ieq='=';e050='Э050';asn='СД';vm='ВМ';yta='МР';xts='СМ';
 mv='МВ';utm='СА';pi='ПИ';aox='ЛС';wtc='ИК';ntr='РА';mul='АУ';div='АД';add='АС';
@@ -1773,11 +1774,94 @@ _);
  _(
  simpVar := (e.ek = ek1) & (e.in = _NIL) & (e.inv # 5) & (e.ty # _NIL);
  _);
+% e1 = e2 inside an expression: e1 becomes a list that stores the value
+% and leaves it in A, so that it can be used under && || ?: as well
+(* L 3 *) _proced asgVal(_var e1, e2:expr);
+_var a:expr; _(
+ _if (e1.inv # 5) & (e1.ty # _NIL) _then        % one word only
+   _if (e1.ty@.k = kRec) | (e1.ty@.k = kArr) _then _( prErr(sVYR, 14); e1 := e2; exit _);
+ toInt(e2);
+ _if e1.inv = 5 _then _(                        % a byte: ЗБ returns it in A
+   useByte;
+   a := e1;
+   a.inv := 0;
+   load(a);
+   form1(fPSH, a);
+   load(e2);
+   append(a.in, e2.in);
+   form2(fVJM14, e2, 'ЗБ');
+   e2.in@.au := auSETINT;
+   e2.ty := charType;
+ _) _else _if ((e1.ek # ek1) & (e1.ek # ek2)) | (e1.ty = _NIL) _then prErr(sVYR, 13)
+ _else _if simpVar(e1) _then _(
+   load(e2);
+   emit(e2, auANY, e1.reg, ATX, e1.off);
+   e2.ty := e1.ty;
+ _) _else _(                                    % the address, then the value
+   a := e1;
+   _if a.ty = charType _then a.ty := intType;   % a char word, not its byte
+   addr(a);
+   form1(fPSH, a);
+   load(e2);
+   append(a.in, e2.in);
+   emit(e2, auANY, '17', WTC, O);
+   emit(e2, auANY, O, ATX, O);
+   e2.ty := e1.ty;
+ _);
+ e2.ek := ek3;
+ e2.inv := 0;
+ e1 := e2;
+_);
+% e1 op= e2 inside an expression; a computed address is kept in a new
+% frame word, set by a list that runs first
+(* L 3 *) _proced opAsg(op:char; _var e1, e2:expr);
+_var a, lv:expr; t:alfa; _(
+ _if simpVar(e1) _then _(
+   lv := e1;
+   binop(op, e1, e2);
+   asgVal(lv, e1);
+   exit
+ _);
+ _if (e1.inv # 5) & (e1.ek # ek1) & (e1.ek # ek2) _then _( prErr(sVYR, 13); exit _);
+ t := v2B;
+ alfAdd(v2B, 1);
+ a := e1;
+ _if e1.inv = 5 _then _(                        % the byte address
+   a.inv := 0;
+   a.ty := intType;
+   load(a);
+   emit(a, auANY, level, ATX, t);
+   e1 := [ek1, t, level, charType, _NIL, 5];
+   lv := e1;
+ _) _else _(
+   _if a.ty = charType _then a.ty := intType;
+   addr(a);
+   emit(a, auANY, level, ATX, t);
+   lv := [ek1, O, O, e1.ty, _NIL, 0];
+   emit(lv, auANY, level, WTC, t);
+   e1 := [ek1, O, O, lv.ty, _NIL, 0];
+   emit(e1, auANY, level, WTC, t);
+ _);
+ binop(op, e1, e2);
+ asgVal(lv, e1);
+ append(a.in, lv.in);
+ e1 := lv;
+_);
 (* L 3 *) _proced incdec(_var e:expr; inc, post:bool);
 _var k:int; c:expr; opn:alfa; _(
- _if ~simpVar(e) _then _( prErr(sVYR, 13); exit _);
  k := 1;
- _if (e.ty@.k = kPtr) & (e.ty@.bas # _NIL) _then k := e.ty@.bas@.sz;
+ _if e.ty # _NIL _then
+   _if (e.ty@.k = kPtr) & (e.ty@.bas # _NIL) _then k := e.ty@.bas@.sz;
+ _if ~simpVar(e) _then _(                       % ++e is e += 1, e++ is (e += 1) - 1
+   cnst(c, 1, intType);
+   _if inc _then opAsg(plus, e, c) _else opAsg(minus, e, c);
+   _if post _then _(
+     cnst(c, k, intType);
+     _if inc _then opn := SUB _else opn := ADD;
+     emit(e, auINT, O, opn, c.off);
+   _);
+   exit
+ _);
  cnst(c, k, intType);
  _if inc _then opn := ADD _else opn := SUB;
  emit(e, auANY, e.reg, XTA, e.off);
@@ -1809,7 +1893,7 @@ _var ix:expr; _(
      field(e);
      _goto loop;
    _);
-   _if ((prev = oINC) | (prev = oDEC)) & simpVar(e) _then _(
+   _if ((prev = oINC) | (prev = oDEC)) & ((e.ek = ek1) | (e.ek = ek2) | (e.inv = 5)) _then _(
      incdec(e, prev = oINC, T);
      getT;
      _goto loop;
@@ -1882,9 +1966,50 @@ _var op:char; p:int; r:expr; _(
    _goto loop;
  _)
 _);
-(* L 3 *) _proced doExpr(* _var e:expr *)+
+% the list of e, then a jump to lab if the condition e is false
+(* L 3 *) _proced jmpF(_var e:expr; lab:alfa);
  _(
+ _case e.ek _of
+ ekCONST: _( e.in := _NIL; _if e.inv = 0 _then form2(fGOTO, e, lab) _);
+ ek1, ek2: _(
+   _if e.ek = ek1 _then form1(fLD, e);
+   form2(fUZA-e.inv, e, lab);
+ _);
+ ek3: _if e.inv = 0 _then replace(e.in, e.off, lab)
+   _else _( form2(fGOTO, e, lab); form2(fLAB, e, e.off) _)
+ _end
+ _);
+% c ? a : b, a list: c, if false to l1; a; to l2; l1: b; l2:
+(* L 3 *) _proced condEx(_var e:expr);
+_var a, b:expr; l1, l2:alfa; _(
  binary(e, 1);
+ _if (tokKind # tk0) | (prev # qmark) _then exit;
+ getT;
+ toCond(e);
+ TNL(l1); TNL(l2);
+ jmpF(e, l1);
+ doExpr(a);
+ need(colon);
+ condEx(b);
+ toInt(a); toInt(b);
+ load(a); load(b);
+ _if a.ty@.k # kPtr _then
+   _if b.ty@.k = kPtr _then a.ty := b.ty
+   _else _if (a.ty # charType) | (b.ty # charType) _then a.ty := intType;
+ form2(fGOTO, a, l2);
+ form2(fLAB, a, l1);
+ append(e.in, a.in);
+ append(a.in, b.in);
+ form2(fLAB, b, l2);
+ e := [ek3, O, O, a.ty, b.in, 0];
+_);
+% an expression: a conditional one, or an assignment, = or op=
+(* L 3 *) _proced doExpr(* _var e:expr *)+
+_var r:expr; op:char; _(
+ condEx(e);
+ _if tokKind # tk0 _then exit;
+ _if prev = eq _then _( getT; doExpr(r); asgVal(e, r) _)
+ _else _if prev = oASG _then _( op := asgOp; getT; doExpr(r); opAsg(op, e, r) _);
  _);
 (* L 3 *) _proced assign(_var e1, e2:expr);
  _(
@@ -2460,13 +2585,13 @@ _( (* header *)
     write('=17ЗЧ,СД77=17АС-1,СД77=17ОВ-2,СД75=ОВ'); ГГ(c40);
     write(',17ЗЧ=17ИК-2,СЧ=17ИК-1,СД100=ЛУ'); ГГ(c377);
     write(',17СА-3=14ПБ,');
-    % ЗБ: stack top = p, A = the byte; pops p. t = 8k; the word gets
-    % (w & ~(0377<<40 >> t)) | (c<<40 >> t).
+    % ЗБ: stack top = p, A = the byte; pops p, returns the byte in A.
+    % t = 8k; the word gets (w & ~(0377<<40 >> t)) | (c<<40 >> t).
     write('ЗБ:РА3=ЛУ'); ГГ(c377);
     write(',17ЗЧ=17СЧ-2,АУ'); ГГ(inv6);
     write('=17ЗЧ,СД77=17АС-1,СД77=17ОВ-3,СД75=17ЗЧ,СЧ'); ГГ(cHi);
     write('=17ИК-1,СД100=СР'); ГГ(cAll);
-    write(',17ИК-2=ЛУ,17ЗЧ=17СЧ-4,СД30=17ИК-2,СД100=17ЛС,17ИК-2=ЗЧ,17СА-4=14ПБ,');
+    write(',17ИК-2=ЛУ,17ЗЧ=17СЧ-4,СД30=17ИК-2,СД100=17ЛС,17ИК-2=ЗЧ,17СА-4=17СЧ1,14ПБ=,');
   _);
   write('Х:Н;11,С;');
   dumpConst(pool[9], pool[poolIdx]);

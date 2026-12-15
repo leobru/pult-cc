@@ -50,18 +50,29 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored.
 
-Not yet: unions, enums, `unsigned`, floating point, function pointers, `?:`,
-assignments inside expressions, `goto`.
+Not yet: unions, enums, `unsigned`, floating point, function pointers,
+the comma operator, `goto`.
 
 ## Statements and expressions
 
 - `if`/`else`, `while`, `do`/`while`, `for`, `break`, `continue`, `return`,
   `switch` with `case`/`default` and fall-through, blocks.
 - Expression statements: `=`, `op=`, `++`/`--` (prefix or postfix), calls.
-  Inside expressions, `++`/`--` apply to simple variables only (`*p++`,
-  `n++`); `a[i]++` and `p->n++` are statements.
+  A statement `s = t;` copies a whole struct.
+- Assignments are expressions: `a = b = 0`, `while ((c = *p++) != '\0')`,
+  `n = (i += 2) * 3`. Their value is the stored value; a `char` target
+  gives the stored byte. Inside an expression the target must be one
+  word (not a struct or array: ВЫР=14) and an lvalue (ВЫР=13).
+  `++`/`--` apply to any lvalue (`a[i]++`, `--p->n`, `(*p)++`).
+- `c ? a : b` evaluates only the chosen operand. Its type is a pointer if
+  either operand is a pointer, `char` if both are `char`, else `int`.
+  `?` is GOST code 0136 (togost maps ASCII `?` to it).
+- As in C, the order of evaluation is unspecified apart from `&&`, `||`
+  and `?:`: a variable operand is read where the operator is applied, so
+  `i + (i = 5)` gives 10.
 - Operators with C precedence: `* / %`, `+ -`, `<< >>`, `< <= > >=`,
-  `== !=`, `&`, `^`, `|`, `&&`, `||` (short-circuit); unary `- + ! ~ * &`,
+  `== !=`, `&`, `^`, `|`, `&&`, `||` (short-circuit), `?:`, `= op=`
+  (right to left); unary `- + ! ~ * &`,
   casts, `sizeof` (in words, of a type or an expression; a `char` array
   counts its words), `[]`, `.`, `->`. A string literal is a `char *` to its
   packed words.
@@ -81,7 +92,7 @@ assignments inside expressions, `goto`.
 
 Bytes are loaded and stored by two helpers emitted once into the program
 when used: `ЛБ` (A = byte address, returns the byte) and `ЗБ` (stack top =
-byte address, A = the byte). They divide by 6 with a reciprocal multiply
+byte address, A = the byte; pops the address and returns the byte). They divide by 6 with a reciprocal multiply
 (`inverse`, as Pascal-autocode does for division by a constant), checked
 exact for every byte address 0..196607.
 
