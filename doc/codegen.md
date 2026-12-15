@@ -41,7 +41,9 @@ byte store is not comparable.
    and leave through АДСИС's `Е`, which loads the caller's frame through
    A; every call was followed by `13 ПИ 2; 17 СЧ 3`. Like pas2c's `C/E`,
    the helper `ВЫХ` now pops the frame and restores M2 with ПИ/ИК/ПА only,
-   so the result stays in A and nothing follows a call.
+   so the result stays in A and nothing follows a call. The frame word
+   that held the result is gone: parameters start at slot 3, after the
+   old M13, the return address and the static link.
 5. **Multiplication by a constant.** `x * 6` for every byte address of a
    `char` array goes through `ЛС Z64; АУ; 16 ПВ ЦУ`, a runtime call. A
    power of two is a shift; 6 is `(x << 1) + (x << 2)`.

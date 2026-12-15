@@ -357,7 +357,7 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  ГГ(v32@.orignm);
  write('(1)=14ПВСН,');
  _);
- _if v32@.vty = _NIL _then a31 := 3 _else  a31 := 4;
+ a31 := 3;                                    % [0..2] links, then the parameters
  v31 := ;
  _if v32@.args > 1 _then _(
   mapia(-(a31+v32@.args), v31);
@@ -1695,7 +1695,7 @@ _);
 (* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
 _var v31:expr; v37:alfa; l3v11z, v3E:int; a32, l3v18z:pInst; more:bool;
 _(
-  _if a31@.vty = _NIL _then l3v11z := 3 _else l3v11z := 4;
+  l3v11z := 3;
   _if a31@.args >= 2 _then _(
     v31.in := _NIL;
     mapia(l3v11z, v37);
@@ -2454,7 +2454,7 @@ _);
  _) _else obj1 := old;
  v28 := level;
  alfAdd(level, 1);
- _if rt = _NIL _then v27 := '3' _else v27 := '4';
+ v27 := '3';
  setup(v2L);
  params(obj1, v27);
  setup(v25);

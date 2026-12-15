@@ -115,4 +115,4 @@ Write Git commit subjects in the past tense.
 - C functions return their result in A and leave through `ВЫХ`, a helper
   emitted into every program (pas2c's `C/E` convention). АДСИС's `Е` loads
   the caller's frame through A, so the level-1 body still ends with `Е`.
-  Frame slot 3 of a function is still reserved for the old result word.
+  Parameters start at frame slot 3, after the three link words.
