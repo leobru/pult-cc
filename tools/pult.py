@@ -205,10 +205,8 @@ def build(args):
     maxadr = re.search(r"МАХАDR=(\d+)", out)
     Path(args.output).write_bytes(image)
     words = [image[i:i+6] for i in range(0, len(image), 6)]
-    used = max((i for i, w in enumerate(words) if any(w)), default=-1) + 1
     print(f"{src}: {n} GOST bytes; МАХАDR={maxadr and maxadr.group(1)}, "
-          f"{saved.group(1)} zones saved in {args.output}, "
-          f"last nonzero word {used - 1:05o}")
+          f"{saved.group(1)} zones saved in {args.output}")
     if args.same_as:
         other = Path(args.same_as).read_bytes()
         diff = [f"{i:05o}" for i in range(1, len(words))

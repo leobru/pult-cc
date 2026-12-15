@@ -5,6 +5,7 @@
 
 1. `си нов` without СИТРАН in the archive prints «СИТРАН!» (the formatter
    shows `!` as `.I` without a terminal) and compiles nothing.
+   `си нов - нтп` (no translation) does not need СИТРАН, as with ПАСК.
 2. `си нов - комп аа` takes the translator from archive file АА.
 3. `пас нов - комп ситран`, with the unmodified ПАСК, compiles C.
 4. `пас нов - па зонгп ситран` builds cc.pas into СИТРАН inside ПУЛЬТ;
@@ -40,6 +41,9 @@ def session(cmd, files, src=PUTCHAR, timeout=60):
 
 _, out = session("си нов", [("си", SI)])
 check("си without СИТРАН", re.search(r"СИТРАН *(!|\.I)", out) and "СИ-АВТОКОД" not in out, out)
+
+_, out = session("си нов - нтп", [("си", SI)])
+check("си - нтп without СИТРАН", "ВСЕ СДЕЛАНО" in out and "СИТРАН" not in out, out)
 
 _, out = session("си нов - комп аа", [("си", SI), ("аа", CC)])
 check("си - комп АА", extract(out) == WANT, out)

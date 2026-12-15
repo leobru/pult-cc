@@ -183,7 +183,7 @@ doc/driver.md.
   `:::` signature. ПАСК (2248:01050) has it and relocates itself to page 33,
   so a copy of ПАСК in the archive runs as `си`.
 - ПАСК's option `комп NAME` already loads the translator from an archive
-  file. The copy (tools/mksi.py, 10 words) makes `комп СИТРАН` the default:
+  file. The copy (tools/mksi.py, 9 words) makes `комп СИТРАН` the default:
   descriptor 01144-01145 becomes СИТРАН / 0, and a hook in the free area
   at 01700 looks the name up through ПАСК's own filenm when no `комп` was
   given.

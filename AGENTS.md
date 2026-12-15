@@ -71,6 +71,8 @@ Write Git commit subjects in the past tense.
   packed by СИ itself (ЛБ/ЗБ, doc/language.md).
 - `пас нов - па ...` sends the compiler's messages to the printout, which
   dispak `-q` suppresses; pult.py therefore runs dispak without `-q`.
+- MAXADR (apparently inclusive): 27777 for the Pascal tag, which fills
+  all 014 zones; 30000 with the December fixes alone (ЗОНГП then wants 015).
 - The C translator is 7 zones (MAXADR 14164 of the 014 zones ПАСК can
   load); only those zones are saved and put into СИТРАН. ПАСК reads as many
   zones as the descriptor (or the archive entry) gives, so the rest of

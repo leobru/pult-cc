@@ -13,10 +13,11 @@ pascmp (01144: name, НУЗЗЗЗ, length). СИ changes:
   01144  name КВСЕ -> СИТРАН
   01145  НУЗЗЗЗ 400101 -> 0, meaning "not looked up yet"
   00472  rdpasc: `сч tpflag; по skip` -> `пб 1700`
-  01700  hook in the free area (пам 310 at 01440-01747): if pascmp's
-         НУЗЗЗЗ is still 0 (no КОМП option), look the name up with filenm
-         as КОМП does, then run the replaced instructions and continue at
-         00473. A missing СИТРАН ends with filenm's own message.
+  01700  hook in the free area (пам 310 at 01440-01747): first the
+         replaced test (no translation: go to skip, 00526); then, if
+         pascmp's НУЗЗЗЗ is still 0 (no КОМП option), look the name up with
+         filenm as КОМП does, which returns to 00473. A missing СИТРАН
+         ends with filenm's own message.
 
 Addresses are offsets in the zone; the code runs at 066000 with M6 = 066000.
 Every patched word is checked against its old value first.
@@ -49,13 +50,12 @@ PATCHES = [
     (0o0472, insn(0o30101116, 0o32600526), insn(0o33001700, 0o02200000)),
     (0o1144, gost("КВСЕ"), gost(TRANSLATOR)),
     (0o1145, 0o400101, 0),
-    (0o1700, 0, insn(0o30101145, 0o32701705)),   # сч 1145(6); пе 1705(6)
-    (0o1701, 0, insn(0o30101144, 0o30000032)),   # сч 1144(6); зп 32(6)  CMD
-    (0o1702, 0, insn(0o32200000, 0o22401144)),   # мода (6);   уиа 1144(4)
-    (0o1703, 0, insn(0o32200000, 0o16401705)),   # мода (6);   уиа 1705(3)
-    (0o1704, 0, insn(0o33000273, 0o02200000)),   # пб 273(6)   filenm
-    (0o1705, 0, insn(0o30101116, 0o32600526)),   # сч 1116(6); по 526(6)
-    (0o1706, 0, insn(0o33000473, 0o02200000)),   # пб 473(6)
+    (0o1700, 0, insn(0o30101116, 0o32600526)),   # сч 1116(6); по 526(6)  no translation
+    (0o1701, 0, insn(0o30101145, 0o32700473)),   # сч 1145(6); пе 473(6)  комп given
+    (0o1702, 0, insn(0o30101144, 0o30000032)),   # сч 1144(6); зп 32(6)   CMD
+    (0o1703, 0, insn(0o32200000, 0o22401144)),   # мода (6);   уиа 1144(4) descriptor
+    (0o1704, 0, insn(0o32200000, 0o16400473)),   # мода (6);   уиа 473(3)  return
+    (0o1705, 0, insn(0o33000273, 0o02200000)),   # пб 273(6)   filenm
 ]
 
 

@@ -6,7 +6,7 @@ in the current archive:
 
 | file | zones | contents |
 |---|---|---|
-| СИ | 1 | the driver: a copy of ПАСК (2248:01050) with 10 words changed, build/si.img |
+| СИ | 1 | the driver: a copy of ПАСК (2248:01050) with 9 words changed, build/si.img |
 | СИТРАН | 7 | the C translator, the image of cc.pas, build/cc.img |
 
 No system volume is changed, so `пас` and every other command stay as
@@ -33,16 +33,15 @@ same lookup as for source files). СИ makes `комп СИТРАН` the default
 | 00472 (rdpasc) | `сч 1116(6); по 526(6)` | `пб 1700(6)` |
 | 01144 | КВСЕ | СИТРАН |
 | 01145 | 400101 | 0: not looked up |
-| 01700-01706 | zero (`пам 310`) | hook, below |
+| 01700-01705 | zero (`пам 310`) | hook, below |
 
 ```
-01700  сч 1145(6)  ; пе 1705(6)    НУЗЗЗЗ set by комп: skip the lookup
-01701  сч 1144(6)  ; зп 32(6)      CMD := СИТРАН
-01702  мода (6)    ; уиа 1144(4)   descriptor to fill
-01703  мода (6)    ; уиа 1705(3)   return address
-01704  пб 273(6)                   filenm
-01705  сч 1116(6)  ; по 526(6)     the two replaced instructions
-01706  пб 473(6)
+01700  сч 1116(6)  ; по 526(6)     no translation (нтп): skip, as ПАСК did
+01701  сч 1145(6)  ; пе 473(6)     НУЗЗЗЗ set by комп: no lookup
+01702  сч 1144(6)  ; зп 32(6)      CMD := СИТРАН
+01703  мода (6)    ; уиа 1144(4)   descriptor to fill
+01704  мода (6)    ; уиа 473(3)    filenm returns to 00473
+01705  пб 273(6)                   filenm
 ```
 
 filenm stores the file's НУЗЗЗЗ and true length in the descriptor, so the
