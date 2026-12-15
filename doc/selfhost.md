@@ -159,6 +159,10 @@ compiler calls. Names are at most 6 characters.
 
 ## Order of work
 
+Constant expressions (array sizes, case labels, enum values) are
+evaluated at compile time, as C requires (test 21_constexpr).
+
+
 1. `enum` and multi-character constants, under the literal-encoding pragma
    (GOST/ITM/KOI-7). This is enough to translate the whole declaration
    part. Fix forward struct tags (item 4) at the same time. Done in

@@ -85,9 +85,13 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - `enum [tag] { name [= c], ... }` declares `int` constants, numbered from
   0 or from the previous value plus 1. `enum tag` is `int`, and the tag is
   not checked.
-- Array sizes, case labels and enum values are single constants: an
-  optional `-`, then a number, a character constant or an enum constant.
-  Expressions such as `N + 1` are not accepted there yet.
+- Array sizes, case labels and enum values are constant expressions,
+  evaluated at compile time (`int t[N + 1]`, `case 'A' + 1:`,
+  `enum { M = N * 2 + 1 }`). Every operator with constant integer operands
+  is folded, anywhere: `+ - * / % & | ^ << >> ~ !` and the comparisons,
+  with C's rules for `/` and `%`. A word that is not an integer (any of its
+  top 7 bits set, such as `'ABCDEF'`) is folded only by `& | ^`; other
+  operators on it are left to run time.
 - `void` as a function result, and `f(void)` for no parameters.
 - Global and local variables, with initializers. Globals start as zero
   (every word, so an uninitialized `char` array holds the character `0`,

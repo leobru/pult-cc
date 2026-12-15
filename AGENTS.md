@@ -119,6 +119,10 @@ Write Git commit subjects in the past tense.
   W = chr(75)).
 - СЛУЖ reads `з NAME(N)` lengths in octal: an 8-zone СИТРАН is `(10)`
   (tools/pult.py writes `:o`).
+- In pasauto, `ord(a = b)` and `ord(a >= b)` on integers give an
+  unnormalized condition, not 0/1; write `if … then x := 1 else x := 0`.
+  `&` and `|` on integers are refused even with `c-`; use the `word`
+  record's `bitset` field (`*` is ЛУ, `+` is ЛС).
 - GOST has one case: a local `f` hides the constant `F` (= false), as
   in `spec`; write `false` there. ПАРАМ=5 is the symptom.
 - In emitted autocode text a word with only a left instruction is written

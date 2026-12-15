@@ -899,20 +899,17 @@ _var v31:int; _(
     getConst := pool[v31];
  _)
 _);
-% A constant of a declarator, a case label or an enum: [-] a number, a
-% character constant or an enum constant. The token stays current.
+(* L 3 *) _proced doExpr(_var e:expr);+
+(* L 3 *) _proced binop(op:char; _var e, r:expr);+
+% A constant expression of a declarator, a case label or an enum,
+% evaluated now (binop and unary fold constant operands); F if it is not
+% a constant. Leaves the token after it.
 (* L 3 *) _function constant(_var v:int):bool;
-_var neg, ok:bool; _(
- neg := (tokKind = tk0) & (prev = minus);
- _if neg _then getT;
- ok := T;
- _if (tokKind = tkInt) | (tokKind = tkChar) _then v := ival
- _else _if (tokKind = tkIdent) & (curId # _NIL) _then _(
-   _if (curId@.cl = cConst) & (curId@.bas = _NIL) _then v := getConst(curId@.eoff)
-   _else ok := F
- _) _else ok := F;
- _if neg _then v := -v;
- constant := ok;
+_var e:expr; _(
+ doExpr(e);
+ _if (e.ek = ekCONST) & (e.ty = boolType) _then _( v := e.inv; constant := T _)
+ _else _if (e.ek = ekCONST) & (e.in = _NIL) _then _( v := getConst(e.off); constant := T _)
+ _else _( v := 0; constant := F _)
 _);
 (* L 3 *) _function typeCheck(t1, t2:idptr):bool;
 _label 7355;
@@ -1012,7 +1009,6 @@ _var d:_array [1..8] _of int; n:int; _(
    _else _(
      n := n+1;
      _if ~constant(d[n]) _then prErr(sOPIS, 4);
-     getT;
    _);
    need(cbrack);
  _);
@@ -1044,7 +1040,6 @@ _(
      _if (tokKind = tk0) & (prev = eq) _then _(
        getT;
        _if ~constant(sz) _then prErr(sOPIS, 11);
-       getT;
      _);
      new(r; eoff);
      r@ := [nm, level, idTable[h], _NIL, cConst];
@@ -1594,8 +1589,6 @@ _);
  e := [ekCONST, O, 0, t, _NIL, 0];
  putConst(e.off, F);
  _);
-(* L 3 *) _proced doExpr(_var e:expr);+
-(* L 3 *) _proced binop(op:char; _var e, r:expr);+
 % A byte lvalue (a char of a packed array or under a char *) is the
 % expression of its byte address, word*6+k, marked with inv = 5;
 % the helpers ЛБ and ЗБ load and store it.
@@ -1645,7 +1638,9 @@ _var r:expr; _(
    e.ek := ek3;
    e.ty := charType;
  _) _else _if e.ty = _NIL _then _( prErr(sVYR, 2); e.ty := intType _)
- _else _if e.ty = boolType _then _( load(e); e.ty := intType _)
+ _else _if e.ty = boolType _then _(
+   _if e.ek = ekCONST _then cnst(e, e.inv, intType) _else _( load(e); e.ty := intType _)
+ _)
  _else _if e.ty@.k = kArr _then _(
    _if e.ty@.bas = charType _then _(            % a char array: a byte pointer
      addr(e);
@@ -1683,7 +1678,7 @@ _var r:expr; n:int; _(
  _)
 _);
 (* L 3 *) _proced binop(* op:char; _var e, r:expr *)+
-_var pt:idptr; s:int; v:expr; _(
+_var pt:idptr; s, a, b:int; v:expr; ok:bool; x, y:word; _(
  _if (op = oANDL) | (op = oORL) _then _(
    toCond(e); toCond(r);
    P13176(op = oORL, e, r);
@@ -1691,6 +1686,48 @@ _var pt:idptr; s:int; v:expr; _(
    exit
  _);
  toInt(e); toInt(r);
+ _if (e.ek = ekCONST) & (r.ek = ekCONST) & (e.ty@.k # kPtr) & (r.ty@.k # kPtr) _then _(
+   % both constant: evaluated now, as C requires (cf. ccom's mkExprFold)
+   a := getConst(e.off); b := getConst(r.off);
+   % arithmetic only on integers: a word with any of its top 7 bits set
+   % (set elements 0..6) is not one, as 'ABCDEF' or 07760000000000377
+   x.i := a; y.i := b;
+   ok := (x.b*[0..6] = []) & (y.b*[0..6] = []);
+   _if (op = amp) | (op = bar) | (op = caret) _then ok := T;
+   _if ~ok _then
+   _else _if op = plus _then a := a+b
+   _else _if op = minus _then a := a-b
+   _else _if op = star _then a := a*b
+   _else _if (op = slash) | (op = percnt) _then _(
+     _if b = 0 _then _( prErr(sVYR, 15); b := 1 _);
+     s := abs(a) _div abs(b);
+     _if op = percnt _then s := abs(a)-s*abs(b);
+     _if op = slash _then _( _if (a < 0) # (b < 0) _then s := -s _)
+     _else _if a < 0 _then s := -s;
+     a := s
+   _) _else _if (op = amp) | (op = bar) | (op = caret) _then _(
+     x.i := a; y.i := b;                        % words as sets: ЛУ, ЛС
+     _if op = amp _then x.b := x.b*y.b
+     _else _if op = bar _then x.b := x.b+y.b
+     _else x.b := (x.b+y.b)-(x.b*y.b);
+     a := x.i
+   _)
+   _else _if op = oSHL _then _( _while b > 0 _do _( a := a*2; b := b-1 _) _)
+   _else _if (op = oSHR) & (a >= 0) _then _( _while b > 0 _do _( a := a _div 2; b := b-1 _) _)
+   _else _if (op = oEQ) | (op = oNE) | (op = lt) | (op = gt) | (op = chr(78))
+   | (op = chr(79)) _then _(
+     % not ord(a = b): pasauto leaves such a condition unnormalized
+     _if op = oEQ _then ok := a = b
+     _else _if op = oNE _then ok := a # b
+     _else _if op = lt _then ok := a < b
+     _else _if op = gt _then ok := a > b
+     _else _if op = chr(78) _then ok := a <= b
+     _else ok := a >= b;
+     _if ok _then a := 1 _else a := 0;
+     ok := T
+   _) _else ok := F;
+   _if ok _then _( cnst(e, a, intType); exit _);
+ _);
  pt := _NIL;
  _if (op = plus) | (op = minus) _then _(
    _if (op = plus) & (r.ty@.k = kPtr) & (e.ty@.k # kPtr) _then _( v := e; e := r; r := v _);
@@ -2171,7 +2208,9 @@ _var op:char; ct:idptr; r:expr; _(
    _) _else _if op = plus _then toInt(e)
    _else _if op = excl _then _( toCond(e); e.inv := ord(odd(e.inv+1)) _)
    _else _if op = tilde _then _(
-     toInt(e); load(e); cnst(r, -1, intType); apply(AEX, T, e, r, 0); e.ty := intType
+     toInt(e);
+     _if e.ek = ekCONST _then cnst(e, -getConst(e.off)-1, intType)
+     _else _( load(e); cnst(r, -1, intType); apply(AEX, T, e, r, 0); e.ty := intType _)
    _) _else _if op = star _then deref(e)
    _else _if (op = oINC) | (op = oDEC) _then incdec(e, op = oINC, F)
    _else addr(e);
@@ -2695,8 +2734,7 @@ _( (* stmt *)
        caseL[caseN] := l1;
        cv.i := k;
        putConst(caseC[caseN], F);
-     _) _else swDef := l1;
-     getT;
+     _) _else _( swDef := l1; getT _);
      need(colon);
      metka(l1);
      exit
