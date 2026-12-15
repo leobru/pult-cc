@@ -72,7 +72,8 @@ Minimal C:
     packed char element code (verified by packtest).
   - Pointers to word types are word addresses.
   - `char *` is a byte index (word×6+k), as in P2C.
-  - Arrays, `struct` (word-aligned fields, no bit-fields) and `typedef`.
+  - Arrays, `struct` (word-aligned fields; bit fields were added later,
+    see doc/language.md) and `typedef`.
   - `float`, `unsigned`, `union`, `enum`, sets, nested functions and
     function pointers are deferred.
 - **Identifiers:** a letter, then letters and digits. Every GOST letter is

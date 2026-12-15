@@ -1088,7 +1088,7 @@ _);
 % Declaration specifiers: int, char, void (t = nil), struct, a typedef name.
 % Reads the next token with lookup 0, for a declarator name.
 (*=c- L 3 *) _proced spec(_var t:idptr);
-_var r, f, ft, ft2, old, g:idptr; nm, fn:alfa; sz, h, bs, i:int; more, un:bool;
+_var r, f, ft, ft2, old, g, bt:idptr; nm, fn:alfa; sz, h, bs, i, bl, bw, k:int; more, un:bool;
 (*=c+*)
 _(
  _if tokKind = tkIdent _then _(
@@ -1151,12 +1151,46 @@ _(
        _else _( r@ := [nm, level, idTable[h], _NIL, cType, 0, kRec]; idTable[h] := r _);
      _);
      sz := 0;
+     bl := 0;                                   % bits left in the word of bit fields
      getT;
      _while (tokKind # tk0) | ((prev # cbrace) & (prev # eofc)) _do _(
        spec(ft);
        _repeat
-         declr(ft, fn, ft2, h, old);
+         _if (tokKind = tk0) & (prev = colon) _then _( fn := O; ft2 := ft _)  % unnamed
+         _else declr(ft, fn, ft2, h, old);
          _if ft2 = _NIL _then _( prErr(sOPIS, 2); ft2 := intType _);
+         _if (tokKind = tk0) & (prev = colon) _then _(
+           % a bit field, as pas2c: from the high end of a word down; one
+           % that does not fit starts the next word, an ordinary member
+           % ends the run, width 0 too. Its type is a kRng over the declared
+           % type, lo the shift of its low bit, hi its width (1..40)
+           getT;
+           _if ~constant(i) _then prErr(sOPIS, 27)
+           _else _if (ft2 # intType) & (ft2 # charType) & (ft2 # alfaType) _then prErr(sOPIS, 28)
+           _else _if (i < 0) | (i > 40) | ((i = 0) & (fn # O)) _then prErr(sOPIS, 29)
+           _else _if i = 0 _then bl := 0
+           _else _(
+             _if un _then _( bs := 0; k := 48-i; _if sz < 1 _then sz := 1 _)
+             _else _(
+               _if i > bl _then _( bw := sz; sz := sz+1; bl := 48 _);
+               bl := bl-i;
+               k := bl;
+               bs := bw
+             _);
+             _if fn # O _then _(
+               new(bt);
+               bt@ := [O, level, _NIL, ft2, cType, 1, kRng];
+               bt@.lo := k;
+               bt@.hi := i;
+               new(f; fld8);
+               f@ := [fn, level, idTabA[h], _NIL, cField, _NIL, , r];
+               idTabA[h] := f;
+               f@.fld6 := bt;
+               f@.hi := bs;
+             _)
+           _)
+         _) _else _(
+         bl := 0;
          _if un _then bs := 0 _else bs := sz;     % the offset of this member
          _if (fn = O) & (ft2@.k = kRec) _then _(  % an anonymous struct or union:
            i := 0;                              % its fields become ours
@@ -1183,6 +1217,7 @@ _(
          _);
          _if ~un _then sz := sz+ft2@.sz
          _else _if ft2@.sz > sz _then sz := ft2@.sz;
+         _);
          more := (tokKind = tk0) & (prev = comma);
          _if more _then _( lookup := 0; getT _)
        _until ~more;
@@ -1667,6 +1702,12 @@ _);
  e := [ekCONST, O, 0, t, _NIL, 0];
  putConst(e.off, F);
  _);
+% A bit field's type: a kRng (see spec)
+(* L 3 *) _function isBits(t:idptr):bool;
+ _( isBits := false; _if t # _NIL _then isBits := t@.k = kRng _);
+% 2^w-1, the mask of a field of w bits
+(* L 3 *) _function bitMask(w:int):int;
+_var m:int; _( m := 1; _while w > 0 _do _( m := m*2; w := w-1 _); bitMask := m-1 _);
 (* L 3 *) _proced toInt(_var e:expr);+
 % A value as a real: an int through АДСИС's R, which leaves real mode
 (* L 3 *) _proced toReal(_var e:expr);
@@ -1709,6 +1750,7 @@ _var r:expr; isCh:bool; _(
    exit
  _);
  _if (e.ek # ek1) & (e.ek # ek2) _then prErr(sVYR, 1);
+ _if isBits(e.ty) _then prErr(sVYR, 16);         % & of a bit field
  isCh := e.ty = charType;
  L12445(e);
  e.ek := ek3;
@@ -1724,7 +1766,7 @@ _var r:expr; isCh:bool; _(
  _);
 % an arithmetic value: a condition becomes 0 or 1, an array its address
 (* L 3 *) _proced toInt(* _var e:expr *)+
-_var r:expr; x:word; n:int; _(
+_var r, e2b:expr; x:word; n:int; _(
  _if e.ty = realType _then _(                   % toward zero, as C: TR(|x|), sign of x
    _if (e.ek = ekCONST) & (e.in = _NIL) _then _(
      x.i := getConst(e.off);
@@ -1738,6 +1780,17 @@ _var r:expr; x:word; n:int; _(
      emit(e, auINT, '17', AVX, O);
      e.ty := intType
    _)
+ _) _else _if isBits(e.ty) _then _(              % word >> shift, & mask
+   n := e.ty@.lo;
+   x.i := e.ty@.hi;
+   r.ty := e.ty@.bas;
+   e.ty := intType;
+   load(e);
+   _if n > 0 _then P12422(O, ASN, 64+n, e);
+   _if n+x.i < 48 _then _( cnst(e2b, bitMask(x.i), intType); apply(AAX, T, e, e2b, 0) _);
+   e.ty := r.ty;
+   e.ek := ek3;
+   e.inv := 0
  _) _else _if e.inv = 5 _then _(                         % load a byte
    useByte;
    e.inv := 0;
@@ -2235,11 +2288,53 @@ _);
 (* L 3 *) _function simpVar(_var e:expr):bool;
  _(
  simpVar := (e.ek = ek1) & (e.in = _NIL) & (e.inv # 5) & (e.ty # _NIL);
+ _if isBits(e.ty) _then simpVar := false;
  _);
 % e1 = e2 inside an expression: e1 becomes a list that stores the value
 % and leaves it in A, so that it can be used under && || ?: as well
+% e1 = e2 for a bit field e1 of shift s, width w, mask m: a list whose value
+% is v = e2 & m, which it pushes; the word W then becomes
+% W ^ ((((W >> s) ^ v) & m) << s), with only small constants. A computed
+% address goes to a frame temporary first
+(* L 3 *) _proced bitAsg(_var e1, e2:expr);
+_var a, w, mk:expr; s, n:int; t:alfa; _(
+ s := e1.ty@.lo;
+ n := e1.ty@.hi;
+ conv(e1.ty@.bas, e2);
+ load(e2);
+ cnst(mk, bitMask(n), intType);
+ emit(e2, auANY, O, AAX, mk.off);
+ emit(e2, auANY, '17', ATX, O);                 % v, the result
+ a := e1;
+ a.ty := intType;
+ _if (a.ek = ek1) & (a.in = _NIL) _then _( w := a; t := O _)
+ _else _(
+   t := v2B;
+   alfAdd(v2B, 1);
+   addr(a);
+   emit(a, auANY, level, ATX, t);
+   append(e2.in, a.in);
+   e2.in := a.in;
+   w := [ek1, O, O, intType, _NIL, 0]
+ _);
+ _if t # O _then emit(e2, auANY, level, WTC, t);
+ emit(e2, auANY, w.reg, XTA, w.off);
+ _if s > 0 _then P12422(O, ASN, 64+s, e2);
+ emit(e2, auANY, '17', AEX, '-1');              % v, not popped
+ emit(e2, auANY, O, AAX, mk.off);
+ _if s > 0 _then P12422(O, ASN, 64-s, e2);
+ _if t # O _then emit(e2, auANY, level, WTC, t);
+ emit(e2, auANY, w.reg, AEX, w.off);
+ _if t # O _then emit(e2, auANY, level, WTC, t);
+ emit(e2, auANY, w.reg, ATX, w.off);
+ emit(e2, auANY, '17', XTA, O);
+ e2.ek := ek3;
+ e2.ty := e1.ty@.bas;
+ e2.inv := 0;
+_);
 (* L 3 *) _proced asgVal(_var e1, e2:expr);
 _var a:expr; _(
+ _if isBits(e1.ty) _then _( bitAsg(e1, e2); e1 := e2; exit _);
  _if (e1.inv # 5) & (e1.ty # _NIL) _then        % one word only
    _if (e1.ty@.k = kRec) | (e1.ty@.k = kArr) _then _( prErr(sVYR, 14); e1 := e2; exit _);
  conv(e1.ty, e2);
@@ -2296,7 +2391,7 @@ _var a, lv:expr; t:alfa; _(
    e1 := [ek1, t, level, charType, _NIL, 5];
    lv := e1;
  _) _else _(
-   _if a.ty = charType _then a.ty := intType;
+   _if (a.ty = charType) | isBits(a.ty) _then a.ty := intType;
    addr(a);
    emit(a, auANY, level, ATX, t);
    lv := [ek1, O, O, e1.ty, _NIL, 0];
@@ -2546,6 +2641,7 @@ _var r:expr; op:char; _(
    exit
  _);
  _if (e1.ek # ek1) & (e1.ek # ek2) _then prErr(sOPER, 1);
+ _if isBits(e1.ty) _then _( bitAsg(e1, e2); dump(e2.in); exit _);
  _if (e2.ty = _NIL) | (e2.ty # e1.ty) | (e1.ty@.k # kRec) _then conv(e1.ty, e2);
  P13734(e1, e2);
  _);

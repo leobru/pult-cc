@@ -84,6 +84,21 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   adds its fields to the enclosing type at its offset, so
   `struct id { int cl; union { struct { int sz; }; struct { struct id
   *vty; }; }; }` has `p->sz` and `p->vty` in the same word.
+- Bit fields, as pas2c's C spelling: `struct { unsigned a : 6, b : 18;
+  int c : 16; char tail; }`. They fill a word from its high end down
+  (the first field's low bit is at 48 − width); a field that does not fit
+  in what is left of the word starts the next word, and an ordinary member
+  takes words of its own as usual (pas2c also packs narrow ordinary
+  members after a bit field; СИ does not). `int : n;` leaves n bits
+  unused, `int : 0;` ends the word. Types `int`, `unsigned` and `char`,
+  widths 1..40 (the masks stay within an `int` constant); in a union every
+  bit field starts at the high end of word 0. A field reads as its bits
+  without sign extension: `СЧ word; СД 64+s; ЛУ m` with m = 2^w − 1. A store
+  keeps the other bits, `W ^ ((((W >> s) ^ v) & m) << s)`, and its value is
+  `v & m`; a computed address goes to a frame word first, so `p->f++`,
+  `a[i].f += 2` and `x = (s.f = 5)` work. `&` of a bit field: ВЫР=16.
+  Errors: ОПИС=27 (no constant width), 28 (not int, unsigned or char),
+  29 (width out of 1..40, or 0 with a name).
 - `enum [tag] { name [= c], ... }` declares `int` constants, numbered from
   0 or from the previous value plus 1. `enum tag` is `int`, and the tag is
   not checked.

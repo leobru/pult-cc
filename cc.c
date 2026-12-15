@@ -2117,12 +2117,16 @@ void programme(unsigned *a21, struct ident **a22)
     struct ident *ft2;
     struct ident *old;
     struct ident *g;
+    struct ident *bt;
     unsigned nm;
     unsigned fn;
     int sz;
     int h;
     int bs;
     int i;
+    int bl;
+    int bw;
+    int k;
     int more;
     int un;
     if (tokKind == tkIdent)
@@ -2271,76 +2275,159 @@ void programme(unsigned *a21, struct ident **a22)
                               }
                           }
                         sz = 0;
+                        bl = 0;
+                        /* bits left in the word of bit fields */
                         getT();
                         while (((tokKind != tk0)) || ((((prev != cbrace)) && ((prev != eofc)))))
                           {
                             spec(&ft);
                             do {
-                              declr(ft, &fn, &ft2, &h, &old);
+                              if (((tokKind == tk0)) && ((prev == colon)))
+                                {
+                                  fn = O;
+                                  ft2 = ft;
+                                }
+                              else
+                                declr(ft, &fn, &ft2, &h, &old);
                               if (ft2 == 0)
                                 {
                                   prErr(sOPIS, 2);
                                   ft2 = intType;
                                 }
-                              if (un)
-                                bs = 0;
-                              else
-                                bs = sz;
-                              /* the offset of this member */
-                              if (((fn == O)) && ((ft2->k == kRec)))
+                              if (((tokKind == tk0)) && ((prev == colon)))
                                 {
-                                  /* an anonymous struct or union: */
-                                  i = 0;
-                                  /* its fields become ours */
-                                  while (i <= 127)
-                                    {
-                                      f = idTabA[i];
-                                      while (f != 0)
-                                        {
-                                          if (((f->cl == cField)) && ((f->fld7 == ft2)))
-                                            {
-                                              g = (struct ident *)malloc(9);
+                                  /* a bit field, as pas2c: from the high end of a word down; one */
+                                  /* that does not fit starts the next word, an ordinary member */
+                                  /* ends the run, width 0 too. Its type is a kRng over the declared */
+                                  /* type, lo the shift of its low bit, hi its width (1..40) */
+                                  getT();
+                                  if (!constant(&i))
+                                    prErr(sOPIS, 27);
+                                  else
+                                    if ((((ft2 != intType)) && ((ft2 != charType))) && ((ft2 != alfaType)))
+                                      prErr(sOPIS, 28);
+                                    else
+                                      if ((((i < 0)) || ((i > 40))) || ((((i == 0)) && ((fn != O)))))
+                                        prErr(sOPIS, 29);
+                                      else
+                                        if (i == 0)
+                                          bl = 0;
+                                        else
+                                          {
+                                            if (un)
                                               {
-                                                register struct ident *rp = g;
-                                                rp->nm = f->nm;
-                                                rp->lev = level;
-                                                rp->nxt = idTabA[i];
-                                                rp->bas = 0;
-                                                rp->cl = cField;
-                                                rp->sz = 0;
-                                                rp->lo = r;
+                                                bs = 0;
+                                                k = 48 - i;
+                                                if (sz < 1)
+                                                  sz = 1;
                                               }
-                                              idTabA[i] = g;
-                                              g->fld6 = f->fld6;
-                                              g->hi = f->hi + bs;
-                                            }
-                                          f = f->nxt;
-                                        }
-                                      i = i + 1;
-                                    }
+                                            else
+                                              {
+                                                if (i > bl)
+                                                  {
+                                                    bw = sz;
+                                                    sz = sz + 1;
+                                                    bl = 48;
+                                                  }
+                                                bl = bl - i;
+                                                k = bl;
+                                                bs = bw;
+                                              }
+                                            if (fn != O)
+                                              {
+                                                bt = (struct ident *)malloc(13);
+                                                {
+                                                  register struct ident *rp = bt;
+                                                  rp->nm = O;
+                                                  rp->lev = level;
+                                                  rp->nxt = 0;
+                                                  rp->bas = ft2;
+                                                  rp->cl = cType;
+                                                  rp->sz = 1;
+                                                  rp->k = kRng;
+                                                }
+                                                bt->lo = k;
+                                                bt->hi = i;
+                                                f = (struct ident *)malloc(9);
+                                                {
+                                                  register struct ident *rp = f;
+                                                  rp->nm = fn;
+                                                  rp->lev = level;
+                                                  rp->nxt = idTabA[h];
+                                                  rp->bas = 0;
+                                                  rp->cl = cField;
+                                                  rp->sz = 0;
+                                                  rp->lo = r;
+                                                }
+                                                idTabA[h] = f;
+                                                f->fld6 = bt;
+                                                f->hi = bs;
+                                              }
+                                          }
                                 }
                               else
                                 {
-                                  f = (struct ident *)malloc(9);
-                                  {
-                                    register struct ident *rp = f;
-                                    rp->nm = fn;
-                                    rp->lev = level;
-                                    rp->nxt = idTabA[h];
-                                    rp->bas = 0;
-                                    rp->cl = cField;
-                                    rp->sz = 0;
-                                    rp->lo = r;
-                                  }
-                                  idTabA[h] = f;
-                                  f->fld6 = ft2;
-                                  f->hi = bs;
+                                  bl = 0;
+                                  if (un)
+                                    bs = 0;
+                                  else
+                                    bs = sz;
+                                  /* the offset of this member */
+                                  if (((fn == O)) && ((ft2->k == kRec)))
+                                    {
+                                      /* an anonymous struct or union: */
+                                      i = 0;
+                                      /* its fields become ours */
+                                      while (i <= 127)
+                                        {
+                                          f = idTabA[i];
+                                          while (f != 0)
+                                            {
+                                              if (((f->cl == cField)) && ((f->fld7 == ft2)))
+                                                {
+                                                  g = (struct ident *)malloc(9);
+                                                  {
+                                                    register struct ident *rp = g;
+                                                    rp->nm = f->nm;
+                                                    rp->lev = level;
+                                                    rp->nxt = idTabA[i];
+                                                    rp->bas = 0;
+                                                    rp->cl = cField;
+                                                    rp->sz = 0;
+                                                    rp->lo = r;
+                                                  }
+                                                  idTabA[i] = g;
+                                                  g->fld6 = f->fld6;
+                                                  g->hi = f->hi + bs;
+                                                }
+                                              f = f->nxt;
+                                            }
+                                          i = i + 1;
+                                        }
+                                    }
+                                  else
+                                    {
+                                      f = (struct ident *)malloc(9);
+                                      {
+                                        register struct ident *rp = f;
+                                        rp->nm = fn;
+                                        rp->lev = level;
+                                        rp->nxt = idTabA[h];
+                                        rp->bas = 0;
+                                        rp->cl = cField;
+                                        rp->sz = 0;
+                                        rp->lo = r;
+                                      }
+                                      idTabA[h] = f;
+                                      f->fld6 = ft2;
+                                      f->hi = bs;
+                                    }
+                                  if (!un)
+                                    sz = sz + ft2->sz;
+                                  else
+                                    if (ft2->sz > sz)
+                                      sz = ft2->sz;
                                 }
-                              if (!un)
-                                sz = sz + ft2->sz;
-                              else
-                                if (ft2->sz > sz)
-                                  sz = ft2->sz;
                               more = ((tokKind == tk0)) && ((prev == comma));
                               if (more)
                                 {
@@ -3452,6 +3539,27 @@ void programme(unsigned *a21, struct ident **a22)
     }
     putConst(&(*e).off, F);
   }
+  int isBits(struct ident *t)
+  {
+    int rsl;
+    rsl = 0;
+    if (t != 0)
+      rsl = t->k == kRng;
+    return rsl;
+  }
+  int bitMask(int w)
+  {
+    int rsl;
+    int m;
+    m = 1;
+    while (w > 0)
+      {
+        m = m * 2;
+        w = w - 1;
+      }
+    rsl = m - 1;
+    return rsl;
+  }
   void toReal(struct expr *e)
   {
     struct word x;
@@ -3508,6 +3616,9 @@ void programme(unsigned *a21, struct ident **a22)
       }
     if ((((*e).ek != ek1)) && (((*e).ek != ek2)))
       prErr(sVYR, 1);
+    if (isBits((*e).ty))
+      prErr(sVYR, 16);
+    /* & of a bit field */
     isCh = (*e).ty == charType;
     L12445(e);
     (*e).ek = ek3;
@@ -3528,6 +3639,7 @@ void programme(unsigned *a21, struct ident **a22)
   void toInt(struct expr *e)
   {
     struct expr r;
+    struct expr e2b;
     struct word x;
     int n;
     if ((*e).ty == realType)
@@ -3553,55 +3665,75 @@ void programme(unsigned *a21, struct ident **a22)
           }
       }
     else
-      if ((*e).inv == 5)
+      if (isBits((*e).ty))
         {
-          /* load a byte */
-          useByte();
-          (*e).inv = 0;
+          /* word >> shift, & mask */
+          n = (*e).ty->lo;
+          x.i = (*e).ty->hi;
+          r.ty = (*e).ty->bas;
+          (*e).ty = intType;
           load(e);
-          form2(fVJM14, e, 'ЛБ');
-          (*e).in->au = auSETINT;
+          if (n > 0)
+            P12422(O, asn, 64 + n, e);
+          if (n + x.i < 48)
+            {
+              cnst(&e2b, bitMask(x.i), intType);
+              apply(aax, T, e, &e2b, 0);
+            }
+          (*e).ty = r.ty;
           (*e).ek = ek3;
-          (*e).ty = charType;
+          (*e).inv = 0;
         }
       else
-        if ((*e).ty == 0)
+        if ((*e).inv == 5)
           {
-            prErr(sVYR, 2);
-            (*e).ty = intType;
+            /* load a byte */
+            useByte();
+            (*e).inv = 0;
+            load(e);
+            form2(fVJM14, e, 'ЛБ');
+            (*e).in->au = auSETINT;
+            (*e).ek = ek3;
+            (*e).ty = charType;
           }
         else
-          if ((*e).ty == boolType)
+          if ((*e).ty == 0)
             {
-              if ((*e).ek == ekCONST)
-                cnst(e, (*e).inv, intType);
-              else
-                {
-                  load(e);
-                  (*e).ty = intType;
-                }
+              prErr(sVYR, 2);
+              (*e).ty = intType;
             }
           else
-            if ((*e).ty->k == kArr)
+            if ((*e).ty == boolType)
               {
-                if ((*e).ty->bas == charType)
-                  {
-                    /* a char array: a byte pointer */
-                    addr(e);
-                    (*e).ty = intType;
-                    cnst(&r, 6, intType);
-                    binop(star, e, &r);
-                    (*e).ty = mkPtr(charType);
-                  }
+                if ((*e).ek == ekCONST)
+                  cnst(e, (*e).inv, intType);
                 else
                   {
-                    addr(e);
-                    (*e).ty = mkPtr((*e).ty->bas->bas);
+                    load(e);
+                    (*e).ty = intType;
                   }
               }
             else
-              if ((*e).ty->k == kRec)
-                prErr(sVYR, 3);
+              if ((*e).ty->k == kArr)
+                {
+                  if ((*e).ty->bas == charType)
+                    {
+                      /* a char array: a byte pointer */
+                      addr(e);
+                      (*e).ty = intType;
+                      cnst(&r, 6, intType);
+                      binop(star, e, &r);
+                      (*e).ty = mkPtr(charType);
+                    }
+                  else
+                    {
+                      addr(e);
+                      (*e).ty = mkPtr((*e).ty->bas->bas);
+                    }
+                }
+              else
+                if ((*e).ty->k == kRec)
+                  prErr(sVYR, 3);
   }
   void rel(int op, struct expr *e, struct expr *r)
   {
@@ -4554,11 +4686,80 @@ void programme(unsigned *a21, struct ident **a22)
   {
     int rsl;
     rsl = (((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).inv != 5))) && (((*e).ty != 0));
+    if (isBits((*e).ty))
+      rsl = 0;
     return rsl;
+  }
+  void bitAsg(struct expr *e1, struct expr *e2)
+  {
+    struct expr a;
+    struct expr w;
+    struct expr mk;
+    int s;
+    int n;
+    unsigned t;
+    s = (*e1).ty->lo;
+    n = (*e1).ty->hi;
+    conv((*e1).ty->bas, e2);
+    load(e2);
+    cnst(&mk, bitMask(n), intType);
+    emit(e2, auANY, O, aax, mk.off);
+    emit(e2, auANY, '17', atx, O);
+    /* v, the result */
+    a = (*e1);
+    a.ty = intType;
+    if (((a.ek == ek1)) && ((a.in == 0)))
+      {
+        w = a;
+        t = O;
+      }
+    else
+      {
+        t = v2B;
+        alfAdd(&v2B, 1);
+        addr(&a);
+        emit(&a, auANY, level, atx, t);
+        append((*e2).in, &a.in);
+        (*e2).in = a.in;
+        {
+          w.ek = ek1;
+          w.off = O;
+          w.reg = O;
+          w.ty = intType;
+          w.in = 0;
+          w.inv = 0;
+        }
+      }
+    if (t != O)
+      emit(e2, auANY, level, wtc, t);
+    emit(e2, auANY, w.reg, XTA, w.off);
+    if (s > 0)
+      P12422(O, asn, 64 + s, e2);
+    emit(e2, auANY, '17', aex, '-1');
+    /* v, not popped */
+    emit(e2, auANY, O, aax, mk.off);
+    if (s > 0)
+      P12422(O, asn, 64 - s, e2);
+    if (t != O)
+      emit(e2, auANY, level, wtc, t);
+    emit(e2, auANY, w.reg, aex, w.off);
+    if (t != O)
+      emit(e2, auANY, level, wtc, t);
+    emit(e2, auANY, w.reg, atx, w.off);
+    emit(e2, auANY, '17', XTA, O);
+    (*e2).ek = ek3;
+    (*e2).ty = (*e1).ty->bas;
+    (*e2).inv = 0;
   }
   void asgVal(struct expr *e1, struct expr *e2)
   {
     struct expr a;
+    if (isBits((*e1).ty))
+      {
+        bitAsg(e1, e2);
+        (*e1) = (*e2);
+        return;
+      }
     if ((((*e1).inv != 5)) && (((*e1).ty != 0)))
       if ((((*e1).ty->k == kRec)) || (((*e1).ty->k == kArr)))
         {
@@ -4650,7 +4851,7 @@ void programme(unsigned *a21, struct ident **a22)
       }
     else
       {
-        if (a.ty == charType)
+        if (((a.ty == charType)) || isBits(a.ty))
           a.ty = intType;
         addr(&a);
         emit(&a, auANY, level, atx, t);
@@ -5135,6 +5336,12 @@ void programme(unsigned *a21, struct ident **a22)
       }
     if ((((*e1).ek != ek1)) && (((*e1).ek != ek2)))
       prErr(sOPER, 1);
+    if (isBits((*e1).ty))
+      {
+        bitAsg(e1, e2);
+        dump((*e2).in);
+        return;
+      }
     if (((((*e2).ty == 0)) || (((*e2).ty != (*e1).ty))) || (((*e1).ty->k != kRec)))
       conv((*e1).ty, e2);
     P13734(e1, e2);
