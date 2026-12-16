@@ -97,7 +97,10 @@ Write Git commit subjects in the past tense.
   input are constants declared under `a1`. An `alfa` literal has at most 6
   characters; longer text goes through `write`.
 - The source must not contain `{` or `}`, even in comments: togost has
-  no mapping for them.
+  no mapping for them, nor for `…`.
+- Do not nest a function call in another call's argument inside a record
+  constructor: `e := [ek3, O, O, mkPtr(mkFunT(fi)), _NIL, 0]` made the
+  compiler jump into data. Assign the inner result to a variable first.
 - `code(...)` blocks address frames by nesting level (`4СЧ3` in `getId`), so
   keep those routines at the same depth.
 - The level-1 frame (C globals) lies where the translator was, so the
