@@ -137,9 +137,14 @@ Write Git commit subjects in the past tense.
   heap (ОШ.SУS=0 in mkInst) with k8. Raise it one step at a time.
   `tools/heapuse.py [SRC.c]` measures the fullest point while compiling
   SRC (default cc.c) with an instrumented copy of cc.pas, and what is live
-  there by NEW site: on 2026-12-15, 8736 of 9216 words used, 480 left;
-  enumerators 1827, functions 1456, parameters 1392, pointer types 1155,
-  variables 912, anonymous-member field copies 774, fields 495. Its
+  there by NEW site: on 2026-12-15, 7140 of 9216 words used, 2076 left
+  (480 before pointer types were shared and the unused words of
+  enumerator, function and variable records dropped); enumerators 1566,
+  functions 1243, parameters 1225, variables 819, anonymous-member field
+  copies 774, fields 495, pointer types 259. The decompiled code reads
+  records through other variants' field names, so check the offsets of
+  every variant before reordering one (index read an array's rng as
+  alist). Its
   report goes through prErr, which rewrites OUTPUT, so only some 17
   messages survive; the copy's globals must stay within 07777.
 - СЛУЖ reads `з NAME(N)` lengths in octal: an 8-zone СИТРАН is `(10)`

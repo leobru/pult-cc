@@ -65,19 +65,20 @@ _end;
     cVar:(vty:idptr;                                            % variable: type
     off:alfa;                                                   % offset within frame
     trace:bool);                                                % tracing requested
-    cConst:(ety:idptr;                                          % enum: type
-    eoff:alfa;                                                  % offset in constants
+    cConst:(eoff:alfa;                                          % offset in constants
+    ety:idptr;                                                  % enum: type (unused)
     nxtelt:idptr);                                              % next contained object
     cField:(fld5, fld6, fld7, fld8:idptr);
     cCase:(cs5:word;
     cs6:int;
     cs7, cs8:word);
     cFun:(fty:idptr;                                            % proc/func: return type
-    desc:alfa;                                                  % offset of parameter descriptor
     alist:idptr;                                                % arg list
     lbl, orignm:alfa;                                           % autocode label, orig name
     args:int;                                                   % arg count
-    chain, setup: idptr)                                        % siblings; setup looks unused
+    chain:idptr;                                                % siblings
+    desc:alfa;                                                  % unused: records end at chain
+    setup:idptr)
  _end;
  idptr = @ident;
  ekind = (ekCONST, ek1, ek2, ek3);
@@ -1139,10 +1140,9 @@ _(
        getT;
        _if ~constant(sz) _then prErr(sOPIS, 11);
      _);
-     new(r; eoff);
+     new(r; eoff);                              % 6 words: eoff is the first
      r@ := [nm, level, idTable[h], _NIL, cConst];
      idTable[h] := r;
-     r@.ety := intType;
      cv.i := sz;
      putConst(nm, false);
      r@.eoff := nm;
@@ -2066,7 +2066,7 @@ _(
  _);
  v31 := e.ty;
  _if v31@.k # kArr _then _( prErr(sVYR, 5); exit _);
- v33 := v31@.alist;
+ v33 := v31@.rng;
  v32 := v31@.bas;
  l3v23z := v32@.sz;
  % a[x - c], a[x + c] (x a variable, c a constant): c goes into the address
@@ -2094,7 +2094,7 @@ _(
    alfAdd(e.off, l3obj2z);
  _) _else _(
    _if l3v23z # 1 _then _(
-     curOff := v31@.lbl;
+     curOff := v31@.eszoff;
      load(v34);
      form1(5, v34);
      v34.in@ := [, , 0, YTA, '30'];
@@ -3221,13 +3221,12 @@ _(
    _) _else _(
      _if pt@.k = kArr _then pt := mkPtr(pt@.bas);
      _if pt@.sz # 1 _then prErr(sOPIS, 9);
-     new(v; trace);
+     new(v; off);                               % no trace: 7 words
      v@.cl := cConst;
      v@ := [nm, level, idTable[h]];
      idTable[h] := v;
      v@.vty := pt;
      v@.off := off;
-     v@.trace := F;
      alfAdd(off, 1);
      p@.args := p@.args+1;
      _if last = _NIL _then p@.alist := v _else last@.bas := v;
@@ -3245,10 +3244,10 @@ _var skip, sb, sc:alfa; pn, r:int; _(
    _if (old@.cl # cFun) | (old@.chain = _NIL) _then _( prErr(sOPIS, 1); old := _NIL _)
  _);
  _if old = _NIL _then _(
-   new(obj1; setup);
+   new(obj1; chain);                            % to chain: 11 words
    TNL(v26);
    TNL(v27);
-   obj1@ := [nm, level, idTable[h], _NIL, cFun, rt, 0, _NIL, v27, v26, 0, _NIL];
+   obj1@ := [nm, level, idTable[h], _NIL, cFun, rt, _NIL, v27, v26, 0, _NIL];
    idTable[h] := obj1;
    (*=a1*)_if nm = 'main' _then mainId := obj1;(*=a0*)
  _) _else obj1 := old;
@@ -3314,10 +3313,9 @@ _var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr;
  _(
  _if old # _NIL _then prErr(sOPIS, 1);
  _if t2 = _NIL _then _( prErr(sOPIS, 2); t2 := intType _);
- new(v; trace);
+ new(v; off);                                   % no trace: 7 words
  v@ := [nm, level, idTable[h], _NIL, cVar, t2, v2B];
  lastVar := v;
- v@.trace := F;
  idTable[h] := v;
  alfAdd(v2B, t2@.sz);
  _if (tokKind = tk0) & (prev = eq) _then _(
@@ -3402,7 +3400,7 @@ _( code(4СЧ3=УИ5,6ПА46=ПБfirst,loop:);
  put(output);
 _);
 _( (* header *)
-  new(prog; setup);
+  new(prog; chain);
   (*=a1*)prog@.nm := 'СИ';(*=a0*)
   prog@.orignm := DIV;
   prog@.lbl := UTM;

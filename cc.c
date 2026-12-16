@@ -322,8 +322,8 @@ struct ident {
       int trace;
     };
     struct {
-      struct ident *ety;
       unsigned eoff;
+      struct ident *ety;
       struct ident *nxtelt;
     };
     struct {
@@ -340,12 +340,12 @@ struct ident {
     };
     struct {
       struct ident *fty;
-      unsigned desc;
       struct ident *alist;
       unsigned lbl;
       unsigned orignm;
       int args;
       struct ident *chain;
+      unsigned desc;
       struct ident *setup;
     };
   };
@@ -2213,7 +2213,8 @@ void programme(unsigned *a21, struct ident **a22)
                             if (!constant(&sz))
                               prErr(sOPIS, 11);
                           }
-                        r = (struct ident *)malloc(7);
+                        r = (struct ident *)malloc(6);
+                        /* 6 words: eoff is the first */
                         {
                           register struct ident *rp = r;
                           rp->nm = nm;
@@ -2223,7 +2224,6 @@ void programme(unsigned *a21, struct ident **a22)
                           rp->cl = cConst;
                         }
                         idTable[h] = r;
-                        r->ety = intType;
                         cv.i = sz;
                         putConst(&nm, 0);
                         r->eoff = nm;
@@ -4255,7 +4255,7 @@ void programme(unsigned *a21, struct ident **a22)
         prErr(sVYR, 5);
         return;
       }
-    v33 = v31->alist;
+    v33 = v31->rng;
     v32 = v31->bas;
     l3v23z = v32->sz;
     /* a[x - c], a[x + c] (x a variable, c a constant): c goes into the address */
@@ -4300,7 +4300,7 @@ void programme(unsigned *a21, struct ident **a22)
       {
         if (l3v23z != 1)
           {
-            curOff = v31->lbl;
+            curOff = v31->eszoff;
             load(v34);
             form1(5, v34);
             {
@@ -6327,7 +6327,8 @@ void programme(unsigned *a21, struct ident **a22)
             pt = mkPtr(pt->bas);
           if (pt->sz != 1)
             prErr(sOPIS, 9);
-          v = (struct ident *)malloc(8);
+          v = (struct ident *)malloc(7);
+          /* no trace: 7 words */
           v->cl = cConst;
           {
             v->nm = nm;
@@ -6337,7 +6338,6 @@ void programme(unsigned *a21, struct ident **a22)
           idTable[h] = v;
           v->vty = pt;
           v->off = (*off);
-          v->trace = F;
           alfAdd(off, 1);
           p->args = p->args + 1;
           if (last == 0)
@@ -6370,7 +6370,8 @@ void programme(unsigned *a21, struct ident **a22)
       }
     if (old == 0)
       {
-        obj1 = (struct ident *)malloc(13);
+        obj1 = (struct ident *)malloc(11);
+        /* to chain: 11 words */
         v26 = tnl();
         v27 = tnl();
         {
@@ -6382,9 +6383,8 @@ void programme(unsigned *a21, struct ident **a22)
           rp->cl = cFun;
           rp->sz = rt;
           rp->k = 0;
-          rp->lo = 0;
-          rp->hi = v27;
-          rp->orignm = v26;
+          rp->lo = v27;
+          rp->hi = v26;
           rp->args = 0;
           rp->chain = 0;
         }
@@ -6495,7 +6495,8 @@ void programme(unsigned *a21, struct ident **a22)
           prErr(sOPIS, 2);
           t2 = intType;
         }
-      v = (struct ident *)malloc(8);
+      v = (struct ident *)malloc(7);
+      /* no trace: 7 words */
       {
         register struct ident *rp = v;
         rp->nm = nm;
@@ -6507,7 +6508,6 @@ void programme(unsigned *a21, struct ident **a22)
         rp->k = v2B;
       }
       lastVar = v;
-      v->trace = F;
       idTable[h] = v;
       alfAdd(&v2B, t2->sz);
       if (((tokKind == tk0)) && ((prev == eq)))
@@ -6657,7 +6657,7 @@ void programme(unsigned *a21, struct ident **a22)
       }
     }
     /* header */
-    prog = (struct ident *)malloc(13);
+    prog = (struct ident *)malloc(11);
     prog->nm = /*=A1*/ 'СИ';
     prog->orignm = div;
     prog->lbl = utm;
