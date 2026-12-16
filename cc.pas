@@ -99,6 +99,9 @@ _var
    % pas2c: a pointer to a struct is pinned in the register ord(bas),
    % М5..М7 (else bas is NIL), and its frame word is the spill slot; pinR
    % counts pinned
+   % pointer types made once, as ccom's getPtrType: ptrT[i] points to ptrB[i];
+   % only types made at level 1, so that no function's rollup frees them
+   ptrN:int; ptrB, ptrT:_array [1..48] _of idptr;
    pinN, pinR:int; pinV:_array [1..8] _of idptr; lastVar:idptr; lastInit:bool;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
@@ -543,7 +546,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
+ ptrN := 0; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -583,8 +586,8 @@ _( (* init *)
  _);
  preDecl(O, boolType);
  preDecl(O, intType);
- preDecl(O, alfaType);
- preDecl(O, realType);                          % float and double                          % unsigned: a whole word
+ preDecl(O, alfaType);                          % unsigned: a whole word
+ preDecl(O, realType);                          % float and double
  preDecl(O, charType);
  preDecl(O, ptrType);
  ptrType@.k := kPtr;
@@ -1034,10 +1037,26 @@ typeCheck := F
 _);
 
 (*=c+ L 3 *) _function mkPtr(t:idptr):idptr;
-_var p:idptr; _(
+_var p:idptr; i:int; _(
+ i := 1;
+ _while i <= ptrN _do _(
+   _if ptrB[i] = t _then _( mkPtr := ptrT[i]; exit _);
+   i := i+1
+ _);
  new(p; k);
  p@ := [0, level, _NIL, t, cType, 1, kPtr];
  mkPtr := p;
+_);
+% t is made at level 1: its pointer type, made now, lives as long and is
+% shared by every t * (mkPtr)
+(* L 3 *) _proced sharePtr(t:idptr);
+_var p:idptr; _(
+ _if (level = '1') & (ptrN < 48) _then _(
+   p := mkPtr(t);
+   ptrN := ptrN+1;
+   ptrB[ptrN] := t;
+   ptrT[ptrN] := p
+ _)
 _);
 (* L 3 *) _function mkArr(elt:idptr; n:int):idptr;
 _var r, a:idptr; w:word; _(
@@ -1150,6 +1169,7 @@ _(
        new(r; k);
        _if nm = O _then r@ := [nm, level, _NIL, _NIL, cType, 0, kRec]
        _else _( r@ := [nm, level, idTable[h], _NIL, cType, 0, kRec]; idTable[h] := r _);
+       sharePtr(r);
      _);
      sz := 0;
      bl := 0;                                   % bits left in the word of bit fields
@@ -1232,6 +1252,7 @@ _(
        new(r; k);
        r@ := [nm, level, idTable[h], _NIL, cType, -1, kRec];
        idTable[h] := r;
+       sharePtr(r);
      _) _else _if r@.cl # cType _then _( prErr(sOPIS, 6); r := intType _);
      t := r;
      exit
@@ -3462,6 +3483,8 @@ _( (* programme *)
  gsN := 0;
  curAU := 1;
  _if level = '1' _then _(
+   sharePtr(intType); sharePtr(charType); sharePtr(alfaType);    % int *, char *,
+   sharePtr(realType); sharePtr(_NIL);          % unsigned *, double *, void *
    _while (tokKind # tk0) | (prev # eofc) _do _(
      _if isSpec | ((tokKind = tkWord) & (tok = ktyped)) _then decl
      _else _( prErr(block, 1); skipSt _)

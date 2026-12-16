@@ -404,6 +404,9 @@ struct word cv;
 int sjUse;
 int ljUse;
 double rval;
+int ptrN;
+struct ident *ptrB[48];
+struct ident *ptrT[48];
 int pinN;
 int pinR;
 struct ident *pinV[8];
@@ -1084,6 +1087,7 @@ void programme(unsigned *a21, struct ident **a22)
     litEnc = 1;
     labN = 0;
     labB = 0;
+    ptrN = 0;
     exitLab = O;
     heapUse = F;
     sjUse = F;
@@ -1135,8 +1139,9 @@ void programme(unsigned *a21, struct ident **a22)
     preDecl(O, &boolType);
     preDecl(O, &intType);
     preDecl(O, &alfaType);
+    /* unsigned: a whole word */
     preDecl(O, &realType);
-    /* float and double                          % unsigned: a whole word */
+    /* float and double */
     preDecl(O, &charType);
     preDecl(O, &ptrType);
     ptrType->k = kPtr;
@@ -1995,6 +2000,17 @@ void programme(unsigned *a21, struct ident **a22)
   {
     struct ident *rsl;
     struct ident *p;
+    int i;
+    i = 1;
+    while (i <= ptrN)
+      {
+        if (ptrB[i - 1] == t)
+          {
+            rsl = ptrT[i - 1];
+            return rsl;
+          }
+        i = i + 1;
+      }
     p = (struct ident *)malloc(7);
     {
       register struct ident *rp = p;
@@ -2008,6 +2024,17 @@ void programme(unsigned *a21, struct ident **a22)
     }
     rsl = p;
     return rsl;
+  }
+  void sharePtr(struct ident *t)
+  {
+    struct ident *p;
+    if (((level == '1')) && ((ptrN < 48)))
+      {
+        p = mkPtr(t);
+        ptrN = ptrN + 1;
+        ptrB[ptrN - 1] = t;
+        ptrT[ptrN - 1] = p;
+      }
   }
   struct ident *mkArr(struct ident *elt, int n)
   {
@@ -2274,6 +2301,7 @@ void programme(unsigned *a21, struct ident **a22)
                                 }
                                 idTable[h] = r;
                               }
+                            sharePtr(r);
                           }
                         sz = 0;
                         bl = 0;
@@ -2460,6 +2488,7 @@ void programme(unsigned *a21, struct ident **a22)
                               rp->k = kRec;
                             }
                             idTable[h] = r;
+                            sharePtr(r);
                           }
                         else
                           if (r->cl != cType)
@@ -6728,6 +6757,13 @@ void programme(unsigned *a21, struct ident **a22)
   curAU = 1;
   if (level == '1')
     {
+      sharePtr(intType);
+      sharePtr(charType);
+      sharePtr(alfaType);
+      /* int *, char *, */
+      sharePtr(realType);
+      sharePtr(0);
+      /* unsigned *, double *, void * */
       while (((tokKind != tk0)) || ((prev != eofc)))
         {
           if (isSpec() || ((((tokKind == tkWord)) && ((tok == ktyped)))))
