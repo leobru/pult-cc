@@ -136,8 +136,12 @@ Write Git commit subjects in the past tense.
 - The compiler's heap is `k9` (cc.pas option): the draft cc.c ran out of
   heap (ОШ.SУS=0 in mkInst) with k8. Raise it one step at a time.
   `tools/heapuse.py [SRC.c]` measures the fullest point while compiling
-  SRC (default cc.c) with an instrumented copy of cc.pas: on 2026-12-15,
-  8736 of 9216 words used, 480 left.
+  SRC (default cc.c) with an instrumented copy of cc.pas, and what is live
+  there by NEW site: on 2026-12-15, 8736 of 9216 words used, 480 left;
+  enumerators 1827, functions 1456, parameters 1392, pointer types 1155,
+  variables 912, anonymous-member field copies 774, fields 495. Its
+  report goes through prErr, which rewrites OUTPUT, so only some 17
+  messages survive; the copy's globals must stay within 07777.
 - СЛУЖ reads `з NAME(N)` lengths in octal: an 8-zone СИТРАН is `(10)`
   (tools/pult.py writes `:o`).
 - In pasauto, `ord(a = b)` and `ord(a >= b)` on integers give an
