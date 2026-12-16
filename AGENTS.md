@@ -139,7 +139,8 @@ Write Git commit subjects in the past tense.
   SRC (default cc.c) with an instrumented copy of cc.pas, and what is live
   there by NEW site: on 2026-12-15, 7140 of 9216 words used, 2076 left
   (480 before pointer types were shared and the unused words of
-  enumerator, function and variable records dropped); enumerators 1566,
+  enumerator, function and variable records dropped; 7371 and 1845 once
+  cc.pas had grown by the comma and function pointers); enumerators 1566,
   functions 1243, parameters 1225, variables 819, anonymous-member field
   copies 774, fields 495, pointer types 259. The decompiled code reads
   records through other variants' field names, so check the offsets of

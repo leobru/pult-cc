@@ -154,6 +154,7 @@ enum {
   kRec = 5,
   kFile = 6,
   kAlias = 7,
+  kFun = 8,
   ekCONST = 0,
   ek1 = 1,
   ek2 = 2,
@@ -564,6 +565,7 @@ void programme(unsigned *a21, struct ident **a22)
   void doExpr(struct expr *e);
   void commaExpr(struct expr *e);
   void binop(int op, struct expr *e, struct expr *r);
+  void mkSig(struct ident *rt, struct ident **s);
   void toInt(struct expr *e);
   void unary(struct expr *e);
   void decl(void);
@@ -2090,16 +2092,60 @@ void programme(unsigned *a21, struct ident **a22)
     rsl = ((((tokKind == tkWord)) && (((((((((((tok == kint)) || ((tok == kchar))) || ((tok == kvoid))) || ((tok == kstruc))) || ((tok == kenum))) || ((tok == kunion))) || ((tok == kunsig))) || ((tok == kfloat))) || ((tok == kdoubl)))))) || (((((tokKind == tkIdent)) && ((curId != 0))) && ((curId->cl == cType))));
     return rsl;
   }
+  struct ident *mkFunT(struct ident *sig)
+  {
+    struct ident *rsl;
+    struct ident *t;
+    t = (struct ident *)malloc(7);
+    {
+      register struct ident *rp = t;
+      rp->nm = 0;
+      rp->lev = level;
+      rp->nxt = 0;
+      rp->bas = sig;
+      rp->cl = cType;
+      rp->sz = 1;
+      rp->k = kFun;
+    }
+    rsl = t;
+    return rsl;
+  }
+  int isFunP(struct ident *t)
+  {
+    int rsl;
+    rsl = 0;
+    if (t != 0)
+      if (t->k == kPtr)
+        if (t->bas != 0)
+          rsl = t->bas->k == kFun;
+    return rsl;
+  }
   void declr(struct ident *base, unsigned *nm, struct ident **t, int *h, struct ident **old)
   {
     int d[8];
     int n;
+    int np;
+    int par;
+    struct ident *sig;
     (*t) = base;
     while (((tokKind == tk0)) && ((prev == star)))
       {
         (*t) = mkPtr((*t));
         lookup = 0;
         getT();
+      }
+    np = 0;
+    par = ((tokKind == tk0)) && ((prev == oparen));
+    if (par)
+      {
+        lookup = 0;
+        getT();
+        while (((tokKind == tk0)) && ((prev == star)))
+          {
+            np = np + 1;
+            lookup = 0;
+            getT();
+          }
       }
     (*nm) = O;
     (*h) = 0;
@@ -2131,6 +2177,21 @@ void programme(unsigned *a21, struct ident **a22)
                 prErr(sOPIS, 4);
             }
         need(cbrack);
+      }
+    if (par)
+      {
+        need(cparen);
+        /* (name)(...) is the function name itself */
+        if ((((np > 0)) && ((tokKind == tk0))) && ((prev == oparen)))
+          {
+            mkSig((*t), &sig);
+            (*t) = mkFunT(sig);
+          }
+        while (np > 0)
+          {
+            (*t) = mkPtr((*t));
+            np = np - 1;
+          }
       }
     while (n > 0)
       {
@@ -4195,6 +4256,9 @@ void programme(unsigned *a21, struct ident **a22)
         prErr(sVYR, 4);
         pt = intType;
       }
+    if (pt->k == kFun)
+      return;
+    /* *f is f, as pas2c's */
     if (pt == charType)
       {
         (*e).inv = 5;
@@ -4507,9 +4571,8 @@ void programme(unsigned *a21, struct ident **a22)
     (*e).inv = 0;
     need(cparen);
   }
-  void actCall(struct ident *a31, struct expr *ret)
+  void callArg(struct ident *a31, struct expr *v31)
   {
-    struct expr v31;
     unsigned v37;
     int l3v11z;
     int v3E;
@@ -4522,10 +4585,10 @@ void programme(unsigned *a21, struct ident **a22)
     /* the parameters, through bas */
     if (a31->args >= 2)
       {
-        v31.in = 0;
+        (*v31).in = 0;
         v37 = mapia(l3v11z);
-        form2(fMVSTK, &v31, v37);
-        a32 = v31.in;
+        form2(fMVSTK, v31, v37);
+        a32 = (*v31).in;
       }
     else
       a32 = 0;
@@ -4534,25 +4597,25 @@ void programme(unsigned *a21, struct ident **a22)
     if (((tokKind != tk0)) || ((prev != cparen)))
       do {
         v3E = v3E + 1;
-        doExpr(&v31);
+        doExpr(v31);
         if (p != 0)
           {
-            conv(p->vty, &v31);
+            conv(p->vty, v31);
             p = p->bas;
           }
         else
-          toInt(&v31);
-        load(&v31);
+          toInt(v31);
+        load(v31);
         if (v3E != 1)
           {
-            l3v18z = v31.in;
-            v31.in = a32;
-            form1(fPSH, &v31);
-            a32 = v31.in;
-            v31.in = l3v18z;
+            l3v18z = (*v31).in;
+            (*v31).in = a32;
+            form1(fPSH, v31);
+            a32 = (*v31).in;
+            (*v31).in = l3v18z;
           }
-        append(a32, &v31.in);
-        a32 = v31.in;
+        append(a32, &(*v31).in);
+        a32 = (*v31).in;
         more = ((tokKind == tk0)) && ((prev == comma));
         if (more)
           getT();
@@ -4560,9 +4623,13 @@ void programme(unsigned *a21, struct ident **a22)
     need(cparen);
     if (v3E != a31->args)
       prErr(sVYZ, 1);
-    v31.in = a32;
-    form2(fBCALL, &v31, a31->orignm);
-    v31.in->au = auSETINT;
+    (*v31).in = a32;
+  }
+  void callEnd(struct ident *a31, struct expr *v31, struct expr *ret)
+  {
+    unsigned v37;
+    int l3v11z;
+    (*v31).in->au = auSETINT;
     /* the callee may have pinned registers of its own: reload ours from their */
     /* spill slots, through C, which leaves the result in A */
     l3v11z = 1;
@@ -4570,9 +4637,9 @@ void programme(unsigned *a21, struct ident **a22)
       {
         if (pinV[l3v11z - 1]->bas != 0)
           {
-            emit(&v31, auANY, level, wtc, pinV[l3v11z - 1]->off);
+            emit(v31, auANY, level, wtc, pinV[l3v11z - 1]->off);
             v37 = mapia(pinV[l3v11z - 1]->bas);
-            emit(&v31, auANY, v37, vtm, O);
+            emit(v31, auANY, v37, vtm, O);
           }
         l3v11z = l3v11z + 1;
       }
@@ -4584,9 +4651,66 @@ void programme(unsigned *a21, struct ident **a22)
       rp->off = O;
       rp->reg = O;
       rp->ty = a31->vty;
-      rp->in = v31.in;
+      rp->in = (*v31).in;
       rp->inv = 0;
     }
+  }
+  void actCall(struct ident *a31, struct expr *ret)
+  {
+    struct expr v31;
+    callArg(a31, &v31);
+    form2(fBCALL, &v31, a31->orignm);
+    callEnd(a31, &v31, ret);
+  }
+  void indCal(struct expr *e)
+  {
+    struct expr v31;
+    struct ident *sig;
+    sig = (*e).ty->bas->bas;
+    if ((((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg != O))) && (((*e).reg != '17')))
+      {
+        callArg(sig, &v31);
+        emit(&v31, auANY, (*e).reg, wtc, (*e).off);
+      }
+    else
+      {
+        load(e);
+        callArg(sig, &v31);
+        if (sig->args > 0)
+          form1(fPSH, &v31);
+        append(v31.in, &(*e).in);
+        /* the arguments, then the pointer */
+        v31.in = (*e).in;
+        emit(&v31, auANY, O, 'УИ', '14');
+        if (sig->args > 0)
+          emit(&v31, auANY, '17', XTA, O);
+        emit(&v31, auANY, '14', utc, O);
+      }
+    form2(fCALL, &v31, O);
+    callEnd(sig, &v31, e);
+  }
+  void funAdr(struct ident *fi, struct expr *e)
+  {
+    struct ident *t;
+    if (fi->lev != '1')
+      {
+        prErr(sVYZ, 2);
+        cnst(e, 0, intType);
+        return;
+      }
+    t = mkFunT(fi);
+    t = mkPtr(t);
+    {
+      register struct expr *rp = e;
+      rp->ek = ek3;
+      rp->off = O;
+      rp->reg = O;
+      rp->ty = t;
+      rp->in = 0;
+      rp->inv = 0;
+    }
+    emit(e, auANY, '15', vtm, fi->orignm);
+    emit(e, auANY, O, ita, '15');
   }
   void primary(struct expr *e)
   {
@@ -4696,10 +4820,7 @@ void programme(unsigned *a21, struct ident **a22)
                           if (((tokKind == tk0)) && ((prev == oparen)))
                             actCall(fi, e);
                           else
-                            {
-                              prErr(sVYZ, 0);
-                              cnst(e, 0, intType);
-                            }
+                            funAdr(fi, e);
                         }
                       else
                         if (((fi->cl == cFun)) && isVal(fi->bas))
@@ -5038,6 +5159,11 @@ void programme(unsigned *a21, struct ident **a22)
    loop:
     if (tokKind == tk0)
       {
+        if (((prev == oparen)) && isFunP((*e).ty))
+          {
+            indCal(e);
+            goto loop;
+          }
         if (prev == obrack)
           {
             getT();
@@ -5198,7 +5324,10 @@ void programme(unsigned *a21, struct ident **a22)
                     if (((op == oINC)) || ((op == oDEC)))
                       incdec(e, op == oINC, F);
                     else
-                      addr(e);
+                      if ((((*e).ek == ek3)) && isFunP((*e).ty))
+                        ;
+                      else
+                        addr(e);
         return;
       }
     primary(e);
@@ -6390,6 +6519,74 @@ void programme(unsigned *a21, struct ident **a22)
     need(cparen);
     if (last != 0)
       last->bas = p;
+  }
+  void mkSig(struct ident *rt, struct ident **s)
+  {
+    struct ident *v;
+    struct ident *last;
+    struct ident *pt;
+    struct ident *old;
+    unsigned nm;
+    int h;
+    int more;
+    (*s) = (struct ident *)malloc(10);
+    {
+      (*s)->nm = O;
+      (*s)->lev = level;
+      (*s)->nxt = 0;
+      (*s)->bas = 0;
+      (*s)->cl = cFun;
+      (*s)->sz = rt;
+      (*s)->k = 0;
+      (*s)->lo = O;
+      (*s)->hi = O;
+      (*s)->args = 0;
+    }
+    last = 0;
+    getT();
+    if (((tokKind == tk0)) && ((prev == cparen)))
+      {
+        getT();
+        return;
+      }
+    do {
+      if (!isSpec())
+        prErr(sOPIS, 7);
+      spec(&pt);
+      declr(pt, &nm, &pt, &h, &old);
+      more = ((tokKind == tk0)) && ((prev == comma));
+      if (pt == 0)
+        {
+          if ((((*s)->args != 0)) || more)
+            prErr(sOPIS, 8);
+        }
+      else
+        {
+          if (pt->k == kArr)
+            pt = mkPtr(pt->bas);
+          if (pt->sz != 1)
+            prErr(sOPIS, 9);
+          v = (struct ident *)malloc(6);
+          {
+            register struct ident *rp = v;
+            rp->nm = O;
+            rp->lev = level;
+            rp->nxt = 0;
+            rp->bas = 0;
+            rp->cl = cVar;
+            rp->sz = pt;
+          }
+          (*s)->args = (*s)->args + 1;
+          if (last == 0)
+            (*s)->alist = v;
+          else
+            last->bas = v;
+          last = v;
+        }
+      if (more)
+        getT();
+    } while (!(!more));
+    need(cparen);
   }
   void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
   {

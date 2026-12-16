@@ -43,7 +43,7 @@ _end;
     t1,t2:idptr
  _end;
  class = (cType, cConst, cVar, cFun, cField, cCase, c6);
- kind = (kSc, kRng, kPtr, kSet, kArr, kRec, kFile, kAlias);
+ kind = (kSc, kRng, kPtr, kSet, kArr, kRec, kFile, kAlias, kFun);   % kFun: bas is a signature
 %
 % For variable size record allocation, a hack "new(ptr; up_to_field)" is used.
 %
@@ -1084,10 +1084,31 @@ _);
    | ((tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cType));
  _);
 % '*'... [name] ['[' n ']']...; old = the same name defined at this level
+(* L 3 *) _proced mkSig(rt:idptr; _var s:idptr);+
+% a function type: one word, bas the signature (a function's record or mkSig's)
+(* L 3 *) _function mkFunT(sig:idptr):idptr;
+_var t:idptr; _(
+ new(t; k);
+ t@ := [0, level, _NIL, sig, cType, 1, kFun];
+ mkFunT := t;
+_);
+(* L 3 *) _function isFunP(t:idptr):bool;       % a pointer to a function
+ _(
+ isFunP := false;
+ _if t # _NIL _then _if t@.k = kPtr _then _if t@.bas # _NIL _then isFunP := t@.bas@.k = kFun
+ _);
+% A declarator: *..., a name (or none), [...]...; or ( *... name [...]... ) ( types ),
+% a pointer to a function or an array of them, as pas2c's declarators
 (* L 3 *) _proced declr(base:idptr; _var nm:alfa; _var t:idptr; _var h:int; _var old:idptr);
-_var d:_array [1..8] _of int; n:int; _(
+_var d:_array [1..8] _of int; n, np:int; par:bool; sig:idptr; _(
  t := base;
  _while (tokKind = tk0) & (prev = star) _do _( t := mkPtr(t); lookup := 0; getT _);
+ np := 0;
+ par := (tokKind = tk0) & (prev = oparen);
+ _if par _then _(
+   lookup := 0; getT;
+   _while (tokKind = tk0) & (prev = star) _do _( np := np+1; lookup := 0; getT _);
+ _);
  nm := O; h := 0; old := _NIL;
  _if tokKind = tkIdent _then _(
    nm := tok; h := hash;
@@ -1104,6 +1125,11 @@ _var d:_array [1..8] _of int; n:int; _(
      _if ~constant(d[n]) _then prErr(sOPIS, 4);
    _);
    need(cbrack);
+ _);
+ _if par _then _(
+   need(cparen);                                % (name)(...) is the function name itself
+   _if (np > 0) & (tokKind = tk0) & (prev = oparen) _then _( mkSig(t, sig); t := mkFunT(sig) _);
+   _while np > 0 _do _( t := mkPtr(t); np := np-1 _);
  _);
  _while n > 0 _do _( t := mkArr(t, d[n]); n := n-1 _);
 _);
@@ -2030,6 +2056,7 @@ _var pt:idptr; _(
  _else _if e.ty@.k # kPtr _then pt := _NIL
  _else pt := e.ty@.bas;
  _if pt = _NIL _then _( prErr(sVYR, 4); pt := intType _);
+ _if pt@.k = kFun _then exit;                   % *f is f, as pas2c's
  _if pt = charType _then _( e.inv := 5; e.ty := charType; exit _);
  _if (e.ek = ek1) & (e.in = _NIL) _then _(
    emit(e, auANY, e.reg, WTC, e.off);
@@ -2218,8 +2245,10 @@ _(
  need(cparen);
 _);
 % a call of the user function a31; the token is (
-(* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
-_var v31:expr; v37:alfa; l3v11z, v3E:int; a32, l3v18z:pInst; more:bool; p:idptr;
+% the arguments of a call to a31 (a function or a signature record), the
+% token is (: their list in v31.in, the last argument left in A
+(* L 3 *) _proced callArg(a31:idptr; _var v31:expr);
+_var v37:alfa; l3v11z, v3E:int; a32, l3v18z:pInst; more:bool; p:idptr;
 _(
   l3v11z := 3;
   p := a31@.alist;                              % the parameters, through bas
@@ -2252,7 +2281,10 @@ _(
   need(cparen);
   _if v3E # a31@.args _then prErr(sVYZ, 1);
   v31.in := a32;
-  form2(fBCALL, v31, a31@.orignm);
+_);
+% after the call: our pinned registers back, the result in A
+(* L 3 *) _proced callEnd(a31:idptr; _var v31, ret:expr);
+_var v37:alfa; l3v11z:int; _(
   v31.in@.au := auSETINT;
   % the callee may have pinned registers of its own: reload ours from their
   % spill slots, through C, which leaves the result in A
@@ -2268,6 +2300,45 @@ _(
   % the result is in A, and the callee has restored the display register
   % it set (Zi saves it, ВЫХi restores it): nothing to fix here
   ret := [ek3, O, O, a31@.vty, v31.in, 0];
+_);
+(* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
+_var v31:expr; _(
+ callArg(a31, v31);
+ form2(fBCALL, v31, a31@.orignm);
+ callEnd(a31, v31, ret);
+_);
+% a call through e, a pointer to a function, as pas2c: a pointer word is
+% reached by ИК, which leaves A, the last argument, alone; any other is
+% loaded after the arguments and goes into М14, A pushed around it
+(* L 3 *) _proced indCal(_var e:expr);
+_var v31:expr; sig:idptr; _(
+ sig := e.ty@.bas@.bas;
+ _if (e.ek = ek1) & (e.in = _NIL) & (e.reg # O) & (e.reg # '17') _then _(
+   callArg(sig, v31);
+   emit(v31, auANY, e.reg, WTC, e.off);
+ _) _else _(
+   load(e);
+   callArg(sig, v31);
+   _if sig@.args > 0 _then form1(fPSH, v31);
+   append(v31.in, e.in);                        % the arguments, then the pointer
+   v31.in := e.in;
+   emit(v31, auANY, O, 'УИ', '14');
+   _if sig@.args > 0 _then emit(v31, auANY, '17', XTA, O);
+   emit(v31, auANY, '14', UTC, O);
+ _);
+ form2(fCALL, v31, O);
+ callEnd(sig, v31, e);
+_);
+% a function named without ( is its entry address, as pas2c's designator;
+% a nested function would need a display a call through a pointer cannot set
+(* L 3 *) _proced funAdr(fi:idptr; _var e:expr);
+_var t:idptr; _(
+ _if fi@.lev # '1' _then _( prErr(sVYZ, 2); cnst(e, 0, intType); exit _);
+ t := mkFunT(fi);
+ t := mkPtr(t);
+ e := [ek3, O, O, t, _NIL, 0];
+ emit(e, auANY, '15', VTM, fi@.orignm);
+ emit(e, auANY, O, ITA, '15');
 _);
 (* L 3 *) _proced unary(_var e:expr);+
 (* L 3 *) _proced primary(_var e:expr);
@@ -2307,7 +2378,7 @@ _var ct:idptr; fi:idptr; n:int; x:word; _(
    _) _else _if (fi@.cl = cFun) & (fi@.lev # O) _then _(
      getT;
      _if (tokKind = tk0) & (prev = oparen) _then actCall(fi, e)
-     _else _( prErr(sVYZ, 0); cnst(e, 0, intType) _)
+     _else funAdr(fi, e)
    _) _else _if (fi@.cl = cFun) & isVal(ord(fi@.bas)) _then bValue(fi, e)
    _else _( prErr(sVYR, 9); cnst(e, 0, intType); getT _)
  _) _else _( prErr(sVYR, 10); cnst(e, 0, intType); getT _)
@@ -2504,6 +2575,7 @@ _);
 (* L 3 *) _proced postfix(_var e:expr);
 _var ix:expr; r:alfa; _(
  (loop) _if tokKind = tk0 _then _(
+   _if (prev = oparen) & isFunP(e.ty) _then _( indCal(e); _goto loop _);
    _if prev = obrack _then _(
      getT;
      commaExpr(ix);
@@ -2574,6 +2646,7 @@ _var op:char; ct:idptr; r:expr; x, y:word; _(
      _if e.ty # alfaType _then e.ty := intType
    _) _else _if op = star _then deref(e)
    _else _if (op = oINC) | (op = oDEC) _then incdec(e, op = oINC, F)
+   _else _if (e.ek = ek3) & isFunP(e.ty) _then  % &f is f, as in C
    _else addr(e);
    exit
  _);
@@ -3264,6 +3337,35 @@ _(
  _until ~more;
  need(cparen);
  _if last # _NIL _then last@.bas := p;
+_);
+% a function type's ( types ): a signature record like a function's own
+% (fty, alist chained through bas, args); the names are not entered
+(* L 3 *) _proced mkSig(* rt:idptr; _var s:idptr *)+
+_var v, last, pt, old:idptr; nm:alfa; h:int; more:bool; _(
+ new(s; args);
+ s@ := [O, level, _NIL, _NIL, cFun, rt, _NIL, O, O, 0];
+ last := _NIL;
+ getT;
+ _if (tokKind = tk0) & (prev = cparen) _then _( getT; exit _);
+ _repeat
+   _if ~isSpec _then prErr(sOPIS, 7);
+   spec(pt);
+   declr(pt, nm, pt, h, old);
+   more := (tokKind = tk0) & (prev = comma);
+   _if pt = _NIL _then _(
+     _if (s@.args # 0) | more _then prErr(sOPIS, 8);
+   _) _else _(
+     _if pt@.k = kArr _then pt := mkPtr(pt@.bas);
+     _if pt@.sz # 1 _then prErr(sOPIS, 9);
+     new(v; vty);
+     v@ := [O, level, _NIL, _NIL, cVar, pt];
+     s@.args := s@.args+1;
+     _if last = _NIL _then s@.alist := v _else last@.bas := v;
+     last := v;
+   _);
+   _if more _then getT;
+ _until ~more;
+ need(cparen);
 _);
 % a function, the token is (: a prototype or a definition
 (* L 3 *) _proced funDef(rt:idptr; nm:alfa; h:int; old:idptr);

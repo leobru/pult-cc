@@ -164,7 +164,22 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   subtraction keeps an additive ω for the sign), and functions return in
   it (`ВЫХ` begins with `РА3`).
 
-Not yet: function pointers.
+- Pointers to functions, as pas2c's. A declarator `( *name )` followed by
+  a parameter type list declares one, `int (*f)(int, char *)`, or an array
+  of them, `int (*tab[3])(int)`; in a variable, a member, a parameter or
+  a typedef (`typedef int (*binop)(int, int);`, also for a function that
+  returns one: `binop pick(int c)`). A function named without `(`, or with
+  `&`, is its entry address (`15 ПА f; ВИ 15`); only a top-level function
+  has one (a nested one needs a display a call through a pointer cannot
+  set up: ВЫЗОВ=2). `*fp` is `fp`, so `fp(x)` and `(*fp)(x)` are the
+  same call. A call through a pointer variable is `ИК fp; 16 ПВ`, which
+  leaves A, the last argument, alone; any other pointer (`s->fn(x)`,
+  `tab[i](x)`, `pick(c)(x)`) is loaded after the arguments, with A pushed
+  around it, and reached by `УИ 14; 14 ИА; 16 ПВ`. The arguments convert
+  to the parameter types; a wrong count is ВЫЗОВ=1. `(name)` alone is the
+  name and `int (*p);` a plain pointer, but the parentheses take no arrays
+  after them (`int (*p)[3]`) and no parameter list inside
+  (`int (*pick(int c))(int)`).
 
 ## Statements and expressions
 
