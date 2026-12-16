@@ -98,9 +98,15 @@ Write Git commit subjects in the past tense.
   characters; longer text goes through `write`.
 - The source must not contain `{` or `}`, even in comments: togost has
   no mapping for them, nor for `…`.
-- Do not nest a function call in another call's argument inside a record
-  constructor: `e := [ek3, O, O, mkPtr(mkFunT(fi)), _NIL, 0]` made the
-  compiler jump into data. Assign the inner result to a variable first.
+- A record constructor keeps its target's address in М11 while it stores
+  the elements, and does not save it across a call in an element. A called
+  function that runs a constructor of its own reloads М11, so the stores
+  after the call land in that function's record:
+  `e := [ek3, O, O, mkPtr(mkFunT(fi)), _NIL, 0]` wrote ty, in and inv
+  into mkFunT's type record, and the compiler jumped into data. Pascal-
+  Монитор has the same bug (`e := [3, 0, inner(7), 5]` with `q@ := [v, 1,
+  nil]` in inner gives e.iv = 0). Compute such elements into variables
+  first.
 - `code(...)` blocks address frames by nesting level (`4СЧ3` in `getId`), so
   keep those routines at the same depth.
 - The level-1 frame (C globals) lies where the translator was, so the
