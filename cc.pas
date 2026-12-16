@@ -976,6 +976,7 @@ _var v31:int; _(
  _)
 _);
 (* L 3 *) _proced doExpr(_var e:expr);+
+(* L 3 *) _proced commaExpr(_var e:expr);+
 (* L 3 *) _proced binop(op:char; _var e, r:expr);+
 % A constant expression of a declarator, a case label or an enum,
 % evaluated now (binop and unary fold constant operands); F if it is not
@@ -2282,7 +2283,7 @@ _var ct:idptr; fi:idptr; n:int; x:word; _(
      _if isSpec _then _(
        spec(ct);
        _while (tokKind = tk0) & (prev = star) _do _( ct := mkPtr(ct); getT _);
-     _) _else _( doExpr(e); ct := e.ty _);
+     _) _else _( commaExpr(e); ct := e.ty _);
      need(cparen);
    _) _else _( unary(e); ct := e.ty _);
    _if ct = _NIL _then cnst(e, 1, intType) _else cnst(e, ct@.sz, intType);
@@ -2505,7 +2506,7 @@ _var ix:expr; r:alfa; _(
  (loop) _if tokKind = tk0 _then _(
    _if prev = obrack _then _(
      getT;
-     doExpr(ix);
+     commaExpr(ix);
      need(cbrack);
      index(e, ix);
      _goto loop;
@@ -2544,7 +2545,7 @@ _var op:char; ct:idptr; r:expr; x, y:word; _(
        _if ct = realType _then toReal(e) _else _( toInt(e); e.ty := ct _);
        exit
      _);
-     doExpr(e);
+     commaExpr(e);
      need(cparen);
      postfix(e);
      exit
@@ -2626,7 +2627,7 @@ _var a, b:expr; l1, l2:alfa; _(
  toCond(e);
  TNL(l1); TNL(l2);
  jmpF(e, l1);
- doExpr(a);
+ commaExpr(a);                                  % c ? a, b : d is C's
  need(colon);
  unary(b);
  binRest(b, 1);
@@ -2658,6 +2659,27 @@ _var r:expr; op:char; _(
  _if prev = eq _then _( getT; doExpr(r); asgVal(e, r) _)
  _else _if prev = oASG _then _( op := asgOp; getT; doExpr(r); opAsg(op, e, r) _);
  _);
+% C's full expression, the only place a comma is an operator (pas2c's
+% fullExpression): the value is the right operand's, and the left one's list
+% goes in front of the right one's. An operand whose list is a prefix to its
+% address (ek1, ek2) is loaded first, as its prefix must not change A.
+(* L 3 *) _proced commaExpr(* _var e:expr *)+
+_var r:expr; l:pInst; _(
+ doExpr(e);
+ _while (tokKind = tk0) & (prev = comma) _do _(
+   getT;
+   _if e.ty = boolType _then load(e)            % places a condition's labels
+   _else _if (e.ek # ek3) & (e.in # _NIL) _then load(e);
+   l := e.in;
+   doExpr(r);
+   _if l # _NIL _then _(
+     _if (r.ty # boolType) & (r.ty # _NIL) & (r.ek # ek3) _then load(r)
+     _else _if (r.ty = boolType) & (r.ek = ekCONST) _then load(r);
+     append(l, r.in);                           % lists are newest first: l runs before
+   _);
+   e := r;
+ _)
+_);
 (* L 3 *) _proced assign(_var e1, e2:expr);
  _(
  _if e1.inv = 5 _then _(                        % store a byte: the address, then ЗБ
@@ -2820,7 +2842,7 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
  need(cparen);
 _);
 % assignment, op=, ++/--, a call: without the terminator
-(* L 3 *) _proced simple;
+(* L 3 *) _proced simp1;
 _var e1, e2:expr; op:char; _(
  _if (tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cFun) _then _(
    _if (curId@.lev = O) & ~isVal(ord(curId@.bas)) _then _( builtin(curId); exit _);
@@ -2862,6 +2884,12 @@ _var e1, e2:expr; op:char; _(
    dump(e1.in)
  _) _else prErr(sOPER, 2);
 _);
+% a statement's expression: a comma runs its operands in turn
+(* L 3 *) _proced simple;
+_(
+ simp1;
+ _while (tokKind = tk0) & (prev = comma) _do _( getT; simp1 _)
+_);
 (* L 3 *) _proced decl;+
 % The autocode label of the goto label nm; def: it is defined here
 (* L 3 *) _proced labRef(nm:alfa; _var lab:alfa; def:bool);
@@ -2887,7 +2915,7 @@ _var e1, e2:expr; l1, l2, l3, sb, sd, cw, dl:alfa; m:pInst; i, k, lo, hi, j:int;
 (* L 4 *) _proced cond(_var lab:alfa);         % ( e ): to a new label lab if false
  _(
  need(oparen);
- doExpr(e1);
+ commaExpr(e1);
  toCond(e1);
  need(cparen);
  TNL(lab);
@@ -3023,7 +3051,7 @@ _( (* stmt *)
      setAUInt;
      setup(m);
      need(oparen);
-     doExpr(e1);
+     commaExpr(e1);
      toCond(e1);
      need(cparen);
      e1.inv := ord(odd(e1.inv+1));
@@ -3046,7 +3074,7 @@ _( (* stmt *)
      TNL(l2);
      _if (tokKind # tk0) | (prev # semi) _then _(
        setup(m);
-       doExpr(e1);
+       commaExpr(e1);
        toCond(e1);
        condJump(e1, l2);
        rollup(m);
@@ -3073,7 +3101,7 @@ _( (* stmt *)
      _if (tokKind # tk0) | (prev # semi) _then _(
        _if a22@.vty = _NIL _then prErr(sOPER, 4);
        setup(m);
-       doExpr(e2);                              % the result goes back in A
+       commaExpr(e2);                           % the result goes back in A
        conv(a22@.vty, e2);
        setAUInt;
        L12635(e2);
@@ -3094,7 +3122,7 @@ _( (* stmt *)
      getT;
      setup(m);
      need(oparen);
-     doExpr(e1);
+     commaExpr(e1);
      toInt(e1);
      need(cparen);
      l3 := v2B;

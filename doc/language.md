@@ -164,8 +164,7 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   subtraction keeps an additive ω for the sign), and functions return in
   it (`ВЫХ` begins with `РА3`).
 
-Not yet: function pointers,
-the comma operator.
+Not yet: function pointers.
 
 ## Statements and expressions
 
@@ -205,6 +204,12 @@ the comma operator.
 - `c ? a : b` evaluates only the chosen operand. Its type is a pointer if
   either operand is a pointer, `char` if both are `char`, else `int`.
   `?` is GOST code 0136 (togost maps ASCII `?` to it).
+- The comma operator, as pas2c's: `a, b` evaluates `a` for its effects,
+  then `b`, which gives the value and the type. It is an operator in a
+  full expression: in parentheses, a condition, `return`, the `switch`
+  subject, `[ ]`, the middle of `?:`, and an expression statement
+  (`i++, j--;`, `for (i = 0, j = n; i < j; i++, j--)`). In arguments,
+  initializers, enum values and case labels a comma separates.
 - As in C, the order of evaluation is unspecified apart from `&&`, `||`
   and `?:`: a variable operand is read where the operator is applied, so
   `i + (i = 5)` gives 10.

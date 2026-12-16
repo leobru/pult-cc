@@ -562,6 +562,7 @@ void programme(unsigned *a21, struct ident **a22)
   unsigned gsS[32];
   struct ident *gsT[32];
   void doExpr(struct expr *e);
+  void commaExpr(struct expr *e);
   void binop(int op, struct expr *e, struct expr *r);
   void toInt(struct expr *e);
   void unary(struct expr *e);
@@ -4620,7 +4621,7 @@ void programme(unsigned *a21, struct ident **a22)
                 }
               else
                 {
-                  doExpr(e);
+                  commaExpr(e);
                   ct = (*e).ty;
                 }
               need(cparen);
@@ -5040,7 +5041,7 @@ void programme(unsigned *a21, struct ident **a22)
         if (prev == obrack)
           {
             getT();
-            doExpr(&ix);
+            commaExpr(&ix);
             need(cbrack);
             index(e, &ix);
             goto loop;
@@ -5114,7 +5115,7 @@ void programme(unsigned *a21, struct ident **a22)
                   }
                 return;
               }
-            doExpr(e);
+            commaExpr(e);
             need(cparen);
             postfix(e);
             return;
@@ -5301,7 +5302,8 @@ void programme(unsigned *a21, struct ident **a22)
     l1 = tnl();
     l2 = tnl();
     jmpF(e, l1);
-    doExpr(&a);
+    commaExpr(&a);
+    /* c ? a, b : d is C's */
     need(colon);
     unary(&b);
     binRest(&b, 1);
@@ -5365,6 +5367,33 @@ void programme(unsigned *a21, struct ident **a22)
           doExpr(&r);
           opAsg(op, e, &r);
         }
+  }
+  void commaExpr(struct expr *e)
+  {
+    struct expr r;
+    struct inst *l;
+    doExpr(e);
+    while (((tokKind == tk0)) && ((prev == comma)))
+      {
+        getT();
+        if ((*e).ty == boolType)
+          load(e);
+        else
+          if ((((*e).ek != ek3)) && (((*e).in != 0)))
+            load(e);
+        l = (*e).in;
+        doExpr(&r);
+        if (l != 0)
+          {
+            if ((((r.ty != boolType)) && ((r.ty != 0))) && ((r.ek != ek3)))
+              load(&r);
+            else
+              if (((r.ty == boolType)) && ((r.ek == ekCONST)))
+                load(&r);
+            append(l, &r.in);
+          }
+        (*e) = r;
+      }
   }
   void assign(struct expr *e1, struct expr *e2)
   {
@@ -5678,7 +5707,7 @@ void programme(unsigned *a21, struct ident **a22)
     curAU = 1;
     need(cparen);
   }
-  void simple(void)
+  void simp1(void)
   {
     struct expr e1;
     struct expr e2;
@@ -5758,6 +5787,15 @@ void programme(unsigned *a21, struct ident **a22)
             else
               prErr(sOPER, 2);
   }
+  void simple(void)
+  {
+    simp1();
+    while (((tokKind == tk0)) && ((prev == comma)))
+      {
+        getT();
+        simp1();
+      }
+  }
   void labRef(unsigned nm, unsigned *lab, int def)
   {
     int i;
@@ -5803,7 +5841,7 @@ void programme(unsigned *a21, struct ident **a22)
     void cond(unsigned *lab)
     {
       need(oparen);
-      doExpr(&e1);
+      commaExpr(&e1);
       toCond(&e1);
       need(cparen);
       (*lab) = tnl();
@@ -6017,7 +6055,7 @@ void programme(unsigned *a21, struct ident **a22)
             setAUInt();
             m = mark();
             need(oparen);
-            doExpr(&e1);
+            commaExpr(&e1);
             toCond(&e1);
             need(cparen);
             e1.inv = (e1.inv + 1 & 1);
@@ -6047,7 +6085,7 @@ void programme(unsigned *a21, struct ident **a22)
             if (((tokKind != tk0)) || ((prev != semi)))
               {
                 m = mark();
-                doExpr(&e1);
+                commaExpr(&e1);
                 toCond(&e1);
                 condJump(&e1, l2);
                 release(m);
@@ -6082,7 +6120,7 @@ void programme(unsigned *a21, struct ident **a22)
                 if ((*a22)->vty == 0)
                   prErr(sOPER, 4);
                 m = mark();
-                doExpr(&e2);
+                commaExpr(&e2);
                 /* the result goes back in A */
                 conv((*a22)->vty, &e2);
                 setAUInt();
@@ -6112,7 +6150,7 @@ void programme(unsigned *a21, struct ident **a22)
             getT();
             m = mark();
             need(oparen);
-            doExpr(&e1);
+            commaExpr(&e1);
             toInt(&e1);
             need(cparen);
             l3 = v2B;
