@@ -1374,6 +1374,28 @@ _var p:pInst; _(
    p := nxt;
  _)
 _);
+% e (ek3, inverted) ends in a jump to e.off, where it goes on when true, and
+% would be followed by ПБ lab; e.off: invert that jump to lab instead, as
+% ccom's branch over a uj
+(* L 3 *) _function flipJ(_var e:expr; lab:alfa):bool;
+_var p:pInst; _(
+ flipJ := false;
+ p := e.in;
+ _if p # _NIL _then _if ((p@.op = uza) | (p@.op = u1a)) & (p@.a = e.off) _then _(
+   _if p@.op = uza _then p@.op := u1a _else p@.op := uza;
+   p@.a := lab;
+   flipJ := true
+ _)
+_);
+% some node of list p still jumps to (or loads from) label l
+(* L 3 *) _function labUsed(p:pInst; l:alfa):bool;
+ _(
+ labUsed := false;
+ _while p # _NIL _do _(
+   _if p@.a = l _then _( labUsed := true; exit _);
+   p := p@.nxt
+ _)
+ _);
 (* L 3 *) _proced mkInst(_var i:pInst);
  _(
  new(i);
@@ -1824,6 +1846,9 @@ _(
  ek3: _if a41.inv = 0 _then _(
    replace(a41.in, a41.off, a42);
    dump(a41.in);
+ _) _else _if flipJ(a41, a42) _then _(
+   _if labUsed(a41.in, a41.off) _then _( dump(a41.in); cmd(cLAB, a41.off) _)
+   _else dump(a41.in)
  _) _else _(
    dump(a41.in);
    cmd(cGOTO, a42);
@@ -2778,6 +2803,7 @@ _);
    form2(fUZA-e.inv, e, lab);
  _);
  ek3: _if e.inv = 0 _then replace(e.in, e.off, lab)
+   _else _if flipJ(e, lab) _then _( _if labUsed(e.in, e.off) _then form2(fLAB, e, e.off) _)
    _else _( form2(fGOTO, e, lab); form2(fLAB, e, e.off) _)
  _end
  _);
@@ -3179,7 +3205,41 @@ _( (* stmt *)
    _if tok = if _then _(
      getT;
      setAUInt;
-     setup(m); cond(l1); rollup(m);
+     setup(m);
+     need(oparen);
+     commaExpr(e1);
+     toCond(e1);
+     need(cparen);
+     % if (c) break; continue; goto L;: to the target when c holds, with no
+     % ПБ to jump over (ccom inverts the branch over the ПБ at the label)
+     l3 := O;
+     _if tokKind = tkWord _then _(
+       _if tok = kbreak _then l3 := brkLab
+       _else _if tok = kcont _then l3 := contLab
+       _else _if (tok = kret) & (level # '1') _then _(  % return; (no value): to ВЫХi
+         _while (input@ = sp) | (input@ > asg) _do get(input);
+         _if input@ = semi _then _(
+           _if level = '2' _then l3 := 'ВЫХ'
+           _else _if level = '3' _then l3 := 'ВЫХ3' _else l3 := 'ВЫХ4'
+         _)
+       _)
+       _else _if tok = goto _then _(
+         getT;
+         _if tokKind # tkIdent _then prErr(sOPER, 9) _else labRef(tok, l3, F)
+       _)
+     _);
+     _if l3 # O _then _(
+       e1.inv := ord(odd(e1.inv+1));
+       condJump(e1, l3);
+       rollup(m);
+       getT;
+       need(semi);
+       _if (tokKind = tkWord) & (tok = else) _then _( getT; stmt _);
+       exit
+     _);
+     TNL(l1);
+     condJump(e1, l1);
+     rollup(m);
      stmt;
      _if (tokKind = tkWord) & (tok = else) _then _(
        getT;

@@ -178,7 +178,13 @@ Write Git commit subjects in the past tense.
   or a statement. A held call never follows a ИК/ИА prefix, whose C its
   ПА would take. `dump` makes a push and a later ВИ into ВМ (ITS) across
   ИА/ИК/ПА, but not across one through М17, which would pop the push.
-  On cc.c on 2026-12-16 they saved 193 words of 9607.
+  A condition whose list ends in a jump to its own label, where a ПБ to
+  the false target would follow, has that jump inverted to the target
+  instead (`flipJ` in condJump and jmpF; the label stays only if another
+  jump uses it). `if (c) break;`, `continue;`, `goto L;` and `return;`
+  jump to the target when c holds, with no ПБ. On cc.c on 2026-12-16 the
+  peepholes saved 275 words of 9750 (tests/c/33_branchinv checks every
+  combination of ||, && and !).
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper

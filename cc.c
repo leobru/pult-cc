@@ -2695,6 +2695,39 @@ void programme(unsigned *a21, struct ident **a22)
         p = p->nxt;
       }
   }
+  int flipJ(struct expr *e, unsigned lab)
+  {
+    int rsl;
+    struct inst *p;
+    rsl = 0;
+    p = (*e).in;
+    if (p != 0)
+      if (((((p->op == uza)) || ((p->op == u1a)))) && ((p->a == (*e).off)))
+        {
+          if (p->op == uza)
+            p->op = u1a;
+          else
+            p->op = uza;
+          p->a = lab;
+          rsl = 1;
+        }
+    return rsl;
+  }
+  int labUsed(struct inst *p, unsigned l)
+  {
+    int rsl;
+    rsl = 0;
+    while (p != 0)
+      {
+        if (p->a == l)
+          {
+            rsl = 1;
+            return rsl;
+          }
+        p = p->nxt;
+      }
+    return rsl;
+  }
   void mkInst(struct inst **i)
   {
     (*i) = (struct inst *)malloc(5);
@@ -3735,11 +3768,22 @@ void programme(unsigned *a21, struct ident **a22)
           dump((*a41).in);
         }
       else
-        {
-          dump((*a41).in);
-          cmd(cGOTO, a42);
-          cmd(cLAB, (*a41).off);
-        }
+        if (flipJ(a41, a42))
+          {
+            if (labUsed((*a41).in, (*a41).off))
+              {
+                dump((*a41).in);
+                cmd(cLAB, (*a41).off);
+              }
+            else
+              dump((*a41).in);
+          }
+        else
+          {
+            dump((*a41).in);
+            cmd(cGOTO, a42);
+            cmd(cLAB, (*a41).off);
+          }
       break;
     }
   }
@@ -5548,10 +5592,16 @@ void programme(unsigned *a21, struct ident **a22)
       if ((*e).inv == 0)
         replace((*e).in, (*e).off, lab);
       else
-        {
-          form2(fGOTO, e, lab);
-          form2(fLAB, e, (*e).off);
-        }
+        if (flipJ(e, lab))
+          {
+            if (labUsed((*e).in, (*e).off))
+              form2(fLAB, e, (*e).off);
+          }
+        else
+          {
+            form2(fGOTO, e, lab);
+            form2(fLAB, e, (*e).off);
+          }
       break;
     }
   }
@@ -6278,7 +6328,63 @@ void programme(unsigned *a21, struct ident **a22)
             getT();
             setAUInt();
             m = mark();
-            cond(&l1);
+            need(oparen);
+            commaExpr(&e1);
+            toCond(&e1);
+            need(cparen);
+            /* if (c) break; continue; goto L;: to the target when c holds, with no */
+            /* ПБ to jump over (ccom inverts the branch over the ПБ at the label) */
+            l3 = O;
+            if (tokKind == tkWord)
+              {
+                if (tok == kbreak)
+                  l3 = brkLab;
+                else
+                  if (tok == kcont)
+                    l3 = contLab;
+                  else
+                    if (((tok == kret)) && ((level != '1')))
+                      {
+                        /* return; (no value): to ВЫХi */
+                        while (((ich == sp)) || ((ich > asg)))
+                          ich = getchar();
+                        if (ich == semi)
+                          {
+                            if (level == '2')
+                              l3 = 'ВЫХ';
+                            else
+                              if (level == '3')
+                                l3 = 'ВЫХ3';
+                              else
+                                l3 = 'ВЫХ4';
+                          }
+                      }
+                    else
+                      if (tok == kgoto)
+                        {
+                          getT();
+                          if (tokKind != tkIdent)
+                            prErr(sOPER, 9);
+                          else
+                            labRef(tok, &l3, F);
+                        }
+              }
+            if (l3 != O)
+              {
+                e1.inv = (e1.inv + 1 & 1);
+                condJump(&e1, l3);
+                release(m);
+                getT();
+                need(semi);
+                if (((tokKind == tkWord)) && ((tok == kelse)))
+                  {
+                    getT();
+                    stmt();
+                  }
+                return;
+              }
+            l1 = tnl();
+            condJump(&e1, l1);
             release(m);
             stmt();
             if (((tokKind == tkWord)) && ((tok == kelse)))
