@@ -883,6 +883,22 @@ class P2C:
         target, ty = self.designator()
         self.expect_kw('do')
         rec = self.rec_of(ty)
+        # with p@ (or a var parameter, (*p)): pin p as pas2c's `register`,
+        # which binds the record once, as Pascal's with does; kept when the
+        # fields reached through it outweigh the reloads after calls
+        m = re.fullmatch(r'\(\*(\w+)\)', target) or re.fullmatch(r'(\w+)\[0\]', target)
+        if m and rec is not None and rec.sname:
+            save = self.i
+            wp = f'wp{len(self.withs)}'
+            self.withs.append(('(*' + wp + ')', rec))
+            s, _ = self.statement(ind + '  ')
+            self.withs.pop()
+            uses = len(re.findall(rf'\b{wp}->', s))
+            calls = len(re.findall(r'\w\(', s))
+            if uses - 2 * calls >= 4:
+                return (f'{ind}{{\n{ind}  register struct {rec.sname} *{wp} = {m.group(1)};\n'
+                        f'{s}\n{ind}}}')
+            self.i = save                             # not worth it: as before
         self.withs.append((target, rec))
         s, _ = self.statement(ind)
         self.withs.pop()

@@ -726,35 +726,38 @@ void programme(unsigned *a21, struct ident **a22)
               P->nxt = N->nxt;
             }
       }
-    if (K->nxt != 0)
-      {
-        if (((((K->op == XTA)) && ((K->nxt->op == atx))) && ((K->nxt->m == '17'))) && ((K->nxt->a == O)))
-          {
-            K->op = xts;
-            if (K->m == O)
-              K->m = basReg;
-            N = K->nxt;
-            K->nxt = K->nxt->nxt;
-          }
-        else
-          if (((((K->nxt->op == wtc)) || ((K->nxt->op == utc)))) && ((K->au != auANY)))
+    {
+      register struct inst *wp0 = K;
+      if (wp0->nxt != 0)
+        {
+          if (((((wp0->op == XTA)) && ((wp0->nxt->op == atx))) && ((wp0->nxt->m == '17'))) && ((wp0->nxt->a == O)))
             {
-              N = K->nxt;
-             loop:
-              while (N->nxt != 0)
-                {
-                  T = N->nxt->op;
-                  if (((T == utc)) || ((T == wtc)))
-                    N = N->nxt;
-                  else
-                    goto loopX;
-                }
-             loopX: ;
-              N->au = K->au;
+              wp0->op = xts;
+              if (wp0->m == O)
+                wp0->m = basReg;
+              N = wp0->nxt;
+              wp0->nxt = wp0->nxt->nxt;
             }
-        folOp = K->op;
-        dump(K->nxt);
-      }
+          else
+            if (((((wp0->nxt->op == wtc)) || ((wp0->nxt->op == utc)))) && ((wp0->au != auANY)))
+              {
+                N = wp0->nxt;
+               loop:
+                while (N->nxt != 0)
+                  {
+                    T = N->nxt->op;
+                    if (((T == utc)) || ((T == wtc)))
+                      N = N->nxt;
+                    else
+                      goto loopX;
+                  }
+               loopX: ;
+                N->au = wp0->au;
+              }
+          folOp = wp0->op;
+          dump(wp0->nxt);
+        }
+    }
     /* 4017 */
     folOp = O;
     switch (K->au) {
@@ -3274,24 +3277,27 @@ void programme(unsigned *a21, struct ident **a22)
   {
     int v31;
     v31 = 23;
-    if (ret->ty->k == kFile)
-      {
-        if (ret->inv == 1)
-          v31 = 3;
-        else
-          if (ret->reg == O)
-            {
-              if (ret->off == '7')
-                v31 = 0;
-              else
-                if (ret->off == bp)
-                  {
-                    v31 = 3;
-                    ret->reg = O;
-                    ret->off = 'Z64';
-                  }
-            }
-      }
+    {
+      register struct expr *wp0 = ret;
+      if (wp0->ty->k == kFile)
+        {
+          if (wp0->inv == 1)
+            v31 = 3;
+          else
+            if (wp0->reg == O)
+              {
+                if (wp0->off == '7')
+                  v31 = 0;
+                else
+                  if (wp0->off == bp)
+                    {
+                      v31 = 3;
+                      wp0->reg = O;
+                      wp0->off = 'Z64';
+                    }
+              }
+        }
+    }
     form1(v31, ret);
   }
   void store(struct expr *ret)
