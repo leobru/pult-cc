@@ -104,6 +104,10 @@ _var
    % only types made at level 1, so that no function's rollup frees them
    ptrN:int; ptrB, ptrT:_array [1..48] _of idptr;
    pinN, pinR:int; pinV:_array [1..8] _of idptr; lastVar:idptr; lastInit:bool;
+   % ccom's peepholes: a call R ПВ f held back (holdA # O) until the next
+   % write, so that a jump to T after it becomes R ПА T; ПБ f; deadJ: the
+   % last write was a jump, so a jump from cmd or L4225 now is unreachable
+   holdM, holdA:alfa; deadJ:bool;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
    boolType, intType, realType, charType, alfaType, mainId:idptr;
@@ -243,13 +247,16 @@ _(
   mapai(ret, i);
   mapia(val+i, ret);
 _);
+(* L 3 *) _proced flush;+
 (* L 3 *) _proced putSep; _(
+ deadJ := F;
  _if leftInsn _then  output@ := ieq _else output@ := icomma;
  leftInsn := ~leftInsn;
  curLab := O;
  put(output);
  _);
  _proced putInsn(a31:alfa); _(
+ flush;
  ГГ(a31);
  putSep;
  _);
@@ -264,11 +271,14 @@ _proced basInsn(a31:alfa); _(
  putInsn(a31);
  _);
  _proced putIarg(a31, a32:alfa); _(
+ flush;
  ГГ(a31, a32);
  putSep;
  _);
 (* L 3 *) _proced putAlign(a31:alfa);
  _(
+ flush;
+ deadJ := F;
  ГГ(a31);
  _if leftInsn _then  write('=,')
  _else _( write(icomma); leftInsn := T_);
@@ -278,12 +288,33 @@ _proced basInsn(a31:alfa); _(
  _(
  _if ~leftInsn _then _( write(icomma); leftInsn := ~leftInsn _)
  _);
+% the held call, written where it was due
+(* L 3 *) _proced flush(* *)+
+_var a:alfa; _(
+ _if holdA # O _then _(
+   a := holdA;
+   holdA := O;
+   ГГ(holdM, VJM, a);
+   putSep;
+   align
+ _)
+_);
+% a call R ПВ f that the caller would write now: hold it (flush, cmd, L4225)
+(* L 3 *) _proced hold(m, a:alfa);
+ _(
+ flush;
+ holdM := m;
+ holdA := a;
+ curAU := 1;                                    % as after the call: auSETINT
+ _);
 (* L 3 *) _proced setAUInt;
  _(
  _if curAU # 1 _then _( putInsn('РА7'); curAU := 1 _)
  _);
 (* L 3 *) _proced metka(a31:alfa);
  _(
+ flush;
+ deadJ := F;
  align;
  ГГ(a31);
  write(icolon);
@@ -292,8 +323,26 @@ _proced basInsn(a31:alfa); _(
  _);
 (* L 3 *) _proced dump(K:pInst);
 _const mask='070000';
-_var T:alfa; N:pInst; _(
+_var T:alfa; N, P:pInst; _(
  (q)_if K = _nil _then exit;
+ flush;
+ % a push, then ВИ after ИА/ИК/ПА that leave A and the stack alone (not
+% through М17, in stack mode with address 0): ВМ
+ % (ITS) pushes and loads at once, as ccom's ita -> its
+ _if K@.op = ITA _then _(
+   P := K;
+   N := K@.nxt;
+   (skip) _while N # _nil _do
+     _if ((N@.op = UTC) | (N@.op = WTC) | (N@.op = VTM)) & (N@.m # '17') _then _(
+       P := N; N := N@.nxt                      % 17 ИК would pop the push
+     _)
+     _else _exit skip;
+   _if N # _nil _then
+   _if (N@.op = ATX) & (N@.m = '17') & (N@.a = O) _then _(
+     K@.op := vm;
+     P@.nxt := N@.nxt
+   _)
+ _);
 
  _with K@ _do _if nxt # _nil _then _(
    _if (op = XTA) & (nxt@.op = ATX) &
@@ -394,6 +443,20 @@ _);
  _);
 (*=a0,c- L 3 *) _proced L4225(a31:int);
 _var v31:alfa; v32:idptr; (*=c+*) _(
+ _if a31 = 1 _then _(
+   _if holdA # O _then _(                       % R ПВ f; ПБ ВЫХ: R ПА ВЫХ; ПБ f
+     ГГ(holdM, vtm);
+     _if level # '1' _then _( ГГ('ВЫХ'); _if level # '2' _then ГГ(level) _)
+     _else _( ГГ('Е'); _if v2V # O _then ГГ('F') _);
+     putSep;
+     ГГ(UJ, holdA);
+     holdA := O;
+     putSep;
+     deadJ := T;
+     exit
+   _);
+   _if deadJ _then exit                         % after a jump: unreachable
+ _) _else _( flush; deadJ := F _);
  curLab := O;
  _case a31 _of
  1: _if level # '1' _then _(                   % a C function: ВЫХ keeps A
@@ -439,10 +502,22 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  _)
  end;
  putSep;
+ _if a31 = 1 _then deadJ := T;
  _);
 (*=c- L 3 *) _proced cmd(a31:int; a32:alfa);
 _label 4412, 4424, 4431;
 _var v31:alfa; (*=c+*) _(
+ _if (a31 = cGOTO) & ~modeX _then _(
+   _if holdA # O _then _(                       % R ПВ f; ПБ T: R ПА T; ПБ f
+     ГГ(holdM, vtm, a32); putSep;
+     ГГ(UJ, holdA); holdA := O;
+     putSep;
+     deadJ := T;
+     exit
+   _);
+   _if deadJ _then exit;                        % after a jump: unreachable
+ _) _else flush;
+ _if a31 = cLAB _then deadJ := F;
  _if modeX _then _select
    (a31 < 4): _if (a31 # 0) _then ГГ(BP);
    (a31 = 11) | (a31 = 10) | (a31 = 8): putInsn(BPUTC)
@@ -499,9 +574,11 @@ cCOPY: _(
 _)
 _end;
  putSep;
+ _if a31 = cGOTO _then deadJ := T;
 _);
 (* L 3 *) _proced P4511(a31:int; a32, a33:alfa);
  _(
+ flush;
  _select
  a31 = 5: _(
  align; modBase;
@@ -510,7 +587,7 @@ _);
  _);
  a31 = 6: _(
  ГГ('12ПА-', a33); putSep; modBase;
- ГГ('15ПА', a32); putSep; putAlign('14ПВГТ');
+ ГГ('15ПА', a32); putSep; hold('14', 'ГТ');      % puts' only caller
  _);
  T: ГГ('Э;', a32, icolon, a33, ',К;')
  _end
@@ -547,7 +624,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- ptrN := 0; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
+ ptrN := 0; holdA := O; deadJ := F; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -1534,6 +1611,19 @@ _(
 _(
  load(ret);
  dump(ret.in);
+_);
+% dump a statement's list, holding a final call (hold); not after a ИК/ИА
+% prefix, whose C a ПА would take
+(* L 3 *) _proced dumpH(p:pInst);
+_var q:pInst; _(
+ _if p # _NIL _then _if (p@.op = VJM) & (p@.a # O) & (p@.m # O) & ~modeX _then _(
+   q := p@.nxt;
+   _if q # _NIL _then _if (q@.op = WTC) | (q@.op = UTC) _then _( dump(p); exit _);
+   dump(q);
+   hold(p@.m, p@.a);
+   exit
+ _);
+ dump(p)
 _);
 (* L 3 *) _proced append(what:pinst; _var where:pinst);
 _var i:pinst; _(
@@ -2844,7 +2934,7 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
      cmd(cGOTO, m);
      cmd(cLAB, k2);
    _);
-   _if n = 2 _then putAlign('16ПВРR');
+   _if n = 2 _then hold('16', 'РR');
  _) _else _if n = 5 _then _(                    % rewrite(): drop the output
    putAlign('16ПВRО');
  _) _else _if n = 7 _then _(                    % exit(): to the end of main
@@ -2856,10 +2946,10 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
    _if n # 19 _then toInt(e);
    _if n = 4 _then _(                           % ГГ(w): w without its leading zero bytes
      L12635(e);
-     putAlign('14ПВГГ');
+     hold('14', 'ГГ');
    _) _else _if n = 16 _then _(                 % tnlset(c): tnl's labels start with c
      L12635(e);
-     putAlign('16ПВSL');
+     hold('16', 'SL');
    _) _else _if n = 19 _then _(                 % printr(x[, d]): width 0, d digits
      toReal(e);
      _if (tokKind = tk0) & (prev = comma) _then _( getT; doExpr(w); toInt(w) _)
@@ -2870,8 +2960,7 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
      L12635(w);
      putInsn('17ЗЧ');
      L12635(e);
-     ГГ('16ПВО');
-     putAlign('WR');
+     hold('16', 'ОWR');
    _) _else _if n = 18 _then _(                 % longjmp(jb, v): v, then jb in A
      need(comma);
      doExpr(w);
@@ -2890,20 +2979,19 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
      L12635(w);
      putInsn('17ЗЧ');
      L12635(e);
-     ГГ('16ПВО');
-     putAlign('WI');
+     hold('16', 'ОWI');
    _) _else _(                                  % putchar: '\n' prints the line
      _if e.ek = ekCONST _then n := getConst(e.off) _else n := -1;
      L12635(e);
-     _if n = 125 _then putAlign('16ПВРR')
-     _else _if n >= 0 _then _( putInsn('1ЗЧ10'); putAlign('16ПВРО') _)
+     _if n = 125 _then hold('16', 'РR')
+     _else _if n >= 0 _then _( putInsn('1ЗЧ10'); hold('16', 'РО') _)
      _else _(                                   % 10(М1) gets '\n' too: РR ignores it
        TNL(l); TNL(m);
        putInsn('1ЗЧ10');
        cnst(w, 125, intType);
        putIarg(AEX, w.off);
        putIarg('У0', l);
-       putAlign('16ПВРО');
+       hold('16', 'РО');
        cmd(cGOTO, m);
        cmd(cLAB, l);
        putAlign('16ПВРR');
@@ -2920,7 +3008,7 @@ _var e1, e2:expr; op:char; _(
  _if (tokKind = tkIdent) & (curId # _NIL) & (curId@.cl = cFun) _then _(
    _if (curId@.lev = O) & ~isVal(ord(curId@.bas)) _then _( builtin(curId); exit _);
    unary(e1);
-   dump(e1.in);
+   dumpH(e1.in);
    exit
  _);
  _if (tokKind = tk0) & ((prev = oINC) | (prev = oDEC)) _then _(
@@ -2954,7 +3042,7 @@ _var e1, e2:expr; op:char; _(
    dump(e1.in);
  _) _else _if e1.ek = ek3 _then _(              % x++, a call, (a && f())
    _if e1.ty = boolType _then load(e1);         % places a condition's labels
-   dump(e1.in)
+   dumpH(e1.in)
  _) _else prErr(sOPER, 2);
 _);
 % a statement's expression: a comma runs its operands in turn
@@ -3002,6 +3090,8 @@ _var sb, sc:alfa; _(
  brkLab := sb; contLab := sc;
  _);
 _( (* stmt *)
+ _if (tokKind # tkWord) | ((tok # kbreak) & (tok # kcont) & (tok # goto) & (tok # kret))
+ _then _( flush; deadJ := F _);                  % a jump statement may take them
  _if tokKind = tk0 _then _(
    _if prev = obrace _then _(
      getT;
@@ -3177,7 +3267,8 @@ _( (* stmt *)
        commaExpr(e2);                           % the result goes back in A
        conv(a22@.vty, e2);
        setAUInt;
-       L12635(e2);
+       load(e2);
+       dumpH(e2.in);
        rollup(m);
      _);
      need(semi);
@@ -3229,6 +3320,7 @@ _( (* stmt *)
        % against 0..hi-lo; the index is A/2 and the bit shifted out goes to Y:
        % МР brings it back, so the left У0 takes an even value, the right ПБ
        % an odd one. Values without a label go to the default
+       flush;
        ГГ(level); putIarg(XTA, l3);
        cv.i := hi+1; putConst(cw, F); putIarg(sub, cw);
        putIarg(uza, dl);
@@ -3253,6 +3345,7 @@ _( (* stmt *)
        % as pas2c: the value is loaded once, and each label is АСР with its
        % difference from the one before (АСР undoes itself), then У0
        i := swBase+1;
+       flush;
        _if i <= caseN _then _( ГГ(level); putIarg(XTA, l3) _);
        wy.i := 0;
        _while i <= caseN _do _(

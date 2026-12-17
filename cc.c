@@ -413,6 +413,9 @@ int pinR;
 struct ident *pinV[8];
 struct ident *lastVar;
 int lastInit;
+unsigned holdM;
+unsigned holdA;
+int deadJ;
 int known;
 int leftInsn;
 int errSeen;
@@ -562,6 +565,7 @@ void programme(unsigned *a21, struct ident **a22)
   unsigned gsD[32];
   unsigned gsS[32];
   struct ident *gsT[32];
+  void flush(void);
   void doExpr(struct expr *e);
   void commaExpr(struct expr *e);
   void binop(int op, struct expr *e, struct expr *r);
@@ -590,6 +594,7 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void putSep(void)
   {
+    deadJ = F;
     if (leftInsn)
       och = ieq;
     else
@@ -600,6 +605,7 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void putInsn(unsigned a31)
   {
+    flush();
     ГГ(a31);
     putSep();
   }
@@ -620,11 +626,14 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void putIarg(unsigned a31, unsigned a32)
   {
+    flush();
     { ГГ(a31); ГГ(a32); }
     putSep();
   }
   void putAlign(unsigned a31)
   {
+    flush();
+    deadJ = F;
     ГГ(a31);
     if (leftInsn)
       putstr("=,");
@@ -643,6 +652,25 @@ void programme(unsigned *a21, struct ident **a22)
         leftInsn = !leftInsn;
       }
   }
+  void flush(void)
+  {
+    unsigned a;
+    if (holdA != O)
+      {
+        a = holdA;
+        holdA = O;
+        { ГГ(holdM); ГГ(vjm); ГГ(a); }
+        putSep();
+        align();
+      }
+  }
+  void hold(unsigned m, unsigned a)
+  {
+    flush();
+    holdM = m;
+    holdA = a;
+    curAU = 1;
+  }
   void setAUInt(void)
   {
     if (curAU != 1)
@@ -653,6 +681,8 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void metka(unsigned a31)
   {
+    flush();
+    deadJ = F;
     align();
     ГГ(a31);
     putchar(icolon);
@@ -663,10 +693,37 @@ void programme(unsigned *a21, struct ident **a22)
   {
     unsigned T;
     struct inst *N;
+    struct inst *P;
    q:
     if (K == 0)
       return;
    qX: ;
+    flush();
+    /* a push, then ВИ after ИА/ИК/ПА that leave A and the stack alone (not */
+    /* through М17, in stack mode with address 0): ВМ */
+    /* (ITS) pushes and loads at once, as ccom's ita -> its */
+    if (K->op == ita)
+      {
+        P = K;
+        N = K->nxt;
+       skip:
+        while (N != 0)
+          if ((((((N->op == utc)) || ((N->op == wtc))) || ((N->op == vtm)))) && ((N->m != '17')))
+            {
+              P = N;
+              N = N->nxt;
+              /* 17 ИК would pop the push */
+            }
+          else
+            goto skipX;
+       skipX: ;
+        if (N != 0)
+          if ((((N->op == atx)) && ((N->m == '17'))) && ((N->a == O)))
+            {
+              K->op = vm;
+              P->nxt = N->nxt;
+            }
+      }
     if (K->nxt != 0)
       {
         if (((((K->op == XTA)) && ((K->nxt->op == atx))) && ((K->nxt->m == '17'))) && ((K->nxt->a == O)))
@@ -825,10 +882,44 @@ void programme(unsigned *a21, struct ident **a22)
   {
     unsigned v31;
     struct ident *v32;
+    if (a31 == 1)
+      {
+        if (holdA != O)
+          {
+            /* R ПВ f; ПБ ВЫХ: R ПА ВЫХ; ПБ f */
+            { ГГ(holdM); ГГ(vtm); }
+            if (level != /*=A0*/ '1')
+              {
+                ГГ('ВЫХ');
+                if (level != '2')
+                  ГГ(level);
+              }
+            else
+              {
+                ГГ('Е');
+                if (v2V != O)
+                  ГГ('F');
+              }
+            putSep();
+            { ГГ(uj); ГГ(holdA); }
+            holdA = O;
+            putSep();
+            deadJ = T;
+            return;
+          }
+        if (deadJ)
+          return;
+        /* after a jump: unreachable */
+      }
+    else
+      {
+        flush();
+        deadJ = F;
+      }
     curLab = O;
     switch (a31) {
     case 1:
-      if (level != /*=A0*/ '1')
+      if (level != '1')
         {
           /* a C function: ВЫХ keeps A */
           ГГ('ПБВЫХ');
@@ -894,10 +985,32 @@ void programme(unsigned *a21, struct ident **a22)
       break;
     }
     putSep();
+    if (a31 == 1)
+      deadJ = T;
   }
   void cmd(int a31, unsigned a32)
   {
     unsigned v31;
+    if (((a31 == cGOTO)) && (!modeX))
+      {
+        if (holdA != O)
+          {
+            /* R ПВ f; ПБ T: R ПА T; ПБ f */
+            { ГГ(holdM); ГГ(vtm); ГГ(a32); }
+            putSep();
+            { ГГ(uj); ГГ(holdA); }
+            holdA = O;
+            putSep();
+            deadJ = T;
+            return;
+          }
+        if (deadJ)
+          return;
+      }
+    else
+      flush();
+    if (a31 == cLAB)
+      deadJ = F;
     if (modeX)
       if ((a31 < 4))
         if ((a31 != 0))
@@ -1000,9 +1113,12 @@ void programme(unsigned *a21, struct ident **a22)
       break;
     }
     putSep();
+    if (a31 == cGOTO)
+      deadJ = T;
   }
   void P4511(int a31, unsigned a32, unsigned a33)
   {
+    flush();
     if (a31 == 5)
       {
         align();
@@ -1020,7 +1136,7 @@ void programme(unsigned *a21, struct ident **a22)
         modBase();
         { ГГ('15ПА'); ГГ(a32); }
         putSep();
-        putAlign('14ПВГТ');
+        hold('14', 'ГТ');
       }
     else
       { ГГ('Э;'); ГГ(a32); ГГ(icolon); ГГ(a33); ГГ(',К;'); }
@@ -1091,6 +1207,8 @@ void programme(unsigned *a21, struct ident **a22)
     labN = 0;
     labB = 0;
     ptrN = 0;
+    holdA = O;
+    deadJ = F;
     exitLab = O;
     heapUse = F;
     sjUse = F;
@@ -3235,6 +3353,25 @@ void programme(unsigned *a21, struct ident **a22)
   {
     load(ret);
     dump((*ret).in);
+  }
+  void dumpH(struct inst *p)
+  {
+    struct inst *q;
+    if (p != 0)
+      if (((((p->op == vjm)) && ((p->a != O))) && ((p->m != O))) && (!modeX))
+        {
+          q = p->nxt;
+          if (q != 0)
+            if (((q->op == wtc)) || ((q->op == utc)))
+              {
+                dump(p);
+                return;
+              }
+          dump(q);
+          hold(p->m, p->a);
+          return;
+        }
+    dump(p);
   }
   void append(struct inst *what, struct inst **where)
   {
@@ -5711,7 +5848,7 @@ void programme(unsigned *a21, struct ident **a22)
             cmd(cLAB, k2);
           }
         if (n == 2)
-          putAlign('16ПВРR');
+          hold('16', 'РR');
       }
     else
       if (n == 5)
@@ -5737,14 +5874,14 @@ void programme(unsigned *a21, struct ident **a22)
               {
                 /* ГГ(w): w without its leading zero bytes */
                 L12635(&e);
-                putAlign('14ПВГГ');
+                hold('14', 'ГГ');
               }
             else
               if (n == 16)
                 {
                   /* tnlset(c): tnl's labels start with c */
                   L12635(&e);
-                  putAlign('16ПВSL');
+                  hold('16', 'SL');
                 }
               else
                 if (n == 19)
@@ -5765,8 +5902,7 @@ void programme(unsigned *a21, struct ident **a22)
                     L12635(&w);
                     putInsn('17ЗЧ');
                     L12635(&e);
-                    ГГ('16ПВО');
-                    putAlign('WR');
+                    hold('16', 'ОWR');
                   }
                 else
                   if (n == 18)
@@ -5797,8 +5933,7 @@ void programme(unsigned *a21, struct ident **a22)
                           L12635(&w);
                           putInsn('17ЗЧ');
                           L12635(&e);
-                          ГГ('16ПВО');
-                          putAlign('WI');
+                          hold('16', 'ОWI');
                         }
                       else
                         {
@@ -5809,12 +5944,12 @@ void programme(unsigned *a21, struct ident **a22)
                             n = -1;
                           L12635(&e);
                           if (n == 125)
-                            putAlign('16ПВРR');
+                            hold('16', 'РR');
                           else
                             if (n >= 0)
                               {
                                 putInsn('1ЗЧ10');
-                                putAlign('16ПВРО');
+                                hold('16', 'РО');
                               }
                             else
                               {
@@ -5825,7 +5960,7 @@ void programme(unsigned *a21, struct ident **a22)
                                 cnst(&w, 125, intType);
                                 putIarg(aex, w.off);
                                 putIarg('У0', l);
-                                putAlign('16ПВРО');
+                                hold('16', 'РО');
                                 cmd(cGOTO, m);
                                 cmd(cLAB, l);
                                 putAlign('16ПВРR');
@@ -5849,7 +5984,7 @@ void programme(unsigned *a21, struct ident **a22)
             return;
           }
         unary(&e1);
-        dump(e1.in);
+        dumpH(e1.in);
         return;
       }
     if (((tokKind == tk0)) && ((((prev == oINC)) || ((prev == oDEC)))))
@@ -5911,7 +6046,7 @@ void programme(unsigned *a21, struct ident **a22)
                 if (e1.ty == boolType)
                   load(&e1);
                 /* places a condition's labels */
-                dump(e1.in);
+                dumpH(e1.in);
               }
             else
               prErr(sOPER, 2);
@@ -5989,6 +6124,12 @@ void programme(unsigned *a21, struct ident **a22)
       contLab = sc;
     }
     /* stmt */
+    if (((tokKind != tkWord)) || ((((((tok != kbreak)) && ((tok != kcont))) && ((tok != kgoto))) && ((tok != kret)))))
+      {
+        flush();
+        deadJ = F;
+      }
+    /* a jump statement may take them */
     if (tokKind == tk0)
       {
         if (prev == obrace)
@@ -6253,7 +6394,8 @@ void programme(unsigned *a21, struct ident **a22)
                 /* the result goes back in A */
                 conv((*a22)->vty, &e2);
                 setAUInt();
-                L12635(&e2);
+                load(&e2);
+                dumpH(e2.in);
                 release(m);
               }
             need(semi);
@@ -6334,6 +6476,7 @@ void programme(unsigned *a21, struct ident **a22)
                 /* against 0..hi-lo; the index is A/2 and the bit shifted out goes to Y: */
                 /* МР brings it back, so the left У0 takes an even value, the right ПБ */
                 /* an odd one. Values without a label go to the default */
+                flush();
                 ГГ(level);
                 putIarg(XTA, l3);
                 cv.i = hi + 1;
@@ -6377,6 +6520,7 @@ void programme(unsigned *a21, struct ident **a22)
                 /* as pas2c: the value is loaded once, and each label is АСР with its */
                 /* difference from the one before (АСР undoes itself), then У0 */
                 i = swBase + 1;
+                flush();
                 if (i <= caseN)
                   {
                     ГГ(level);

@@ -166,6 +166,19 @@ Write Git commit subjects in the past tense.
   `shw(w, k)`, one `СД` through `code()` (k = 64-s left, 64+s right).
 - GOST has one case: a local `f` hides the constant `F` (= false), as
   in `spec`; write `false` there. ПАРАМ=5 is the symptom.
+- Peepholes from ccom (tools/peepstat.py LISTING counts what is left in a
+  `/*=L*/` listing). A statement that ends in a call holds it (`hold`, via
+  `dumpH` or a built-in): the next jump from `cmd(cGOTO)` or `L4225(1)`
+  makes `R ПВ f; ПБ T` into `R ПА T; ПБ f`, the callee returning to T;
+  anything else writes it first (`flush`, in the put routines, `metka`,
+  `dump`, `cmd`, `P4511`, `L4225` and at the start of every statement but
+  break/continue/goto/return). A new place that writes autocode with a
+  bare `ГГ` where a held call may be pending must call `flush` first.
+  After a jump, `deadJ` drops the next jump from cmd or L4225 until a label
+  or a statement. A held call never follows a ИК/ИА prefix, whose C its
+  ПА would take. `dump` makes a push and a later ВИ into ВМ (ITS) across
+  ИА/ИК/ПА, but not across one through М17, which would pop the push.
+  On cc.c on 2026-12-16 they saved 193 words of 9607.
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper
