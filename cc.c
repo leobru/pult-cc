@@ -485,6 +485,28 @@ void fatal(int i)
   putchar('\n');
   asm("ПБ76002=,");                      /* back to ПУЛЬТ */
 }
+void wVyx(int i)
+{
+  putstr(/*=A0*/ "ВЫХ");
+  if (i != 2)
+    printi(i);
+}
+void wZ(int i, int s)
+{
+  { putchar('Z'); printi(i); }
+  if (s)
+    putchar('S');
+  { putstr(":РА3=ВИ13,Z"); printi(i); }
+  if (s)
+    putchar('U');
+  else
+    putchar('T');
+  { putstr(":17ПИ13=ВМ16,ВМ"); printi(i); putstr("=13ЗЧ2,13ПИ"); printi(i); }
+  if (s)
+    putstr("=ПБZSV,");
+  else
+    putstr("=14ПБ,");
+}
 void P3330(void)
 {
   int i;
@@ -493,7 +515,7 @@ void P3330(void)
   int m;
   unsigned a;
   /* P3330 */
-  putstr(/*=A0*/ "У;А1,К;");
+  putstr("У;А1,К;");
   for (i = 3; i <= 8; i++)
     for (j = 1; j <= i - 2; j++)
       {
@@ -542,9 +564,9 @@ void P3330(void)
     {
       if (extras[i - 1] != O)
         {
-          { putchar('Z'); printi(i); putstr(":РА3=ВИ13,Z"); printi(i); putstr("T:17ПИ13=ВМ16,ВМ"); printi(i); putstr("=13ЗЧ2,13ПИ"); printi(i); putstr("=14ПБ,"); }
+          wZ(i, 0);
           if (svUse)
-            { putchar('Z'); printi(i); putstr("S:РА3=ВИ13,Z"); printi(i); putstr("U:17ПИ13=ВМ16,ВМ"); printi(i); putstr("=13ЗЧ2,13ПИ"); printi(i); putstr("=ПБZSV,"); }
+            wZ(i, 1);
         }
       i = i + 1;
     }
@@ -7222,9 +7244,22 @@ void programme(unsigned *a21, struct ident **a22)
     /* frame, then to the return address, all through ИК/ПА; РА3 first, since */
     /* a caller is in integer mode after a call (a real result may have left */
     /* real mode). */
-    if (svUse)
-      putstr("ВЫХS:14ПВZRS=,");
-    putstr("ВЫХ:РА3=13ПИ17,13ИК2=2ПА,13ИК=13ПА,17ИК1=ПБ,");
+    i = 2;
+    while (i <= 7)
+      {
+        if (extras[i - 1] != O)
+          {
+            if (svUse)
+              {
+                wVyx(i);
+                putstr("S:14ПВZRS=,");
+              }
+            /* falls into ВЫХi */
+            wVyx(i);
+            { putstr(":РА3=13ПИ17,13ИК2="); printi(i); putstr("ПА,13ИК=13ПА,17ИК1=ПБ,"); }
+          }
+        i = i + 1;
+      }
     /* setjmp/longjmp, as pas2c's: a jmp_buf is 9 words, M13 (the frame), */
     /* M17 (the stack), M16 (where setjmp returns), then M2..M7 (the display */
     /* and the register pointers), which the frames longjmp skips do not give */
@@ -7234,17 +7269,6 @@ void programme(unsigned *a21, struct ident **a22)
       { putstr("SJ:УИ14=ВИ13,14ЗЧ=ВИ17,14ЗЧ1=ВИ16,14ЗЧ2=ВИ2,14ЗЧ3=ВИ3,"); putstr("14ЗЧ4=ВИ4,14ЗЧ5=ВИ5,14ЗЧ6=ВИ6,14ЗЧ7=ВИ7,14ЗЧ10=СЧ,РА3=16ПБ,"); }
     if (ljUse)
       { putstr("LJ:УИ14=17СЧ,СР=У1LJ1,15ПА1=ВИ15,LJ1:14ИК=13ПА,14ИК1=17ПА,"); putstr("14ИК3=2ПА,14ИК4=3ПА,14ИК5=4ПА,14ИК6=5ПА,14ИК7=6ПА,14ИК10=7ПА,"); putstr("РА7=14ИК2,ПБ=,"); }
-    i = 3;
-    while (i <= 7)
-      {
-        if (extras[i - 1] != O)
-          {
-            if (svUse)
-              { putstr("ВЫХ"); printi(i); putstr("S:14ПВZRS=,"); }
-            { putstr("ВЫХ"); printi(i); putstr(":РА3=13ПИ17,13ИК2="); printi(i); putstr("ПА,13ИК=13ПА,17ИК1=ПБ,"); }
-          }
-        i = i + 1;
-      }
     /* each function's entry and exit, now that the helpers are defined */
     if (fnN > 0)
       {
@@ -7264,9 +7288,8 @@ void programme(unsigned *a21, struct ident **a22)
                 if ((fnF[i - 1]) % 4 == 3)
                   putchar('U');
             { ГГ(','); ГГ(pfx('X', fnL[i - 1])); }
-            putstr(":ВЫХ");
-            if (k != 2)
-              printi(k);
+            putchar(':');
+            wVyx(k);
             if ((fnF[i - 1] & 1))
               putchar('S');
             putchar(icomma);

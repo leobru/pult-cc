@@ -152,6 +152,17 @@ _(
  code(ПБ76002=,);
 _);
 (*=A0,c- code generation *)
+% the name of the exit helper of level i: ВЫХ for 2, else ВЫХi
+_proced wVyx(i:int);
+ _( write('ВЫХ'); _if i # 2 _then write(i:0) _);
+% Zi with its second word ZiT, or (s) ZiS and ZiU, which go on to ZSV
+_proced wZ(i:int; s:bool);
+_(
+ write('Z', i:0); _if s _then write('S');
+ write(':РА3=ВИ13,Z', i:0); _if s _then write('U') _else write('T');
+ write(':17ПИ13=ВМ16,ВМ', i:0, '=13ЗЧ2,13ПИ', i:0);
+ _if s _then write('=ПБZSV,') _else write('=14ПБ,')
+_);
 _proced P3330;
 _var i, j, ii, m:int; a: alfa;(*=c+*)
 _( (* P3330 *)
@@ -191,11 +202,7 @@ _( (* P3330 *)
  _);
  i := 2;
  _while i <= 7 _do _(
-   _if extras[i] # O _then _(
-     write('Z', i:0, ':РА3=ВИ13,Z', i:0, 'T:17ПИ13=ВМ16,ВМ',i:0,'=13ЗЧ2,13ПИ',i:0,'=14ПБ,');
-     _if svUse _then
-       write('Z', i:0, 'S:РА3=ВИ13,Z', i:0, 'U:17ПИ13=ВМ16,ВМ',i:0,'=13ЗЧ2,13ПИ',i:0,'=ПБZSV,')
-   _);
+   _if extras[i] # O _then _( wZ(i, false); _if svUse _then wZ(i, true) _);
    i := i+1
  _);
  write('Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,');
@@ -3763,8 +3770,15 @@ _( (* header *)
   % frame, then to the return address, all through ИК/ПА; РА3 first, since
   % a caller is in integer mode after a call (a real result may have left
   % real mode).
-  _if svUse _then write('ВЫХS:14ПВZRS=,');
-  write('ВЫХ:РА3=13ПИ17,13ИК2=2ПА,13ИК=13ПА,17ИК1=ПБ,');
+  i := 2;
+  _while i <= 7 _do _(
+    _if extras[i] # O _then _(
+      _if svUse _then _( wVyx(i); write('S:14ПВZRS=,') _);  % falls into ВЫХi
+      wVyx(i);
+      write(':РА3=13ПИ17,13ИК2=', i:0, 'ПА,13ИК=13ПА,17ИК1=ПБ,')
+    _);
+    i := i+1
+  _);
   % setjmp/longjmp, as pas2c's: a jmp_buf is 9 words, M13 (the frame),
   % M17 (the stack), M16 (where setjmp returns), then M2..M7 (the display
   % and the register pointers), which the frames longjmp skips do not give
@@ -3777,14 +3791,6 @@ _( (* header *)
     write('LJ:УИ14=17СЧ,СР=У1LJ1,15ПА1=ВИ15,LJ1:14ИК=13ПА,14ИК1=17ПА,',
       '14ИК3=2ПА,14ИК4=3ПА,14ИК5=4ПА,14ИК6=5ПА,14ИК7=6ПА,14ИК10=7ПА,',
       'РА7=14ИК2,ПБ=,');
-  i := 3;
-  _while i <= 7 _do _(
-    _if extras[i] # O _then _(
-      _if svUse _then write('ВЫХ', i:0, 'S:14ПВZRS=,');
-      write('ВЫХ', i:0, ':РА3=13ПИ17,13ИК2=', i:0, 'ПА,13ИК=13ПА,17ИК1=ПБ,')
-    _);
-    i := i+1
-  _);
   % each function's entry and exit, now that the helpers are defined
   _if fnN > 0 _then _(
     write('Э;');
@@ -3795,8 +3801,7 @@ _( (* header *)
       _if fnF[i] _mod 4 = 1 _then write('S')
       _else _if fnF[i] _mod 4 = 2 _then write('T')
       _else _if fnF[i] _mod 4 = 3 _then write('U');
-      ГГ(',', pfx('X', fnL[i])); write(':ВЫХ');
-      _if k # 2 _then write(k:0);
+      ГГ(',', pfx('X', fnL[i])); write(':'); wVyx(k);
       _if odd(fnF[i]) _then write('S');
       write(icomma);
       i := i+1
