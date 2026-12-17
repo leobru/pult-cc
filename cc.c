@@ -416,6 +416,12 @@ int lastInit;
 unsigned holdM;
 unsigned holdA;
 int deadJ;
+unsigned stM;
+unsigned stA;
+unsigned prevOp;
+unsigned folOp;
+int stOk;
+int stLog;
 int known;
 int leftInsn;
 int errSeen;
@@ -595,6 +601,8 @@ void programme(unsigned *a21, struct ident **a22)
   void putSep(void)
   {
     deadJ = F;
+    stOk = F;
+    prevOp = O;
     if (leftInsn)
       och = ieq;
     else
@@ -634,6 +642,7 @@ void programme(unsigned *a21, struct ident **a22)
   {
     flush();
     deadJ = F;
+    stOk = F;
     ГГ(a31);
     if (leftInsn)
       putstr("=,");
@@ -683,6 +692,7 @@ void programme(unsigned *a21, struct ident **a22)
   {
     flush();
     deadJ = F;
+    stOk = F;
     align();
     ГГ(a31);
     putchar(icolon);
@@ -692,12 +702,17 @@ void programme(unsigned *a21, struct ident **a22)
   void dump(struct inst *K)
   {
     unsigned T;
+    unsigned fol;
+    unsigned pv;
     struct inst *N;
     struct inst *P;
+    int pl;
    q:
     if (K == 0)
       return;
    qX: ;
+    fol = folOp;
+    /* what follows K (O: not known) */
     flush();
     /* a push, then ВИ after ИА/ИК/ПА that leave A and the stack alone (not */
     /* through М17, in stack mode with address 0): ВМ */
@@ -750,9 +765,11 @@ void programme(unsigned *a21, struct ident **a22)
              loopX: ;
               N->au = K->au;
             }
+        folOp = K->op;
         dump(K->nxt);
       }
     /* 4017 */
+    folOp = O;
     switch (K->au) {
     case auANY:
 
@@ -821,6 +838,13 @@ void programme(unsigned *a21, struct ident **a22)
           }
       else
         {
+          /* a load of the cell just stored (as ccom): A holds it. Before a branch */
+          /* (or an unknown next instruction) only if the omega the store kept is the */
+          /* logical one the load would set */
+          pv = prevOp;
+          if (((((K->op == XTA)) && stOk) && ((K->m == stM))) && ((K->a == stA)))
+            if (stLog || (((((fol != O)) && ((fol != uza))) && ((fol != u1a)))))
+              return;
           if (((K->op == uj)) && ((K->a != O)))
             setAUInt();
           /* a jump (?:) in integer mode */
@@ -835,14 +859,28 @@ void programme(unsigned *a21, struct ident **a22)
               if (K->a != O)
                 putInsn(K->a);
               ГГ(K->op);
+              pl = 0;
             }
           else
             {
               ГГ(K->op);
               if (K->a != O)
                 ГГ(K->a);
+              pl = 1;
             }
           putSep();
+          if (pl)
+            {
+              prevOp = K->op;
+              /* a store not moved by an ИА/ИК before it, nor to the stack */
+              if (((((((K->op == atx)) && ((K->m != '17'))) && ((K->a != O))) && ((pv != O))) && ((pv != utc))) && ((pv != wtc)))
+                {
+                  stOk = 1;
+                  stM = K->m;
+                  stA = K->a;
+                  stLog = ((((pv == XTA)) || ((pv == xts))) || ((pv == aax))) || ((pv == aex));
+                }
+            }
           if (((K->op == vjm)) || ((K->op == 'Э050')))
             align();
         }
@@ -882,6 +920,7 @@ void programme(unsigned *a21, struct ident **a22)
   {
     unsigned v31;
     struct ident *v32;
+    stOk = F;
     if (a31 == 1)
       {
         if (holdA != O)
@@ -991,6 +1030,7 @@ void programme(unsigned *a21, struct ident **a22)
   void cmd(int a31, unsigned a32)
   {
     unsigned v31;
+    stOk = F;
     if (((a31 == cGOTO)) && (!modeX))
       {
         if (holdA != O)
@@ -1119,6 +1159,7 @@ void programme(unsigned *a21, struct ident **a22)
   void P4511(int a31, unsigned a32, unsigned a33)
   {
     flush();
+    stOk = F;
     if (a31 == 5)
       {
         align();
@@ -1209,6 +1250,9 @@ void programme(unsigned *a21, struct ident **a22)
     ptrN = 0;
     holdA = O;
     deadJ = F;
+    stOk = F;
+    prevOp = O;
+    folOp = O;
     exitLab = O;
     heapUse = F;
     sjUse = F;
@@ -6280,6 +6324,8 @@ void programme(unsigned *a21, struct ident **a22)
           }
         if (tok == kasm)
           {
+            stOk = F;
+            /* its text is not ours to read */
             /* asm("text"): the text in ITM, from a left half; it has to end a */
             /* word, and the AU mode is unknown afterwards */
             while (((ich == sp)) || ((ich > asg)))

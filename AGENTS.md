@@ -182,9 +182,15 @@ Write Git commit subjects in the past tense.
   the false target would follow, has that jump inverted to the target
   instead (`flipJ` in condJump and jmpF; the label stays only if another
   jump uses it). `if (c) break;`, `continue;`, `goto L;` and `return;`
-  jump to the target when c holds, with no ПБ. On cc.c on 2026-12-16 the
-  peepholes saved 275 words of 9750 (tests/c/33_branchinv checks every
-  combination of ||, && and !).
+  jump to the target when c holds, with no ПБ. A load of the cell just
+  stored is dropped (`stOk`, set by dump after a plain `ЗЧ` whose previous
+  instruction is known and not ИА/ИК, cleared by putSep, putAlign, labels,
+  cmd, L4225, P4511 and asm); before a branch, or when the next
+  instruction is not known (`folOp`, passed down dump's recursion), only
+  if the instruction before the store set a logical omega (СЧ, СМ, ЛУ, СР),
+  which ЗЧ keeps (tests/c/34_reload). On cc.c on 2026-12-16 the peepholes
+  saved 307 words of 9808 (tests/c/33_branchinv checks every combination
+  of ||, && and !).
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper

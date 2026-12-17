@@ -108,6 +108,10 @@ _var
    % write, so that a jump to T after it becomes R ПА T; ПБ f; deadJ: the
    % last write was a jump, so a jump from cmd or L4225 now is unreachable
    holdM, holdA:alfa; deadJ:bool;
+   % the last instruction ЗЧ stM:stA, nothing written since (stOk), and
+   % whether the one before it left a logical omega (stLog); prevOp: the last
+   % instruction dump wrote (O: unknown); folOp: the next one, for dump
+   stM, stA, prevOp, folOp:alfa; stOk, stLog:bool;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
    boolType, intType, realType, charType, alfaType, mainId:idptr;
@@ -250,6 +254,8 @@ _);
 (* L 3 *) _proced flush;+
 (* L 3 *) _proced putSep; _(
  deadJ := F;
+ stOk := F;
+ prevOp := O;
  _if leftInsn _then  output@ := ieq _else output@ := icomma;
  leftInsn := ~leftInsn;
  curLab := O;
@@ -279,6 +285,7 @@ _proced basInsn(a31:alfa); _(
  _(
  flush;
  deadJ := F;
+ stOk := F;
  ГГ(a31);
  _if leftInsn _then  write('=,')
  _else _( write(icomma); leftInsn := T_);
@@ -315,6 +322,7 @@ _);
  _(
  flush;
  deadJ := F;
+ stOk := F;
  align;
  ГГ(a31);
  write(icolon);
@@ -323,8 +331,9 @@ _);
  _);
 (* L 3 *) _proced dump(K:pInst);
 _const mask='070000';
-_var T:alfa; N, P:pInst; _(
+_var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
  (q)_if K = _nil _then exit;
+ fol := folOp;                                  % what follows K (O: not known)
  flush;
  % a push, then ВИ after ИА/ИК/ПА that leave A and the stack alone (not
 % through М17, in stack mode with address 0): ВМ
@@ -360,8 +369,10 @@ _var T:alfa; N, P:pInst; _(
      _);
      N@.au := au;
    _);
+   folOp := op;
    dump(nxt);
  _);(* 4017 *)
+ folOp := O;
  _case K@.au _of
   auANY:;
   auINT: _if curAU # 1 _then _( putInsn('РА3'); curAU := 1 _);
@@ -394,6 +405,12 @@ _var T:alfa; N, P:pInst; _(
      ГГ(T, ':10СА-');
      putInsn(T);
  _) _else _(
+ % a load of the cell just stored (as ccom): A holds it. Before a branch
+ % (or an unknown next instruction) only if the omega the store kept is the
+ % logical one the load would set
+ pv := prevOp;
+ _if (K@.op = XTA) & stOk & (K@.m = stM) & (K@.a = stA) _then
+   _if stLog | ((fol # O) & (fol # uza) & (fol # u1a)) _then exit;
  _if (K@.op = UJ) & (K@.a # O) _then setAUInt;  % a jump (?:) in integer mode
  _if (K@.m # O) _then  ГГ(K@.m);
  % There is a way to write the condition below without resorting to
@@ -408,11 +425,21 @@ _var T:alfa; N, P:pInst; _(
    ГГ(UTC);
    _if K@.a # O _then putInsn(K@.a);
    ГГ(K@.op);
+   pl := false
  _) _else _(
    ГГ(K@.op);
    _if K@.a # O _then  ГГ(K@.a);
+   pl := true
  _);
  putSep;
+ _if pl _then _(
+   prevOp := K@.op;
+   % a store not moved by an ИА/ИК before it, nor to the stack
+   _if (K@.op = ATX) & (K@.m # '17') & (K@.a # O) & (pv # O) & (pv # UTC) & (pv # WTC) _then _(
+     stOk := true; stM := K@.m; stA := K@.a;
+     stLog := (pv = XTA) | (pv = xts) | (pv = aax) | (pv = aex)
+   _)
+ _);
  _if (K@.op = VJM) | (K@.op = 'Э050') _then align;
  _); (* 4141 *)
 _);
@@ -443,6 +470,7 @@ _);
  _);
 (*=a0,c- L 3 *) _proced L4225(a31:int);
 _var v31:alfa; v32:idptr; (*=c+*) _(
+ stOk := F;
  _if a31 = 1 _then _(
    _if holdA # O _then _(                       % R ПВ f; ПБ ВЫХ: R ПА ВЫХ; ПБ f
      ГГ(holdM, vtm);
@@ -507,6 +535,7 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
 (*=c- L 3 *) _proced cmd(a31:int; a32:alfa);
 _label 4412, 4424, 4431;
 _var v31:alfa; (*=c+*) _(
+ stOk := F;
  _if (a31 = cGOTO) & ~modeX _then _(
    _if holdA # O _then _(                       % R ПВ f; ПБ T: R ПА T; ПБ f
      ГГ(holdM, vtm, a32); putSep;
@@ -579,6 +608,7 @@ _);
 (* L 3 *) _proced P4511(a31:int; a32, a33:alfa);
  _(
  flush;
+ stOk := F;
  _select
  a31 = 5: _(
  align; modBase;
@@ -624,7 +654,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- ptrN := 0; holdA := O; deadJ := F; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
+ ptrN := 0; holdA := O; deadJ := F; stOk := F; prevOp := O; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -3179,6 +3209,7 @@ _( (* stmt *)
      exit
    _);
    _if tok = kasm _then _(
+     stOk := F;                                 % its text is not ours to read
      % asm("text"): the text in ITM, from a left half; it has to end a
      % word, and the AU mode is unknown afterwards
      _while (input@ = sp) | (input@ > asg) _do get(input);
