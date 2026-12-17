@@ -619,7 +619,16 @@ class P2C:
         for k in self.scope_procs[outer_procs:]:     # the nested names go out of scope
             self.procs.pop(k, None)
         del self.scope_procs[outer_procs:]
-        head = self.proto(pinfo)
+        # a var parameter of a record type whose fields the body reaches four
+        # times or more is a register formal, as ccom's (three at most, the
+        # most used first), as pas2c's register pins of with
+        cnt = []
+        for (_, cn, ty, var) in pinfo['params']:
+            if var and ty.kind != 'arr' and self.rec_of(ty) is not None and self.rec_of(ty).sname:
+                n = len(re.findall(rf'\(\*{cn}\)\.|\b{cn}->', body))
+                if n >= 4:
+                    cnt.append((-n, cn))
+        head = self.proto(pinfo, [cn for _, cn in sorted(cnt)[:3]])
         loc = ''
         if pinfo['ret'] is not None:                 # nested routines may assign it
             loc += f'  {self.ctype(pinfo["ret"])}rsl;\n'
@@ -676,14 +685,14 @@ class P2C:
         self.next()
         return params
 
-    def proto(self, p):
+    def proto(self, p, regs=()):
         ret = 'void ' if p['ret'] is None else self.ctype(p['ret'])
         ps = []
         for (_, cn, ty, var) in p['params']:
             if ty.kind == 'arr':
                 ps.append(self.ctype(ty.elem) + '*' + cn)
             elif var:
-                ps.append(self.ctype(ty) + '*' + cn)
+                ps.append(('register ' if cn in regs else '') + self.ctype(ty) + '*' + cn)
             else:
                 ps.append(self.ctype(ty) + cn)
         return f'{ret}{p["cname"]}({", ".join(ps) or "void"})'

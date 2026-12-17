@@ -119,6 +119,8 @@ _var
    % which may be later than their use but not before what they name
    fnN, curFn:int; fnL:_array [1..300] _of alfa; fnF:_array [1..300] _of int;
    pinUse, svUse:bool;
+   % the formals declared register by the last params, as ccom's
+   regP:_array [1..3] _of idptr; regPN:int;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
    boolType, intType, realType, charType, alfaType, mainId:idptr;
@@ -564,6 +566,12 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  MAPЯГА( v32@.nm, v31);
  ГГ('`', v31, '`17СА', v32@.lbl);
  curAU := 1;
+ a31 := 1;                                    % the register formals (funDef)
+ _while a31 <= pinN _do _(
+   putSep; ГГ(level, XTA, pinV[a31]@.off);
+   mapia(ord(pinV[a31]@.bas), v31); putSep; ГГ('УИ', v31);
+   a31 := a31+1
+ _);
  _)
  end;
  putSep;
@@ -2245,7 +2253,7 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
  e.inv := 0;
 _);
 (* L 3 *) _proced deref(_var e:expr);
-_var pt:idptr; _(
+_var pt:idptr; r:alfa; _(
  _if isBits(e.ty) _then                         % a pointer bit field
    _if (e.ty@.lo = 0) & (e.ty@.bas@.k = kPtr) _then e.ty := e.ty@.bas
    _else toInt(e);                              % at shift 0, ИК takes its 15 bits
@@ -2256,7 +2264,9 @@ _var pt:idptr; _(
  _if pt = _NIL _then _( prErr(sVYR, 4); pt := intType _);
  _if pt@.k = kFun _then exit;                   % *f is f, as pas2c's
  _if pt = charType _then _( e.inv := 5; e.ty := charType; exit _);
- _if (e.ek = ek1) & (e.in = _NIL) _then _(
+ r := pinReg(e);                                % a register pointer: the
+ _if r # O _then                                % object is at (Mr)
+ _else _if (e.ek = ek1) & (e.in = _NIL) _then _(
    emit(e, auANY, e.reg, WTC, e.off);
  _) _else _(
    load(e);
@@ -2265,7 +2275,7 @@ _var pt:idptr; _(
    e.ek := ek2;
  _);
  e.off := O;
- e.reg := O;
+ e.reg := r;
  e.ty := pt;
  e.inv := 0;
 _);
@@ -2763,11 +2773,7 @@ _var ix:expr; r:alfa; _(
      _goto loop;
    _);
    _if (prev = oARROW) | (prev = dot) _then _(
-     _if prev = oARROW _then _(
-       r := pinReg(e);
-       _if r = O _then deref(e)
-       _else e := [ek1, O, r, e.ty@.bas, _NIL, 0]  % the record is at (Mr)
-     _);
+     _if prev = oARROW _then deref(e);
      _if (e.ty = _NIL) | (e.ty@.k # kRec) _then prErr(sVYR, 11);
      lookup := 3;
      curRec := e.ty;
@@ -3522,14 +3528,17 @@ _);
  _);
  _);
 (* L 3 *) _proced params(p:idptr; _var off:alfa);
-_var v, last, pt, old:idptr; nm:alfa; h:int; more:bool;
+_var v, last, pt, old:idptr; nm:alfa; h:int; more, reg:bool;
 _(
  p@.alist := _NIL;
  p@.args := 0;
  last := _NIL;
+ regPN := 0;
  getT;
  _if (tokKind = tk0) & (prev = cparen) _then _( getT; exit _);
  _repeat
+   reg := (tokKind = tkIdent) & (tok = kregis);
+   _if reg _then getT;
    _if ~isSpec _then prErr(sOPIS, 7);
    spec(pt);
    declr(pt, nm, pt, h, old);
@@ -3547,6 +3556,7 @@ _(
      v@.off := off;
      alfAdd(off, 1);
      p@.args := p@.args+1;
+     _if reg & (regPN < 3) _then _( regPN := regPN+1; regP[regPN] := v _);
      _if last = _NIL _then p@.alist := v _else last@.bas := v;
      last := v;
    _);
@@ -3586,7 +3596,7 @@ _var v, last, pt, old:idptr; nm:alfa; h:int; more:bool; _(
 _);
 % a function, the token is (: a prototype or a definition
 (* L 3 *) _proced funDef(rt:idptr; nm:alfa; h:int; old:idptr);
-_var skip, sb, sc:alfa; pn, r, cf:int; pu:bool; _(
+_var skip, sb, sc:alfa; pn, r, cf, r1:int; pu:bool; p1:idptr; _(
  _if old # _NIL _then _(
    _if (old@.cl # cFun) | (old@.chain = _NIL) _then _( prErr(sOPIS, 1); old := _NIL _)
  _);
@@ -3638,6 +3648,23 @@ _var skip, sb, sc:alfa; pn, r, cf:int; pu:bool; _(
  pn := pinN; pinN := 0;                       % the outer pins are not this function's
  r := pinR; pinR := 0;
  cf := curFn; pu := pinUse; pinUse := F;
+ % register formals, pointers to structs, as the block's register pointers;
+ % a parameter's bas chains the list, so pinV gets a record of its own,
+ % found by its offset; L4225 loads the registers after the prologue
+ r1 := 1;
+ _while r1 <= regPN _do _(
+   p1 := regP[r1];
+   _if (p1@.vty@.k = kPtr) & (pinR < 3) _then
+   _if p1@.vty@.bas@.k = kRec _then _(
+     pinN := pinN+1;
+     new(pinV[pinN]; off);
+     pinV[pinN]@.off := p1@.off;
+     pinV[pinN]@.bas := ptr(5+pinR);
+     pinR := pinR+1;
+     pinUse := true
+   _);
+   r1 := r1+1
+ _);
  programme(v27, obj1);
  _if pinUse _then fnF[curFn] := fnF[curFn]+1;  % it saves М5..М7 on entry
  curFn := cf; pinUse := pu;

@@ -202,7 +202,10 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   second word, after the inline start of a function of two or more
   parameters) and ВЫХi or ВЫХiS, once the whole program is known: AITM
   lets an `Э;` name be used before its line, but not name what comes after
-  it. Three such pointers at a time; any other
+  it. A parameter may be one too, `f(register struct T *p)`, as in ccom:
+  the register is loaded from the parameter after the prologue.
+  `p->f`, `(*p).f` and `*p` all use the register. Three such pointers at
+  a time, the formals first; any other
   `register` declaration is an ordinary variable. The names end with the
   block. М5..М7 are free because functions nest only to level 4: a display
   register above a function's own level may be a deeper caller's.

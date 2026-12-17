@@ -125,7 +125,11 @@ Write Git commit subjects in the past tense.
   after the helpers at the end defines (fnL/fnF). An `Э;` name may be used
   before its line, but its value must already be defined (ОШИБКА 07).
   p2c pins a constructor's or a `with`'s pointer at four uses (calls cost
-  a pin nothing now).
+  a pin nothing now), and declares `register` a var parameter of a record
+  type whose fields the body reaches four times or more (three at most;
+  254 words of cc.c on 2026-12-17). A parameter's `bas` chains the
+  parameter list, so funDef gives a register formal a record of its own in
+  pinV (pinReg finds pins by offset), and L4225 loads it after the prologue.
 - Output is line-buffered by АДСИС and printed only by `РR`; C `putchar('\n')`
   calls `РR`, and the program epilogue flushes a pending line, which it
   reads from АДСИС itself: the OUTPUT pointer 75224 is past the start 75205

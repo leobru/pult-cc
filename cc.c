@@ -426,6 +426,8 @@ unsigned fnL[300];
 int fnF[300];
 int pinUse;
 int svUse;
+struct ident *regP[3];
+int regPN;
 int known;
 int leftInsn;
 int errSeen;
@@ -1080,6 +1082,17 @@ void programme(unsigned *a21, struct ident **a22)
         v31 = МАРЯГА(v32->nm);
         { ГГ('`'); ГГ(v31); ГГ('`17СА'); ГГ(v32->lbl); }
         curAU = 1;
+        a31 = 1;
+        /* the register formals (funDef) */
+        while (a31 <= pinN)
+          {
+            putSep();
+            { ГГ(level); ГГ(XTA); ГГ(pinV[a31 - 1]->off); }
+            v31 = mapia(pinV[a31 - 1]->bas);
+            putSep();
+            { ГГ('УИ'); ГГ(v31); }
+            a31 = a31 + 1;
+          }
       }
       break;
     }
@@ -2805,7 +2818,7 @@ void programme(unsigned *a21, struct ident **a22)
     if ((*i) == 0)
       sysErr(0);
   }
-  void form1(int n, struct expr *ret)
+  void form1(int n, register struct expr *ret)
   {
     struct inst *v31;
     struct inst *cur;
@@ -3116,7 +3129,7 @@ void programme(unsigned *a21, struct ident **a22)
       }
     }
   }
-  void form2(int f, struct expr *ret, unsigned arg)
+  void form2(int f, register struct expr *ret, unsigned arg)
   {
     struct inst *cur;
     unsigned v32;
@@ -3515,7 +3528,7 @@ void programme(unsigned *a21, struct ident **a22)
     append((*a31).in, &(*a32).in);
     (*a31).in = (*a32).in;
   }
-  void apply(unsigned arg, int stack, struct expr *e1, struct expr *e2, int au)
+  void apply(unsigned arg, int stack, register struct expr *e1, register struct expr *e2, int au)
   {
     switch ((*e1).ek) {
     case ekCONST:
@@ -3606,7 +3619,7 @@ void programme(unsigned *a21, struct ident **a22)
     }
     reqAU = 0;
   }
-  void P13176(int a31, struct expr *a32, struct expr *a33)
+  void P13176(int a31, register struct expr *a32, register struct expr *a33)
   {
     unsigned v31;
     int v32;
@@ -3788,7 +3801,7 @@ void programme(unsigned *a21, struct ident **a22)
         cmd(cLAB, (*a31));
       }
   }
-  unsigned pinReg(struct expr *e)
+  unsigned pinReg(register struct expr *e)
   {
     unsigned rsl;
     int k;
@@ -3807,7 +3820,7 @@ void programme(unsigned *a21, struct ident **a22)
     rsl = r;
     return rsl;
   }
-  void P13734(struct expr *a31, struct expr *a32)
+  void P13734(register struct expr *a31, struct expr *a32)
   {
     int v31;
     unsigned v32;
@@ -3849,7 +3862,7 @@ void programme(unsigned *a21, struct ident **a22)
         cmd(cCOPY, v32);
       }
   }
-  void condJump(struct expr *a41, unsigned a42)
+  void condJump(register struct expr *a41, unsigned a42)
   {
     int u;
     switch ((*a41).ek) {
@@ -3935,7 +3948,7 @@ void programme(unsigned *a21, struct ident **a22)
     rsl = (unsigned)all1 >> (48 - w);
     return rsl;
   }
-  void toReal(struct expr *e)
+  void toReal(register struct expr *e)
   {
     struct word x;
     if ((*e).ty == realType)
@@ -3978,7 +3991,7 @@ void programme(unsigned *a21, struct ident **a22)
         putConst(&cAll, F);
       }
   }
-  void addr(struct expr *e)
+  void addr(register struct expr *e)
   {
     struct expr r;
     int isCh;
@@ -4011,7 +4024,7 @@ void programme(unsigned *a21, struct ident **a22)
     else
       (*e).ty = mkPtr((*e).ty);
   }
-  void toInt(struct expr *e)
+  void toInt(register struct expr *e)
   {
     struct expr r;
     struct expr e2b;
@@ -4110,7 +4123,7 @@ void programme(unsigned *a21, struct ident **a22)
                 if ((*e).ty->k == kRec)
                   prErr(sVYR, 3);
   }
-  void rel(int op, struct expr *e, struct expr *r)
+  void rel(int op, register struct expr *e, struct expr *r)
   {
     int oc;
     int v32;
@@ -4180,7 +4193,7 @@ void programme(unsigned *a21, struct ident **a22)
       e->inv = oc;
     }
   }
-  void toCond(struct expr *e)
+  void toCond(register struct expr *e)
   {
     struct expr r;
     int n;
@@ -4210,7 +4223,7 @@ void programme(unsigned *a21, struct ident **a22)
         rel(oneЖ1, e, &r);
       }
   }
-  void realOp(int op, struct expr *e, struct expr *r)
+  void realOp(int op, register struct expr *e, struct expr *r)
   {
     struct word x;
     struct word y;
@@ -4264,7 +4277,7 @@ void programme(unsigned *a21, struct ident **a22)
     (*e).ty = realType;
     (*e).inv = 0;
   }
-  void binop(int op, struct expr *e, struct expr *r)
+  void binop(int op, register struct expr *e, register struct expr *r)
   {
     struct ident *pt;
     int s;
@@ -4516,9 +4529,10 @@ void programme(unsigned *a21, struct ident **a22)
         (*e).ty = intType;
     (*e).inv = 0;
   }
-  void deref(struct expr *e)
+  void deref(register struct expr *e)
   {
     struct ident *pt;
+    unsigned r;
     if (isBits((*e).ty))
       if ((((*e).ty->lo == 0)) && (((*e).ty->bas->k == kPtr)))
         (*e).ty = (*e).ty->bas;
@@ -4552,19 +4566,24 @@ void programme(unsigned *a21, struct ident **a22)
         (*e).ty = charType;
         return;
       }
-    if ((((*e).ek == ek1)) && (((*e).in == 0)))
-      {
-        emit(e, auANY, (*e).reg, wtc, (*e).off);
-      }
+    r = pinReg(e);
+    /* a register pointer: the */
+    if (r != O)
+      ;
     else
-      {
-        load(e);
-        emit(e, auANY, '17', atx, O);
-        emit(e, auANY, '17', wtc, O);
-        (*e).ek = ek2;
-      }
+      if ((((*e).ek == ek1)) && (((*e).in == 0)))
+        {
+          emit(e, auANY, (*e).reg, wtc, (*e).off);
+        }
+      else
+        {
+          load(e);
+          emit(e, auANY, '17', atx, O);
+          emit(e, auANY, '17', wtc, O);
+          (*e).ek = ek2;
+        }
     (*e).off = O;
-    (*e).reg = O;
+    (*e).reg = r;
     (*e).ty = pt;
     (*e).inv = 0;
   }
@@ -4579,7 +4598,7 @@ void programme(unsigned *a21, struct ident **a22)
           emit(e, auANY, '17', wtc, O);
       }
   }
-  void index(struct expr *e, struct expr *v34)
+  void index(register struct expr *e, register struct expr *v34)
   {
     struct ident *v31;
     struct ident *v32;
@@ -4760,7 +4779,7 @@ void programme(unsigned *a21, struct ident **a22)
     rsl = ((((n >= 8)) && ((n <= 15)))) || ((n == 17));
     return rsl;
   }
-  void bValue(struct ident *fi, struct expr *e)
+  void bValue(struct ident *fi, register struct expr *e)
   {
     int n;
     unsigned t;
@@ -4858,7 +4877,7 @@ void programme(unsigned *a21, struct ident **a22)
     (*e).inv = 0;
     need(cparen);
   }
-  void callArg(struct ident *a31, struct expr *v31)
+  void callArg(struct ident *a31, register struct expr *v31)
   {
     unsigned v37;
     int l3v11z;
@@ -4935,7 +4954,7 @@ void programme(unsigned *a21, struct ident **a22)
     form2(fBCALL, &v31, a31->orignm);
     callEnd(a31, &v31, ret);
   }
-  void indCal(struct expr *e)
+  void indCal(register struct expr *e)
   {
     struct expr v31;
     struct ident *sig;
@@ -5112,7 +5131,7 @@ void programme(unsigned *a21, struct ident **a22)
                 getT();
               }
   }
-  int simpVar(struct expr *e)
+  int simpVar(register struct expr *e)
   {
     int rsl;
     rsl = (((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).inv != 5))) && (((*e).ty != 0));
@@ -5120,7 +5139,7 @@ void programme(unsigned *a21, struct ident **a22)
       rsl = 0;
     return rsl;
   }
-  void bitAsg(struct expr *e1, struct expr *e2, int want)
+  void bitAsg(register struct expr *e1, register struct expr *e2, int want)
   {
     struct expr a;
     struct expr w;
@@ -5187,7 +5206,7 @@ void programme(unsigned *a21, struct ident **a22)
     (*e2).ty = (*e1).ty->bas;
     (*e2).inv = 0;
   }
-  void asgVal(struct expr *e1, struct expr *e2)
+  void asgVal(register struct expr *e1, register struct expr *e2)
   {
     struct expr a;
     if (isBits((*e1).ty))
@@ -5248,7 +5267,7 @@ void programme(unsigned *a21, struct ident **a22)
     (*e2).inv = 0;
     (*e1) = (*e2);
   }
-  void opAsg(int op, struct expr *e1, struct expr *e2)
+  void opAsg(int op, register struct expr *e1, struct expr *e2)
   {
     struct expr a;
     struct expr lv;
@@ -5317,7 +5336,7 @@ void programme(unsigned *a21, struct ident **a22)
     append(a.in, &lv.in);
     (*e1) = lv;
   }
-  void incdec(struct expr *e, int inc, int post)
+  void incdec(register struct expr *e, int inc, int post)
   {
     int k;
     int a;
@@ -5412,7 +5431,7 @@ void programme(unsigned *a21, struct ident **a22)
         k = k + 1;
       }
   }
-  void postfix(struct expr *e)
+  void postfix(register struct expr *e)
   {
     struct expr ix;
     unsigned r;
@@ -5435,22 +5454,7 @@ void programme(unsigned *a21, struct ident **a22)
         if (((prev == oARROW)) || ((prev == dot)))
           {
             if (prev == oARROW)
-              {
-                r = pinReg(e);
-                if (r == O)
-                  deref(e);
-                else
-                  {
-                    register struct expr *rp = e;
-                    rp->ek = ek1;
-                    rp->off = O;
-                    rp->reg = r;
-                    rp->ty = (*e).ty->bas;
-                    rp->in = 0;
-                    rp->inv = 0;
-                  }
-                /* the record is at (Mr) */
-              }
+              deref(e);
             if ((((*e).ty == 0)) || (((*e).ty->k != kRec)))
               prErr(sVYR, 11);
             lookup = 3;
@@ -5468,7 +5472,7 @@ void programme(unsigned *a21, struct ident **a22)
       }
    loopX: ;
   }
-  void unary(struct expr *e)
+  void unary(register struct expr *e)
   {
     int op;
     struct ident *ct;
@@ -5649,7 +5653,7 @@ void programme(unsigned *a21, struct ident **a22)
       }
    loopX: ;
   }
-  void jmpF(struct expr *e, unsigned lab)
+  void jmpF(register struct expr *e, unsigned lab)
   {
     int u;
     switch ((*e).ek) {
@@ -5761,7 +5765,7 @@ void programme(unsigned *a21, struct ident **a22)
           opAsg(op, e, &r);
         }
   }
-  void commaExpr(struct expr *e)
+  void commaExpr(register struct expr *e)
   {
     struct expr r;
     struct inst *l;
@@ -5788,7 +5792,7 @@ void programme(unsigned *a21, struct ident **a22)
         (*e) = r;
       }
   }
-  void assign(struct expr *e1, struct expr *e2)
+  void assign(register struct expr *e1, register struct expr *e2)
   {
     if ((*e1).inv == 5)
       {
@@ -5832,7 +5836,7 @@ void programme(unsigned *a21, struct ident **a22)
       }
     return rsl;
   }
-  void compnd(int op, struct expr *e1, struct expr *e2)
+  void compnd(int op, register struct expr *e1, struct expr *e2)
   {
     struct expr e3;
     struct expr tm;
@@ -6786,9 +6790,11 @@ void programme(unsigned *a21, struct ident **a22)
     unsigned nm;
     int h;
     int more;
+    int reg;
     p->alist = 0;
     p->args = 0;
     last = 0;
+    regPN = 0;
     getT();
     if (((tokKind == tk0)) && ((prev == cparen)))
       {
@@ -6796,6 +6802,9 @@ void programme(unsigned *a21, struct ident **a22)
         return;
       }
     do {
+      reg = ((tokKind == tkIdent)) && ((tok == kregis));
+      if (reg)
+        getT();
       if (!isSpec())
         prErr(sOPIS, 7);
       spec(&pt);
@@ -6825,6 +6834,11 @@ void programme(unsigned *a21, struct ident **a22)
           v->off = (*off);
           alfAdd(off, 1);
           p->args = p->args + 1;
+          if (reg && ((regPN < 3)))
+            {
+              regPN = regPN + 1;
+              regP[regPN - 1] = v;
+            }
           if (last == 0)
             p->alist = v;
           else
@@ -6914,7 +6928,9 @@ void programme(unsigned *a21, struct ident **a22)
     int pn;
     int r;
     int cf;
+    int r1;
     int pu;
+    struct ident *p1;
     if (old != 0)
       {
         if (((old->cl != cFun)) || ((old->chain == 0)))
@@ -7015,6 +7031,25 @@ void programme(unsigned *a21, struct ident **a22)
     cf = curFn;
     pu = pinUse;
     pinUse = F;
+    /* register formals, pointers to structs, as the block's register pointers; */
+    /* a parameter's bas chains the list, so pinV gets a record of its own, */
+    /* found by its offset; L4225 loads the registers after the prologue */
+    r1 = 1;
+    while (r1 <= regPN)
+      {
+        p1 = regP[r1 - 1];
+        if (((p1->vty->k == kPtr)) && ((pinR < 3)))
+          if (p1->vty->bas->k == kRec)
+            {
+              pinN = pinN + 1;
+              pinV[pinN - 1] = (struct ident *)malloc(7);
+              pinV[pinN - 1]->off = p1->off;
+              pinV[pinN - 1]->bas = 5 + pinR;
+              pinR = pinR + 1;
+              pinUse = 1;
+            }
+        r1 = r1 + 1;
+      }
     programme(&v27, &obj1);
     if (pinUse)
       fnF[curFn - 1] = fnF[curFn - 1] + 1;
