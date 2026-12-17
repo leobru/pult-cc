@@ -126,8 +126,11 @@ Write Git commit subjects in the past tense.
   before its line, but its value must already be defined (ОШИБКА 07).
   p2c pins a constructor's or a `with`'s pointer at four uses (calls cost
   a pin nothing now), and declares `register` a var parameter of a record
-  type whose fields the body reaches four times or more (three at most;
-  254 words of cc.c on 2026-12-17). A parameter's `bas` chains the
+  type, or a pointer to a record passed by value, whose fields the body
+  reaches four times or more (three at most; 254 and 42 words of cc.c on
+  2026-12-17). A value pointer stays in memory if the body takes its
+  address or a nested routine names it (outside `.f`/`->f`): either could
+  change the frame word behind the register. A parameter's `bas` chains the
   parameter list, so funDef gives a register formal a record of its own in
   pinV (pinReg finds pins by offset), and L4225 loads it after the prologue.
 - Output is line-buffered by АДСИС and printed only by `РR`; C `putchar('\n')`

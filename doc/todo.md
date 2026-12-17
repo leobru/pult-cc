@@ -100,7 +100,7 @@ what СИ does now, and how it would go.
       (`r ПА x`).
     - Done 2026-12-17: a formal may be one, `f(register T *p)`, pinned on
       entry (tests/c/38_regparm); p2c declares heavily used var record
-      parameters so.
+      parameters and record pointers passed by value so.
     - With no register left, the pointer stays in a frame slot loaded into
       М14 before each use.
     - Done 2026-12-17: as ccom, a pin survives calls (ZiS/ВЫХiS save and

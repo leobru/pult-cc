@@ -619,12 +619,23 @@ class P2C:
         for k in self.scope_procs[outer_procs:]:     # the nested names go out of scope
             self.procs.pop(k, None)
         del self.scope_procs[outer_procs:]
-        # a var parameter of a record type whose fields the body reaches four
-        # times or more is a register formal, as ccom's (three at most, the
-        # most used first), as pas2c's register pins of with
+        # a var parameter of a record type, or a pointer to a record passed by
+        # value, whose fields the body reaches four times or more is a
+        # register formal, as ccom's (three at most, the most used first), as
+        # pas2c's register pins of with. A pointer whose address is taken, or
+        # that a nested routine names (it could assign the frame word), stays
+        # in memory: the register would go stale
         cnt = []
+        nested = '\n'.join(info['nested'])
         for (_, cn, ty, var) in pinfo['params']:
-            if var and ty.kind != 'arr' and self.rec_of(ty) is not None and self.rec_of(ty).sname:
+            if var:
+                ok = ty.kind != 'arr' and self.rec_of(ty) is not None and self.rec_of(ty).sname
+            else:
+                tgt = self.types.get(ty.target) if ty.kind == 'ptr' else None
+                ok = (tgt is not None and tgt.kind == 'rec' and tgt.sname
+                      and not re.search(rf'&{cn}\b', body)
+                      and not re.search(rf'(?<![.>])\b{cn}\b', nested))
+            if ok:
                 n = len(re.findall(rf'\(\*{cn}\)\.|\b{cn}->', body))
                 if n >= 4:
                     cnt.append((-n, cn))
@@ -694,7 +705,7 @@ class P2C:
             elif var:
                 ps.append(('register ' if cn in regs else '') + self.ctype(ty) + '*' + cn)
             else:
-                ps.append(self.ctype(ty) + cn)
+                ps.append(('register ' if cn in regs else '') + self.ctype(ty) + cn)
         return f'{ret}{p["cname"]}({", ".join(ps) or "void"})'
 
     # -- statements

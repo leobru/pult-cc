@@ -737,7 +737,7 @@ void programme(unsigned *a21, struct ident **a22)
     setAUInt();
     curLab = a31;
   }
-  void dump(struct inst *K)
+  void dump(register struct inst *K)
   {
     unsigned T;
     unsigned fol;
@@ -2110,7 +2110,7 @@ void programme(unsigned *a21, struct ident **a22)
         }
     return rsl;
   }
-  int typeCheck(struct ident *t1, struct ident *t2)
+  int typeCheck(register struct ident *t1, register struct ident *t2)
   {
     int rsl;
     struct typchain *v31;
@@ -3483,7 +3483,7 @@ void programme(unsigned *a21, struct ident **a22)
     load(ret);
     dump((*ret).in);
   }
-  void dumpH(struct inst *p)
+  void dumpH(register struct inst *p)
   {
     struct inst *q;
     if (p != 0)
@@ -6781,7 +6781,7 @@ void programme(unsigned *a21, struct ident **a22)
         v2D = v2D + 1;
       }
   }
-  void params(struct ident *p, unsigned *off)
+  void params(register struct ident *p, unsigned *off)
   {
     struct ident *v;
     struct ident *last;
