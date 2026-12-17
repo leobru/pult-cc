@@ -415,12 +415,10 @@ struct ident *lastVar;
 int lastInit;
 unsigned holdM;
 unsigned holdA;
-int deadJ;
 unsigned stM;
 unsigned stA;
 unsigned prevOp;
 unsigned folOp;
-int stOk;
 int stLog;
 int known;
 int leftInsn;
@@ -572,6 +570,7 @@ void programme(unsigned *a21, struct ident **a22)
   unsigned gsS[32];
   struct ident *gsT[32];
   void flush(void);
+  void cmd(int a31, unsigned a32);
   void doExpr(struct expr *e);
   void commaExpr(struct expr *e);
   void binop(int op, struct expr *e, struct expr *r);
@@ -600,8 +599,6 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void putSep(void)
   {
-    deadJ = F;
-    stOk = F;
     prevOp = O;
     if (leftInsn)
       och = ieq;
@@ -638,21 +635,6 @@ void programme(unsigned *a21, struct ident **a22)
     { ГГ(a31); ГГ(a32); }
     putSep();
   }
-  void putAlign(unsigned a31)
-  {
-    flush();
-    deadJ = F;
-    stOk = F;
-    ГГ(a31);
-    if (leftInsn)
-      putstr("=,");
-    else
-      {
-        putchar(icomma);
-        leftInsn = T;
-      }
-    curLab = O;
-  }
   void align(void)
   {
     if (!leftInsn)
@@ -661,6 +643,13 @@ void programme(unsigned *a21, struct ident **a22)
         leftInsn = !leftInsn;
       }
   }
+  void putAlign(unsigned a31)
+  {
+    flush();
+    ГГ(a31);
+    putSep();
+    align();
+  }
   void flush(void)
   {
     unsigned a;
@@ -668,9 +657,8 @@ void programme(unsigned *a21, struct ident **a22)
       {
         a = holdA;
         holdA = O;
-        { ГГ(holdM); ГГ(vjm); ГГ(a); }
-        putSep();
-        align();
+        { ГГ(holdM); ГГ(vjm); }
+        putAlign(a);
       }
   }
   void hold(unsigned m, unsigned a)
@@ -691,8 +679,7 @@ void programme(unsigned *a21, struct ident **a22)
   void metka(unsigned a31)
   {
     flush();
-    deadJ = F;
-    stOk = F;
+    prevOp = O;
     align();
     ГГ(a31);
     putchar(icolon);
@@ -842,7 +829,7 @@ void programme(unsigned *a21, struct ident **a22)
           /* (or an unknown next instruction) only if the omega the store kept is the */
           /* logical one the load would set */
           pv = prevOp;
-          if (((((K->op == XTA)) && stOk) && ((K->m == stM))) && ((K->a == stA)))
+          if ((((((K->op == XTA)) && ((prevOp == atx))) && ((stA != O))) && ((K->m == stM))) && ((K->a == stA)))
             if (stLog || (((((fol != O)) && ((fol != uza))) && ((fol != u1a)))))
               return;
           if (((K->op == uj)) && ((K->a != O)))
@@ -872,13 +859,16 @@ void programme(unsigned *a21, struct ident **a22)
           if (pl)
             {
               prevOp = K->op;
-              /* a store not moved by an ИА/ИК before it, nor to the stack */
-              if (((((((K->op == atx)) && ((K->m != '17'))) && ((K->a != O))) && ((pv != O))) && ((pv != utc))) && ((pv != wtc)))
+              if (K->op == atx)
                 {
-                  stOk = 1;
-                  stM = K->m;
-                  stA = K->a;
-                  stLog = ((((pv == XTA)) || ((pv == xts))) || ((pv == aax))) || ((pv == aex));
+                  stA = O;
+                  /* not after an ИА/ИК, nor to the stack */
+                  if (((((K->m != '17')) && ((pv != O))) && ((pv != utc))) && ((pv != wtc)))
+                    {
+                      stM = K->m;
+                      stA = K->a;
+                      stLog = ((((pv == XTA)) || ((pv == xts))) || ((pv == aax))) || ((pv == aex));
+                    }
                 }
             }
           if (((K->op == vjm)) || ((K->op == 'Э050')))
@@ -916,63 +906,41 @@ void programme(unsigned *a21, struct ident **a22)
   {
     error('SУS', n);
   }
+  unsigned exitL(void)
+  {
+    unsigned rsl;
+    if (level == /*=A0*/ '1')
+      {
+        if (v2V != O)
+          rsl = 'ЕF';
+        else
+          rsl = 'Е';
+      }
+    else
+      if (level == '2')
+        rsl = 'ВЫХ';
+      else
+        if (level == '3')
+          rsl = 'ВЫХ3';
+        else
+          rsl = 'ВЫХ4';
+    return rsl;
+  }
   void L4225(int a31)
   {
     unsigned v31;
     struct ident *v32;
-    stOk = F;
     if (a31 == 1)
       {
-        if (holdA != O)
-          {
-            /* R ПВ f; ПБ ВЫХ: R ПА ВЫХ; ПБ f */
-            { ГГ(holdM); ГГ(vtm); }
-            if (level != /*=A0*/ '1')
-              {
-                ГГ('ВЫХ');
-                if (level != '2')
-                  ГГ(level);
-              }
-            else
-              {
-                ГГ('Е');
-                if (v2V != O)
-                  ГГ('F');
-              }
-            putSep();
-            { ГГ(uj); ГГ(holdA); }
-            holdA = O;
-            putSep();
-            deadJ = T;
-            return;
-          }
-        if (deadJ)
-          return;
-        /* after a jump: unreachable */
+        /* the exit sets РА3 itself */
+        curAU = 1;
+        cmd(cGOTO, exitL());
+        return;
       }
-    else
-      {
-        flush();
-        deadJ = F;
-      }
+    flush();
+    prevOp = O;
     curLab = O;
     switch (a31) {
-    case 1:
-      if (level != '1')
-        {
-          /* a C function: ВЫХ keeps A */
-          ГГ('ПБВЫХ');
-          if (level != '2')
-            ГГ(level);
-          /* ВЫХ3.. for nested ones */
-        }
-      else
-        {
-          ГГ('ПБЕ');
-          if (v2V != O)
-            ГГ('F');
-        }
-      break;
     case 0:
       {
         v32 = (*a22);
@@ -1024,33 +992,29 @@ void programme(unsigned *a21, struct ident **a22)
       break;
     }
     putSep();
-    if (a31 == 1)
-      deadJ = T;
   }
   void cmd(int a31, unsigned a32)
   {
     unsigned v31;
-    stOk = F;
-    if (((a31 == cGOTO)) && (!modeX))
+    if (a31 == cGOTO)
       {
         if (holdA != O)
           {
             /* R ПВ f; ПБ T: R ПА T; ПБ f */
             { ГГ(holdM); ГГ(vtm); ГГ(a32); }
             putSep();
-            { ГГ(uj); ГГ(holdA); }
+            a32 = holdA;
             holdA = O;
-            putSep();
-            deadJ = T;
-            return;
+            /* curAU is 1 after hold */
           }
-        if (deadJ)
-          return;
+        else
+          if (prevOp == uj)
+            return;
       }
     else
       flush();
     if (a31 == cLAB)
-      deadJ = F;
+      prevOp = O;
     if (modeX)
       if ((a31 < 4))
         if ((a31 != 0))
@@ -1154,12 +1118,11 @@ void programme(unsigned *a21, struct ident **a22)
     }
     putSep();
     if (a31 == cGOTO)
-      deadJ = T;
+      prevOp = uj;
   }
   void P4511(int a31, unsigned a32, unsigned a33)
   {
     flush();
-    stOk = F;
     if (a31 == 5)
       {
         align();
@@ -1249,8 +1212,6 @@ void programme(unsigned *a21, struct ident **a22)
     labB = 0;
     ptrN = 0;
     holdA = O;
-    deadJ = F;
-    stOk = F;
     prevOp = O;
     folOp = O;
     exitLab = O;
@@ -1578,6 +1539,11 @@ void programme(unsigned *a21, struct ident **a22)
           rval = rval * p;
       }
   }
+  void skipB(void)
+  {
+    while (((ich == sp)) || ((ich > asg)))
+      ich = getchar();
+  }
   void getT(void)
   {
     int v31[13];
@@ -1667,8 +1633,7 @@ void programme(unsigned *a21, struct ident **a22)
     /* lookup applies to this token only */
     lookup = 1;
    L1:
-    while (((ich == sp)) || ((ich > asg)))
-      ich = getchar();
+    skipB();
     if (ich == endl)
       {
         lineNum = lineNum + 1;
@@ -3435,7 +3400,7 @@ void programme(unsigned *a21, struct ident **a22)
   {
     struct inst *q;
     if (p != 0)
-      if (((((p->op == vjm)) && ((p->a != O))) && ((p->m != O))) && (!modeX))
+      if ((((p->op == vjm)) && ((p->a != O))) && ((p->m != O)))
         {
           q = p->nxt;
           if (q != 0)
@@ -3789,6 +3754,7 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void condJump(struct expr *a41, unsigned a42)
   {
+    int u;
     switch ((*a41).ek) {
     case ekCONST:
       if ((*a41).inv == 0)
@@ -3812,22 +3778,14 @@ void programme(unsigned *a21, struct ident **a22)
           dump((*a41).in);
         }
       else
-        if (flipJ(a41, a42))
-          {
-            if (labUsed((*a41).in, (*a41).off))
-              {
-                dump((*a41).in);
-                cmd(cLAB, (*a41).off);
-              }
-            else
-              dump((*a41).in);
-          }
-        else
-          {
-            dump((*a41).in);
+        {
+          u = flipJ(a41, a42);
+          dump((*a41).in);
+          if (!u)
             cmd(cGOTO, a42);
+          if ((!u) || (labUsed((*a41).in, (*a41).off)))
             cmd(cLAB, (*a41).off);
-          }
+        }
       break;
     }
   }
@@ -5616,6 +5574,7 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void jmpF(struct expr *e, unsigned lab)
   {
+    int u;
     switch ((*e).ek) {
     case ekCONST:
       {
@@ -5636,16 +5595,13 @@ void programme(unsigned *a21, struct ident **a22)
       if ((*e).inv == 0)
         replace((*e).in, (*e).off, lab);
       else
-        if (flipJ(e, lab))
-          {
-            if (labUsed((*e).in, (*e).off))
-              form2(fLAB, e, (*e).off);
-          }
-        else
-          {
+        {
+          u = flipJ(e, lab);
+          if (!u)
             form2(fGOTO, e, lab);
+          if ((!u) || (labUsed((*e).in, (*e).off)))
             form2(fLAB, e, (*e).off);
-          }
+        }
       break;
     }
   }
@@ -6196,12 +6152,16 @@ void programme(unsigned *a21, struct ident **a22)
     int j;
     struct word wx;
     struct word wy;
-    void cond(unsigned *lab)
+    void condE(void)
     {
       need(oparen);
       commaExpr(&e1);
       toCond(&e1);
       need(cparen);
+    }
+    void cond(unsigned *lab)
+    {
+      condE();
       (*lab) = tnl();
       condJump(&e1, (*lab));
     }
@@ -6219,11 +6179,8 @@ void programme(unsigned *a21, struct ident **a22)
     }
     /* stmt */
     if (((tokKind != tkWord)) || ((((((tok != kbreak)) && ((tok != kcont))) && ((tok != kgoto))) && ((tok != kret)))))
-      {
-        flush();
-        deadJ = F;
-      }
-    /* a jump statement may take them */
+      flush();
+    /* a jump statement may take it */
     if (tokKind == tk0)
       {
         if (prev == obrace)
@@ -6293,8 +6250,7 @@ void programme(unsigned *a21, struct ident **a22)
     if (tokKind == tkIdent)
       {
         /* name: a label */
-        while (((ich == sp)) || ((ich > asg)))
-          ich = getchar();
+        skipB();
         if (ich == colon)
           {
             ich = getchar();
@@ -6324,18 +6280,16 @@ void programme(unsigned *a21, struct ident **a22)
           }
         if (tok == kasm)
           {
-            stOk = F;
+            prevOp = O;
             /* its text is not ours to read */
             /* asm("text"): the text in ITM, from a left half; it has to end a */
             /* word, and the AU mode is unknown afterwards */
-            while (((ich == sp)) || ((ich > asg)))
-              ich = getchar();
+            skipB();
             if (ich == oparen)
               ich = getchar();
             else
               prErr(sSIN, oparen);
-            while (((ich == sp)) || ((ich > asg)))
-              ich = getchar();
+            skipB();
             if (ich == dquote)
               ich = getchar();
             else
@@ -6374,10 +6328,7 @@ void programme(unsigned *a21, struct ident **a22)
             getT();
             setAUInt();
             m = mark();
-            need(oparen);
-            commaExpr(&e1);
-            toCond(&e1);
-            need(cparen);
+            condE();
             /* if (c) break; continue; goto L;: to the target when c holds, with no */
             /* ПБ to jump over (ccom inverts the branch over the ПБ at the label) */
             l3 = O;
@@ -6391,19 +6342,10 @@ void programme(unsigned *a21, struct ident **a22)
                   else
                     if (((tok == kret)) && ((level != '1')))
                       {
-                        /* return; (no value): to ВЫХi */
-                        while (((ich == sp)) || ((ich > asg)))
-                          ich = getchar();
+                        /* return; (no value) */
+                        skipB();
                         if (ich == semi)
-                          {
-                            if (level == '2')
-                              l3 = 'ВЫХ';
-                            else
-                              if (level == '3')
-                                l3 = 'ВЫХ3';
-                              else
-                                l3 = 'ВЫХ4';
-                          }
+                          l3 = exitL();
                       }
                     else
                       if (tok == kgoto)

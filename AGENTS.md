@@ -168,14 +168,16 @@ Write Git commit subjects in the past tense.
   in `spec`; write `false` there. ПАРАМ=5 is the symptom.
 - Peepholes from ccom (tools/peepstat.py LISTING counts what is left in a
   `/*=L*/` listing). A statement that ends in a call holds it (`hold`, via
-  `dumpH` or a built-in): the next jump from `cmd(cGOTO)` or `L4225(1)`
-  makes `R ПВ f; ПБ T` into `R ПА T; ПБ f`, the callee returning to T;
+  `dumpH` or a built-in): the next jump from `cmd(cGOTO)` (also
+  `L4225(1)`, a return, through `exitL`) makes `R ПВ f; ПБ T` into
+  `R ПА T; ПБ f`, the callee returning to T;
   anything else writes it first (`flush`, in the put routines, `metka`,
   `dump`, `cmd`, `P4511`, `L4225` and at the start of every statement but
   break/continue/goto/return). A new place that writes autocode with a
   bare `ГГ` where a held call may be pending must call `flush` first.
-  After a jump, `deadJ` drops the next jump from cmd or L4225 until a label
-  or a statement. A held call never follows a ИК/ИА prefix, whose C its
+  `prevOp` is the last instruction written, if `dump` or `cmd(cGOTO)` wrote
+  it (`putSep`, labels and asm make it O): after a ПБ, cmd drops a jump as
+  unreachable. A held call never follows a ИК/ИА prefix, whose C its
   ПА would take. `dump` makes a push and a later ВИ into ВМ (ITS) across
   ИА/ИК/ПА, but not across one through М17, which would pop the push.
   A condition whose list ends in a jump to its own label, where a ПБ to
@@ -183,9 +185,8 @@ Write Git commit subjects in the past tense.
   instead (`flipJ` in condJump and jmpF; the label stays only if another
   jump uses it). `if (c) break;`, `continue;`, `goto L;` and `return;`
   jump to the target when c holds, with no ПБ. A load of the cell just
-  stored is dropped (`stOk`, set by dump after a plain `ЗЧ` whose previous
-  instruction is known and not ИА/ИК, cleared by putSep, putAlign, labels,
-  cmd, L4225, P4511 and asm); before a branch, or when the next
+  stored is dropped (`prevOp` = ЗЧ, with `stA` # O when the instruction
+  before the store was known and not ИА/ИК); before a branch, or when the next
   instruction is not known (`folOp`, passed down dump's recursion), only
   if the instruction before the store set a logical omega (СЧ, СМ, ЛУ, СР),
   which ЗЧ keeps (tests/c/34_reload). On cc.c on 2026-12-16 the peepholes

@@ -105,13 +105,13 @@ _var
    ptrN:int; ptrB, ptrT:_array [1..48] _of idptr;
    pinN, pinR:int; pinV:_array [1..8] _of idptr; lastVar:idptr; lastInit:bool;
    % ccom's peepholes: a call R ПВ f held back (holdA # O) until the next
-   % write, so that a jump to T after it becomes R ПА T; ПБ f; deadJ: the
-   % last write was a jump, so a jump from cmd or L4225 now is unreachable
-   holdM, holdA:alfa; deadJ:bool;
-   % the last instruction ЗЧ stM:stA, nothing written since (stOk), and
-   % whether the one before it left a logical omega (stLog); prevOp: the last
-   % instruction dump wrote (O: unknown); folOp: the next one, for dump
-   stM, stA, prevOp, folOp:alfa; stOk, stLog:bool;
+   % write, so that a jump to T after it becomes R ПА T; ПБ f. prevOp: the
+   % last instruction written, if dump or cmd(cGOTO) wrote it (else O): after
+   % ПБ a jump is unreachable; after ЗЧ stM:stA (stA # O: not moved by an
+   % ИА/ИК) a load of that cell is not needed, and stLog says whether the
+   % instruction before the store left a logical omega. folOp: the next
+   % instruction, passed down dump's recursion
+   holdM, holdA, stM, stA, prevOp, folOp:alfa; stLog:bool;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
    boolType, intType, realType, charType, alfaType, mainId:idptr;
@@ -253,8 +253,6 @@ _(
 _);
 (* L 3 *) _proced flush;+
 (* L 3 *) _proced putSep; _(
- deadJ := F;
- stOk := F;
  prevOp := O;
  _if leftInsn _then  output@ := ieq _else output@ := icomma;
  leftInsn := ~leftInsn;
@@ -281,19 +279,16 @@ _proced basInsn(a31:alfa); _(
  ГГ(a31, a32);
  putSep;
  _);
-(* L 3 *) _proced putAlign(a31:alfa);
- _(
- flush;
- deadJ := F;
- stOk := F;
- ГГ(a31);
- _if leftInsn _then  write('=,')
- _else _( write(icomma); leftInsn := T_);
- curLab := O;
- _);
 (* L 3 *) _proced align;
  _(
  _if ~leftInsn _then _( write(icomma); leftInsn := ~leftInsn _)
+ _);
+(* L 3 *) _proced putAlign(a31:alfa);
+ _(
+ flush;
+ ГГ(a31);
+ putSep;
+ align;
  _);
 % the held call, written where it was due
 (* L 3 *) _proced flush(* *)+
@@ -301,9 +296,8 @@ _var a:alfa; _(
  _if holdA # O _then _(
    a := holdA;
    holdA := O;
-   ГГ(holdM, VJM, a);
-   putSep;
-   align
+   ГГ(holdM, VJM);
+   putAlign(a)
  _)
 _);
 % a call R ПВ f that the caller would write now: hold it (flush, cmd, L4225)
@@ -321,8 +315,7 @@ _);
 (* L 3 *) _proced metka(a31:alfa);
  _(
  flush;
- deadJ := F;
- stOk := F;
+ prevOp := O;
  align;
  ГГ(a31);
  write(icolon);
@@ -409,7 +402,7 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
  % (or an unknown next instruction) only if the omega the store kept is the
  % logical one the load would set
  pv := prevOp;
- _if (K@.op = XTA) & stOk & (K@.m = stM) & (K@.a = stA) _then
+ _if (K@.op = XTA) & (prevOp = atx) & (stA # O) & (K@.m = stM) & (K@.a = stA) _then
    _if stLog | ((fol # O) & (fol # uza) & (fol # u1a)) _then exit;
  _if (K@.op = UJ) & (K@.a # O) _then setAUInt;  % a jump (?:) in integer mode
  _if (K@.m # O) _then  ГГ(K@.m);
@@ -434,10 +427,12 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
  putSep;
  _if pl _then _(
    prevOp := K@.op;
-   % a store not moved by an ИА/ИК before it, nor to the stack
-   _if (K@.op = ATX) & (K@.m # '17') & (K@.a # O) & (pv # O) & (pv # UTC) & (pv # WTC) _then _(
-     stOk := true; stM := K@.m; stA := K@.a;
-     stLog := (pv = XTA) | (pv = xts) | (pv = aax) | (pv = aex)
+   _if K@.op = ATX _then _(
+     stA := O;                                  % not after an ИА/ИК, nor to the stack
+     _if (K@.m # '17') & (pv # O) & (pv # UTC) & (pv # WTC) _then _(
+       stM := K@.m; stA := K@.a;
+       stLog := (pv = XTA) | (pv = xts) | (pv = aax) | (pv = aex)
+     _)
    _)
  _);
  _if (K@.op = VJM) | (K@.op = 'Э050') _then align;
@@ -468,30 +463,26 @@ _);
  _(
  error('SУS', n);
  _);
-(*=a0,c- L 3 *) _proced L4225(a31:int);
+(*=a0,c- L 3 *) _proced cmd(a31:int; a32:alfa);+
+% where a return goes: ВЫХ (ВЫХ3.. for nested functions, as ВЫХ keeps A),
+% or Е for the level-1 body
+(* L 3 *) _function exitL:alfa;
+ _(
+ _if level = '1' _then _( _if v2V # O _then exitL := 'ЕF' _else exitL := 'Е' _)
+ _else _if level = '2' _then exitL := 'ВЫХ'
+ _else _if level = '3' _then exitL := 'ВЫХ3' _else exitL := 'ВЫХ4'
+ _);
+(* L 3 *) _proced L4225(a31:int);
 _var v31:alfa; v32:idptr; (*=c+*) _(
- stOk := F;
- _if a31 = 1 _then _(
-   _if holdA # O _then _(                       % R ПВ f; ПБ ВЫХ: R ПА ВЫХ; ПБ f
-     ГГ(holdM, vtm);
-     _if level # '1' _then _( ГГ('ВЫХ'); _if level # '2' _then ГГ(level) _)
-     _else _( ГГ('Е'); _if v2V # O _then ГГ('F') _);
-     putSep;
-     ГГ(UJ, holdA);
-     holdA := O;
-     putSep;
-     deadJ := T;
-     exit
-   _);
-   _if deadJ _then exit                         % after a jump: unreachable
- _) _else _( flush; deadJ := F _);
+ _if a31 = 1 _then _(                           % the exit sets РА3 itself
+   curAU := 1;
+   cmd(cGOTO, exitL);
+   exit
+ _);
+ flush;
+ prevOp := O;
  curLab := O;
  _case a31 _of
- 1: _if level # '1' _then _(                   % a C function: ВЫХ keeps A
-      ГГ('ПБВЫХ');
-      _if level # '2' _then ГГ(level)            % ВЫХ3.. for nested ones
-    _)
-    _else _(  ГГ('ПБЕ'); _if v2V # O _then ГГ('F')_);
  0: _(
  v32 := a22;
  align;
@@ -530,23 +521,17 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  _)
  end;
  putSep;
- _if a31 = 1 _then deadJ := T;
  _);
-(*=c- L 3 *) _proced cmd(a31:int; a32:alfa);
+(*=c- L 3 *) _proced cmd(* a31:int; a32:alfa *)+
 _label 4412, 4424, 4431;
 _var v31:alfa; (*=c+*) _(
- stOk := F;
- _if (a31 = cGOTO) & ~modeX _then _(
+ _if a31 = cGOTO _then _(
    _if holdA # O _then _(                       % R ПВ f; ПБ T: R ПА T; ПБ f
      ГГ(holdM, vtm, a32); putSep;
-     ГГ(UJ, holdA); holdA := O;
-     putSep;
-     deadJ := T;
-     exit
-   _);
-   _if deadJ _then exit;                        % after a jump: unreachable
+     a32 := holdA; holdA := O                    % curAU is 1 after hold
+   _) _else _if prevOp = uj _then exit;         % after a jump: unreachable
  _) _else flush;
- _if a31 = cLAB _then deadJ := F;
+ _if a31 = cLAB _then prevOp := O;
  _if modeX _then _select
    (a31 < 4): _if (a31 # 0) _then ГГ(BP);
    (a31 = 11) | (a31 = 10) | (a31 = 8): putInsn(BPUTC)
@@ -603,12 +588,11 @@ cCOPY: _(
 _)
 _end;
  putSep;
- _if a31 = cGOTO _then deadJ := T;
+ _if a31 = cGOTO _then prevOp := uj;
 _);
 (* L 3 *) _proced P4511(a31:int; a32, a33:alfa);
  _(
  flush;
- stOk := F;
  _select
  a31 = 5: _(
  align; modBase;
@@ -654,7 +638,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- ptrN := 0; holdA := O; deadJ := F; stOk := F; prevOp := O; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
+ ptrN := 0; holdA := O; prevOp := O; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -837,6 +821,8 @@ _var ex, n:int; neg:bool; p, f:real; _(
    _if neg _then rval := rval/p _else rval := rval*p
  _)
 _);
+(* L 3 *) _proced skipB;                       % input past blanks
+ _( _while (input@ = sp) | (input@ > asg) _do get(input) _);
 (*=c- L 3 *) _proced getT;
 _label 1, 2, 3;
 _const max = 1000000000000;
@@ -887,7 +873,7 @@ _( (* getT *)
  lk := lookup;                                  % lookup applies to this token only
  lookup := 1;
 1:
- _while (input@ = sp) | (input@ > asg) _do get(input);
+ skipB;
  _if input@ = endl _then _(
    lineNum := lineNum+1;
    nLex := 0;
@@ -1668,7 +1654,7 @@ _);
 % prefix, whose C a ПА would take
 (* L 3 *) _proced dumpH(p:pInst);
 _var q:pInst; _(
- _if p # _NIL _then _if (p@.op = VJM) & (p@.a # O) & (p@.m # O) & ~modeX _then _(
+ _if p # _NIL _then _if (p@.op = VJM) & (p@.a # O) & (p@.m # O) _then _(
    q := p@.nxt;
    _if q # _NIL _then _if (q@.op = WTC) | (q@.op = UTC) _then _( dump(p); exit _);
    dump(q);
@@ -1863,6 +1849,7 @@ _var v31:int; v32:alfa; v33, v34:pinst; _(
 _);
 (* L 4 *) _proced condJump(_var a41:expr; a42:alfa);   % to a42 if a41 is false
 _label 22750;
+_var u:bool;
 _(
  _case a41.ek _of
  ekCONST:  _if a41.inv = 0 _then  cmd(cGOTO, a42);
@@ -1876,13 +1863,11 @@ _(
  ek3: _if a41.inv = 0 _then _(
    replace(a41.in, a41.off, a42);
    dump(a41.in);
- _) _else _if flipJ(a41, a42) _then _(
-   _if labUsed(a41.in, a41.off) _then _( dump(a41.in); cmd(cLAB, a41.off) _)
-   _else dump(a41.in)
  _) _else _(
+   u := flipJ(a41, a42);
    dump(a41.in);
-   cmd(cGOTO, a42);
-   cmd(cLAB, a41.off);
+   _if ~u _then cmd(cGOTO, a42);
+   _if ~u | labUsed(a41.in, a41.off) _then cmd(cLAB, a41.off);
  _)
  _end
 _);
@@ -2825,7 +2810,7 @@ _var op:char; p:int; r:expr; _(
 _);
 % the list of e, then a jump to lab if the condition e is false
 (* L 3 *) _proced jmpF(_var e:expr; lab:alfa);
- _(
+_var u:bool; _(
  _case e.ek _of
  ekCONST: _( e.in := _NIL; _if e.inv = 0 _then form2(fGOTO, e, lab) _);
  ek1, ek2: _(
@@ -2833,8 +2818,11 @@ _);
    form2(fUZA-e.inv, e, lab);
  _);
  ek3: _if e.inv = 0 _then replace(e.in, e.off, lab)
-   _else _if flipJ(e, lab) _then _( _if labUsed(e.in, e.off) _then form2(fLAB, e, e.off) _)
-   _else _( form2(fGOTO, e, lab); form2(fLAB, e, e.off) _)
+   _else _(
+     u := flipJ(e, lab);
+     _if ~u _then form2(fGOTO, e, lab);
+     _if ~u | labUsed(e.in, e.off) _then form2(fLAB, e, e.off)
+   _)
  _end
  _);
 % after the condition e: ? a : b, a list: e, if false to l1; a; to l2;
@@ -3129,15 +3117,15 @@ _);
 (*=c- L 3 *) _proced stmt;
 _var e1, e2:expr; l1, l2, l3, sb, sd, cw, dl:alfa; m:pInst; i, k, lo, hi, j:int; wx, wy:word;
 (*=c+*)
-(* L 4 *) _proced cond(_var lab:alfa);         % ( e ): to a new label lab if false
+(* L 4 *) _proced condE;                       % ( e ): the condition in e1
  _(
  need(oparen);
  commaExpr(e1);
  toCond(e1);
  need(cparen);
- TNL(lab);
- condJump(e1, lab);
  _);
+(* L 4 *) _proced cond(_var lab:alfa);         % ( e ): to a new label lab if false
+ _( condE; TNL(lab); condJump(e1, lab) _);
 (* L 4 *) _proced body(b, c:alfa);             % a loop body
 _var sb, sc:alfa; _(
  sb := brkLab; sc := contLab;
@@ -3147,7 +3135,7 @@ _var sb, sc:alfa; _(
  _);
 _( (* stmt *)
  _if (tokKind # tkWord) | ((tok # kbreak) & (tok # kcont) & (tok # goto) & (tok # kret))
- _then _( flush; deadJ := F _);                  % a jump statement may take them
+ _then flush;                                   % a jump statement may take it
  _if tokKind = tk0 _then _(
    _if prev = obrace _then _(
      getT;
@@ -3189,7 +3177,7 @@ _( (* stmt *)
  _);
  _if isSpec _then _( decl; exit _);
  _if tokKind = tkIdent _then _(                 % name: a label
-   _while (input@ = sp) | (input@ > asg) _do get(input);
+   skipB;
    _if input@ = colon _then _(
      get(input);
      labRef(tok, l1, T);
@@ -3209,12 +3197,12 @@ _( (* stmt *)
      exit
    _);
    _if tok = kasm _then _(
-     stOk := F;                                 % its text is not ours to read
+     prevOp := O;                               % its text is not ours to read
      % asm("text"): the text in ITM, from a left half; it has to end a
      % word, and the AU mode is unknown afterwards
-     _while (input@ = sp) | (input@ > asg) _do get(input);
+     skipB;
      _if input@ = oparen _then get(input) _else prErr(sSIN, ord(oparen));
-     _while (input@ = sp) | (input@ > asg) _do get(input);
+     skipB;
      _if input@ = dquote _then get(input) _else prErr(sSIN, ord(dquote));
      align;
      k := litEnc;
@@ -3237,22 +3225,16 @@ _( (* stmt *)
      getT;
      setAUInt;
      setup(m);
-     need(oparen);
-     commaExpr(e1);
-     toCond(e1);
-     need(cparen);
+     condE;
      % if (c) break; continue; goto L;: to the target when c holds, with no
      % ПБ to jump over (ccom inverts the branch over the ПБ at the label)
      l3 := O;
      _if tokKind = tkWord _then _(
        _if tok = kbreak _then l3 := brkLab
        _else _if tok = kcont _then l3 := contLab
-       _else _if (tok = kret) & (level # '1') _then _(  % return; (no value): to ВЫХi
-         _while (input@ = sp) | (input@ > asg) _do get(input);
-         _if input@ = semi _then _(
-           _if level = '2' _then l3 := 'ВЫХ'
-           _else _if level = '3' _then l3 := 'ВЫХ3' _else l3 := 'ВЫХ4'
-         _)
+       _else _if (tok = kret) & (level # '1') _then _(  % return; (no value)
+         skipB;
+         _if input@ = semi _then l3 := exitL
        _)
        _else _if tok = goto _then _(
          getT;
