@@ -476,7 +476,11 @@ _);
 _var v31:alfa; v32:idptr; (*=c+*) _(
  _if a31 = 1 _then _(                           % the exit sets РА3 itself
    curAU := 1;
-   cmd(cGOTO, exitL);
+   _if ~modeX _then _( cmd(cGOTO, exitL); exit _);
+   _if prevOp = uj _then exit;
+   flush;                                       % modeX: an absolute ПБ, as before
+   ГГ(UJ, exitL); putSep;
+   prevOp := uj;
    exit
  _);
  flush;
@@ -525,12 +529,15 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
 (*=c- L 3 *) _proced cmd(* a31:int; a32:alfa *)+
 _label 4412, 4424, 4431;
 _var v31:alfa; (*=c+*) _(
- _if a31 = cGOTO _then _(
-   _if holdA # O _then _(                       % R ПВ f; ПБ T: R ПА T; ПБ f
-     ГГ(holdM, vtm, a32); putSep;
-     a32 := holdA; holdA := O                    % curAU is 1 after hold
-   _) _else _if prevOp = uj _then exit;         % after a jump: unreachable
- _) _else flush;
+ % R ПВ f; ПБ T: R ПА T; ПБ f, but not under modeX (base-relative code
+ % for separate compilation), where T needs the base in M10 and f may not
+ _if (a31 = cGOTO) & (holdA # O) & ~modeX _then _(
+   ГГ(holdM, vtm, a32); putSep;
+   a32 := holdA; holdA := O                     % curAU is 1 after hold
+ _) _else _(
+   _if (a31 = cGOTO) & (prevOp = uj) _then exit; % after a jump: unreachable
+   flush
+ _);
  _if a31 = cLAB _then prevOp := O;
  _if modeX _then _select
    (a31 < 4): _if (a31 # 0) _then ГГ(BP);
@@ -3232,7 +3239,7 @@ _( (* stmt *)
      _if tokKind = tkWord _then _(
        _if tok = kbreak _then l3 := brkLab
        _else _if tok = kcont _then l3 := contLab
-       _else _if (tok = kret) & (level # '1') _then _(  % return; (no value)
+       _else _if (tok = kret) & (level # '1') & ~modeX _then _(  % return; (no value)
          skipB;
          _if input@ = semi _then l3 := exitL
        _)

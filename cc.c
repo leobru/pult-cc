@@ -934,7 +934,18 @@ void programme(unsigned *a21, struct ident **a22)
       {
         /* the exit sets РА3 itself */
         curAU = 1;
-        cmd(cGOTO, exitL());
+        if (!modeX)
+          {
+            cmd(cGOTO, exitL());
+            return;
+          }
+        if (prevOp == uj)
+          return;
+        flush();
+        /* modeX: an absolute ПБ, as before */
+        { ГГ(uj); ГГ(exitL()); }
+        putSep();
+        prevOp = uj;
         return;
       }
     flush();
@@ -996,23 +1007,23 @@ void programme(unsigned *a21, struct ident **a22)
   void cmd(int a31, unsigned a32)
   {
     unsigned v31;
-    if (a31 == cGOTO)
+    /* R ПВ f; ПБ T: R ПА T; ПБ f, but not under modeX (base-relative code */
+    /* for separate compilation), where T needs the base in M10 and f may not */
+    if ((((a31 == cGOTO)) && ((holdA != O))) && (!modeX))
       {
-        if (holdA != O)
-          {
-            /* R ПВ f; ПБ T: R ПА T; ПБ f */
-            { ГГ(holdM); ГГ(vtm); ГГ(a32); }
-            putSep();
-            a32 = holdA;
-            holdA = O;
-            /* curAU is 1 after hold */
-          }
-        else
-          if (prevOp == uj)
-            return;
+        { ГГ(holdM); ГГ(vtm); ГГ(a32); }
+        putSep();
+        a32 = holdA;
+        holdA = O;
+        /* curAU is 1 after hold */
       }
     else
-      flush();
+      {
+        if (((a31 == cGOTO)) && ((prevOp == uj)))
+          return;
+        /* after a jump: unreachable */
+        flush();
+      }
     if (a31 == cLAB)
       prevOp = O;
     if (modeX)
@@ -6340,7 +6351,7 @@ void programme(unsigned *a21, struct ident **a22)
                   if (tok == kcont)
                     l3 = contLab;
                   else
-                    if (((tok == kret)) && ((level != '1')))
+                    if ((((tok == kret)) && ((level != '1'))) && (!modeX))
                       {
                         /* return; (no value) */
                         skipB();

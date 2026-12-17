@@ -175,6 +175,10 @@ Write Git commit subjects in the past tense.
   `dump`, `cmd`, `P4511`, `L4225` and at the start of every statement but
   break/continue/goto/return). A new place that writes autocode with a
   bare `ГГ` where a held call may be pending must call `flush` first.
+  Under `modeX` (pasauto's `X` option, base-relative code for separate
+  compilation; СИ has no option for it yet) a held call is only written
+  out: `R ПА T` would miss the base in M10, and `ПБ f` would get it for
+  an absolute АДСИС f; returns stay an absolute `ПБ ВЫХ`, as before.
   `prevOp` is the last instruction written, if `dump` or `cmd(cGOTO)` wrote
   it (`putSep`, labels and asm make it O): after a ПБ, cmd drops a jump as
   unreachable. A held call never follows a ИК/ИА prefix, whose C its
