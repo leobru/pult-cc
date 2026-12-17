@@ -1828,6 +1828,18 @@ _);
    cmd(cLAB, a31);
  _)
  _);
+(* L 3 *) _function pinReg(_var e:expr):alfa;
+_var k:int; r:alfa; _(
+ r := O;
+ _if (e.ek = ek1) & (e.in = _NIL) & (e.reg = level) & (e.inv = 0) _then _(
+   k := 1;
+   _while k <= pinN _do _(
+     _if (pinV[k]@.off = e.off) & (pinV[k]@.bas # _NIL) _then mapia(ord(pinV[k]@.bas), r);
+     k := k+1
+   _)
+ _);
+ pinReg := r
+_);
 (*=c+ L 3 *) _proced P13734(_var a31, a32:expr);   % a31 := a32
 _var v31:int; v32:alfa; v33, v34:pinst; _(
  v31 := a31.ty@.sz;
@@ -1841,8 +1853,10 @@ _var v31:int; v32:alfa; v33, v34:pinst; _(
    a31.ek := ek1;
    store(a31);
   _) _else _(
+   v32 := pinReg(a31);                          % before store builds a31's list
    L12635(a32);
    store(a31);
+   _if v32 # O _then putIarg('УИ', v32);        % a pinned pointer: its register too
   _)
  _) _else _(
   v31 := v31-1;
@@ -1881,6 +1895,13 @@ _var p:pInst; _(
  mkInst(p);
  p@ := [e.in, au, m, op, a];
  e.in := p;
+_);
+% A store to a pinned pointer (its value still in A) also sets its register,
+% as ccom's p = e (its frame word stays the spill slot for calls)
+(* L 3 *) _proced pinSet(_var e, l:expr);
+_var r:alfa; _(
+ r := pinReg(e);
+ _if r # O _then emit(l, auANY, O, 'УИ', r)
 _);
 (* L 3 *) _proced cnst(_var e:expr; v:int; t:idptr);
  _(
@@ -2591,6 +2612,7 @@ _var a:expr; _(
  _else _if simpVar(e1) _then _(
    load(e2);
    emit(e2, auANY, e1.reg, ATX, e1.off);
+   pinSet(e1, e2);
    e2.ty := e1.ty;
  _) _else _(                                    % the address, then the value
    a := e1;
@@ -2643,7 +2665,7 @@ _var a, lv:expr; t:alfa; _(
  e1 := lv;
 _);
 (* L 3 *) _proced incdec(_var e:expr; inc, post:bool);
-_var k, a:int; c:expr; opn:alfa; x:word; _(
+_var k, a:int; c:expr; opn, pr:alfa; x:word; _(
  _if e.ty = realType _then _(                   % x += 1.0, then the old value
    x.r := 1.0;
    cnst(c, x.i, realType);
@@ -2669,9 +2691,11 @@ _var k, a:int; c:expr; opn:alfa; x:word; _(
  _);
  cnst(c, k, intType);
  _if inc _then opn := ADD _else opn := SUB;
+ pr := pinReg(e);                               % before the list makes e.in
  emit(e, auANY, e.reg, XTA, e.off);
  emit(e, auINT, O, opn, c.off);
  emit(e, auANY, e.reg, ATX, e.off);
+ _if pr # O _then emit(e, auANY, O, 'УИ', pr);
  _if post _then _(
    _if inc _then opn := SUB _else opn := ADD;
    emit(e, auINT, O, opn, c.off);
@@ -2695,18 +2719,6 @@ _var k:int; p:idptr; _(
 _);
 % The register a pointer variable is pinned in (see stmt), or O: e must be
 % that variable itself, in the current function
-(* L 3 *) _function pinReg(_var e:expr):alfa;
-_var k:int; r:alfa; _(
- r := O;
- _if (e.ek = ek1) & (e.in = _NIL) & (e.reg = level) & (e.inv = 0) _then _(
-   k := 1;
-   _while k <= pinN _do _(
-     _if (pinV[k]@.off = e.off) & (pinV[k]@.bas # _NIL) _then mapia(ord(pinV[k]@.bas), r);
-     k := k+1
-   _)
- _);
- pinReg := r
-_);
 (* L 3 *) _proced postfix(_var e:expr);
 _var ix:expr; r:alfa; _(
  (loop) _if tokKind = tk0 _then _(

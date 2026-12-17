@@ -192,7 +192,8 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
   М5, М6 or М7 until the block ends, so `p->f` is one instruction; its
   frame word is also kept up to date and reloads the register after every
-  call of a C function. Three such pointers at a time; any other
+  call of a C function. `p = e`, `p op= e`, `++` and `--` store the frame
+  word and then set the register from A (`УИ r`), as ccom's `p = e`. Three such pointers at a time; any other
   `register` declaration is an ordinary variable. The names end with the
   block. М5..М7 are free because functions nest only to level 4: a display
   register above a function's own level may be a deeper caller's.

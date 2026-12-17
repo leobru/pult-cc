@@ -3692,6 +3692,25 @@ void programme(unsigned *a21, struct ident **a22)
         cmd(cLAB, (*a31));
       }
   }
+  unsigned pinReg(struct expr *e)
+  {
+    unsigned rsl;
+    int k;
+    unsigned r;
+    r = O;
+    if ((((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg == level))) && (((*e).inv == 0)))
+      {
+        k = 1;
+        while (k <= pinN)
+          {
+            if (((pinV[k - 1]->off == (*e).off)) && ((pinV[k - 1]->bas != 0)))
+              r = mapia(pinV[k - 1]->bas);
+            k = k + 1;
+          }
+      }
+    rsl = r;
+    return rsl;
+  }
   void P13734(struct expr *a31, struct expr *a32)
   {
     int v31;
@@ -3717,8 +3736,12 @@ void programme(unsigned *a21, struct ident **a22)
           }
         else
           {
+            v32 = pinReg(a31);
+            /* before store builds a31's list */
             L12635(a32);
             store(a31);
+            if (v32 != O)
+              putIarg('УИ', v32);
           }
       }
     else
@@ -3780,6 +3803,13 @@ void programme(unsigned *a21, struct ident **a22)
       rp->a = a;
     }
     (*e).in = p;
+  }
+  void pinSet(struct expr *e, struct expr *l)
+  {
+    unsigned r;
+    r = pinReg(e);
+    if (r != O)
+      emit(l, auANY, O, 'УИ', r);
   }
   void cnst(struct expr *e, int v, struct ident *t)
   {
@@ -5114,6 +5144,7 @@ void programme(unsigned *a21, struct ident **a22)
           {
             load(e2);
             emit(e2, auANY, (*e1).reg, atx, (*e1).off);
+            pinSet(e1, e2);
             (*e2).ty = (*e1).ty;
           }
         else
@@ -5210,6 +5241,7 @@ void programme(unsigned *a21, struct ident **a22)
     int a;
     struct expr c;
     unsigned opn;
+    unsigned pr;
     struct word x;
     if ((*e).ty == realType)
       {
@@ -5258,9 +5290,13 @@ void programme(unsigned *a21, struct ident **a22)
       opn = add;
     else
       opn = sub;
+    pr = pinReg(e);
+    /* before the list makes e.in */
     emit(e, auANY, (*e).reg, XTA, (*e).off);
     emit(e, auINT, O, opn, c.off);
     emit(e, auANY, (*e).reg, atx, (*e).off);
+    if (pr != O)
+      emit(e, auANY, O, 'УИ', pr);
     if (post)
       {
         if (inc)
@@ -5293,25 +5329,6 @@ void programme(unsigned *a21, struct ident **a22)
             }
         k = k + 1;
       }
-  }
-  unsigned pinReg(struct expr *e)
-  {
-    unsigned rsl;
-    int k;
-    unsigned r;
-    r = O;
-    if ((((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg == level))) && (((*e).inv == 0)))
-      {
-        k = 1;
-        while (k <= pinN)
-          {
-            if (((pinV[k - 1]->off == (*e).off)) && ((pinV[k - 1]->bas != 0)))
-              r = mapia(pinV[k - 1]->bas);
-            k = k + 1;
-          }
-      }
-    rsl = r;
-    return rsl;
   }
   void postfix(struct expr *e)
   {

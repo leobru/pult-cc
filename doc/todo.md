@@ -87,11 +87,10 @@ what СИ does now, and how it would go.
 18. **Register pointers as ccom has them** (Calls and frames, "A register
     pointer lives in one place for its whole block"). СИ keeps a `register`
     struct pointer in М5..М7 and uses the register only for `p->f`.
-    - **First a bug:** `p = e`, `p++` and `p += n` change only the frame
-      word, and `p->f` then reads the stale register
-      (`p = &x; ...; p = &y; p->a` reads x.a). ccom: `p = e` loads e and
-      `УИ`s it, `p++`/`p--`/`p += c` are one `СА` on the register, other
-      compound assignments and `&p` are an error.
+    - Done 2026-12-17: `p = e`, `p op= e`, `++`/`--` set the register too
+      (`УИ r` after the store; tests/c/36_regptr), where `p->f` used to read
+      the stale register. ccom's `p++` is one `СА` on the register; СИ
+      stores the frame word as well, which calls reload from.
     - A bare `p` as a value is `ВИ r`; `if (p)`, `!p`, `p != 0` test the
       register itself (`ПИО`/`ПИНО`), also as operands of `&&`, `||`, `?:`.
     - `*p` and `p[c]` are the register and c; `p[i]` is `ИК i; r СЧ`.
