@@ -84,9 +84,27 @@ what СИ does now, and how it would go.
     forms the instruction from a number and a variable, the compiler giving
     its register and address; the `__besm6_*` intrinsics. СИ:
     `asm("text")`, which cannot name a local.
-18. **A register pointer with no register left** stays in a frame slot,
-    loaded into М14 before each use (Calls and frames). СИ: a fourth
-    `register` pointer is an ordinary variable.
+18. **Register pointers as ccom has them** (Calls and frames, "A register
+    pointer lives in one place for its whole block"). СИ keeps a `register`
+    struct pointer in М5..М7 and uses the register only for `p->f`.
+    - **First a bug:** `p = e`, `p++` and `p += n` change only the frame
+      word, and `p->f` then reads the stale register
+      (`p = &x; ...; p = &y; p->a` reads x.a). ccom: `p = e` loads e and
+      `УИ`s it, `p++`/`p--`/`p += c` are one `СА` on the register, other
+      compound assignments and `&p` are an error.
+    - A bare `p` as a value is `ВИ r`; `if (p)`, `!p`, `p != 0` test the
+      register itself (`ПИО`/`ПИНО`), also as operands of `&&`, `||`, `?:`.
+    - `*p` and `p[c]` are the register and c; `p[i]` is `ИК i; r СЧ`.
+    - Any word pointer (`int *` too), not only struct pointers; not
+      `char *`, `void *` or a function pointer.
+    - Pinned to `&x`, the register is loaded with x's address directly
+      (`r ПА x`).
+    - A formal may be one, `f(register T *p)`, pinned on entry.
+    - With no register left, the pointer stays in a frame slot loaded into
+      М14 before each use.
+    - ccom saves its pin registers on every entry, so nothing is reloaded
+      after a call; СИ reloads every pin after every call to a C function.
+      Which costs less here would need measuring.
 
 ## Not to port
 
