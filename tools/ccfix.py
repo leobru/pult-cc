@@ -56,8 +56,14 @@ FIXES = [
     ('''    asm("=15ПА15,ВИ15=СД/4/,MP=3ИК3,ЛС="); /* FIXME code(): registers */
     (*a32) = 0; /* FIXME A := ; */''',
      '''    (*a32) = (*a31) | 06400000000000000;  /* 015 shifted out through Y */'''),
-    # putConst: the same word already in the pool
-    ('''    if (!force)
+    # putConst: the same word already in the pool, found by an asm loop as
+    # the Pascal code(), but with cv stored past the end as a sentinel, so
+    # that the loop needs no count: 5 КЦ steps М5 and jumps back (М5, an
+    # address, is never 0); cv is compared from i (frame word 3:5, after
+    # offset and force), and an assignment leaves its value in A for the
+    # asm after it. i gets the address М5 stopped at: the sentinel's means
+    # a new word, which is already in place
+    ("""    if (!force)
       {
         poolStart = poolStart;
         asm("=УИ5,"); /* FIXME code(): registers */
@@ -65,25 +71,29 @@ FIXES = [
         asm("=УИ4,"); /* FIXME code(): registers */
         cv = cv;
         asm("ЗЧ1=,find:СЧ1=5CP,У0done=5CA1,4КЦfind="); /* FIXME code(): registers */
-      }''',
-     # as the Pascal code(): М5 runs over pool[9..poolIdx], М6 counts by КЦ,
-     # and cv is compared from i (frame word 3:5, after offset and force);
-     # an assignment leaves its value in A for the asm after it. Found or
-     # not, i gets the address М5 stopped at
-     '''    if (!force)                           /* the same word already in the pool */
+      }
+    poolIdx = poolIdx + 1;
+    if (poolIdx >= 4096)
+      sysErr(23);
+    pool[poolIdx - 1] = cv.i;
+""",
+     """    pool[poolIdx] = cv.i;                 /* pool[poolIdx+1]: the sentinel */
+    if (!force)                           /* the same word already in the pool */
       {
         i = poolStart;
         asm("УИ5=,");
-        i = 9 - poolIdx;
-        asm("УИ6=,");
         i = cv.i;
-        asm("ПОИСК:3СЧ5=5СР,У0НАШЛИ=5СА1,6КЦПОИСК=,НАШЛИ:ВИ5=3ЗЧ5,");
+        asm("ПОИСК:3СЧ5=5СР,У0НАШЛИ=5КЦПОИСК,НАШЛИ:ВИ5=3ЗЧ5,");
         i = i - poolAddr;
         if (i <= poolIdx) {
           (*offset) = mapia(i);
           return;
         }
-      }'''),
+      }
+    poolIdx = poolIdx + 1;
+    if (poolIdx >= 4096)
+      sysErr(23);
+"""),
     (re.compile(r'''    return;\n    asm\("done:ВИ5="\); /\* FIXME code\(\): registers \*/\n.*?\n  \}''', re.S),
      '''  }'''),
     ('''    asm("16ПВСТХТ=,"); /* FIXME code(): registers */''',

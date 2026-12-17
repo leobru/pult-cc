@@ -222,7 +222,9 @@ Write Git commit subjects in the past tense.
   exit helpers cost 10.47M against 5.35M (ВЫХi is 8 instructions, АДСИС's
   Е about 3.6; ZSV+ZRS 26 per call of a pinning function), and putConst's
   pool search took 14 instructions an entry against the Pascal code()'s 4;
-  ccfix now writes it in asm as the Pascal does (34.14M in all). The asm
+  ccfix now writes it in asm with cv stored past the end as a sentinel, so
+  that `5 КЦ` steps the address with no count: 4 instructions an entry
+  (33.89M in all; putConst 0.99M against the Pascal build's 1.21M). The asm
   reads i at frame word 3:5, so putConst's parameters must stay as they are.
   dispak's --profile is on its branch `profile` (205e9f1).
 - In emitted autocode text a word with only a left instruction is written
