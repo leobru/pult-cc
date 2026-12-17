@@ -28,6 +28,7 @@ Write Git commit subjects in the past tense.
 - `tools/mksi.py`: makes build/si.img, the СИ driver, from 2248:01050
   (ПАСК), checking each old word (doc/driver.md).
 - `tools/togost.c`: UTF-8 to GOST, copied from pasauto-re.
+- `doc/todo.md`: the language features still to port from ccom.
 - `tests/pascal/*.pas`, `tests/c/*.c` with `.expected`: program output
   between the last autocode page header and «ВСЕ СДЕЛАНО.».
 

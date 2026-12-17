@@ -1,0 +1,99 @@
+# Language features to port from ccom
+
+ccom (~/git/v7besm/cmd/ccom, README.md) is pas2c's successor, a C compiler
+that compiles the v7 kernel. This is what of its language СИ lacks, compared
+on 2026-12-17 with doc/language.md and cc.pas. Port each as ccom does it.
+Already ported: the comma operator, function pointers, bit fields of
+int/unsigned/char and 15-bit pointers, setjmp/longjmp, ccom's peepholes and
+its two-character lexing. Each entry: what ccom does (its README section),
+what СИ does now, and how it would go.
+
+## 1. Common C that СИ rejects
+
+1. **Varargs `...`** (Calls and frames). ccom: the caller passes the
+   argument count (`14 vtm -n`); the arguments stay where they were pushed,
+   `&last + 1` is the first extra one. СИ: `...` lexes as three dots, and a
+   call must give the exact count (ВЫЗОВ=1). Plan: `...` in getT's pair
+   case (as ccom's `..` case); a flag in the function record; a call to a
+   variadic function loads `14 ПА -(3+n)`, and its entry adjusts M17 by
+   М14 (`14 ИА; 17 СА`) instead of the constant; a function nested in a
+   variadic one is an error, as in ccom.
+2. **Braced initializers** for arrays and structs, nested braces and
+   addresses included (Structure layout: initMembers, orInitWord). СИ:
+   scalars and `char s[] = "..."` only. Plan: constant globals as Э; data
+   words, the rest through the gInit list; locals as stores.
+3. **`static` and `extern`** (Routines and the library): a `static` local
+   is a global word under a local name; `static` at file scope changes
+   nothing in a one-file program; `extern` declares and a later definition
+   completes it; an unsized `extern` array; `extern` in a function names
+   the file's variable. СИ: neither keyword.
+4. **`const`, `volatile`, `_Noreturn` read and dropped** (`const`). Cheap;
+   it lets header-style code through.
+5. **Hex literals `0x...`**; an octal or hex literal with a bit above the
+   41 of an `int` is `unsigned` (Expression types). СИ: decimal and octal.
+6. **Runs of type specifiers**: `long`, `short`, `signed`,
+   `unsigned long`, `long long`, also in casts and `sizeof`; any run with
+   `unsigned` is unsigned (Expression types). СИ: `int`, `char`,
+   `unsigned [int]`, `float`/`double`.
+7. **Block-scoped declarations**: declarations at the head of any block
+   are scoped to it, their frame words reused after it (Calls and frames:
+   declRun, exitScope). СИ: a local's scope is the rest of the function.
+8. **Several declarators with prototypes in one declaration**,
+   `void a(int), b(int);` and `int v, f(int);` (Routines and the library,
+   proto_list). СИ: ОПИС=10 and СИНТ=22.
+9. **`_Static_assert(c, "msg")`** (staticAssert). Small.
+
+## 2. Types and expressions
+
+10. **A separate name space for tags** (Tags): a tag lives in the mirror
+    bucket `hash ^ 0100` of the same table, so no table is added, and the
+    lexer looks there after `struct`, `union` or `enum`. СИ: tags share
+    the ordinary names, so `struct x` and a variable `x` clash.
+11. **C's expression types** (Expression types): promotions and the usual
+    arithmetic conversions for `+ - * / % & | ^` and `?:`; a character
+    constant is an `int`; a shift has its promoted left operand's type; a
+    `switch` takes the range of its compare chain from the subject's type.
+    СИ: partly ad hoc.
+12. **Structs across calls** (Calls and frames): a struct wider than a
+    word is returned through a pointer the caller passes first, to a frame
+    temporary. СИ: parameters and results are one word.
+13. **Casts of arrays** (Routines and the library, array_cast): an array
+    cast to a pointer is its first element's address, a `char` array its
+    address in any cast.
+14. **Unsigned arithmetic modulo 2^48** through run-time helpers (b$uadd,
+    b$umul, b$udiv, b$ult ...), a constant power of two as a shift or a
+    mask (Expression types). СИ: `unsigned` is the whole word, but `+ - *
+    /` are the 41-bit integer operations. Needs helpers in the run-time;
+    low priority.
+
+## 3. Layout and bit fields
+
+15. **More bit fields** (Bit fields): narrow ordinary members (an `int:N`
+    typedef) pack; arrays of narrow elements pack several a word
+    (`int:24 halves[2050]`); enum and record members with widths;
+    `__lsb struct` fills a word from bit 0; first fit. СИ: fields from the
+    high end, of int, unsigned, char and 15-bit pointers.
+16. **`char` members sharing words, `char` rows byte by byte, `sizeof` and
+    `offsetof` in bytes** (Structure layout). СИ: a scalar `char` member
+    takes a word, `sizeof` counts words. It changes every size: decide
+    before doing it. `offsetof` alone is cheap.
+
+## 4. Machine access
+
+17. **`asm` with an operand** (Machine instructions): `asm(0100000 : x)`
+    forms the instruction from a number and a variable, the compiler giving
+    its register and address; the `__besm6_*` intrinsics. СИ:
+    `asm("text")`, which cannot name a local.
+18. **A register pointer with no register left** stays in a frame slot,
+    loaded into М14 before each use (Calls and frames). СИ: a fourth
+    `register` pointer is an ordinary variable.
+
+## Not to port
+
+- Names of eight characters in two cases (Names): GOST has one case, and
+  an `alfa` holds six characters.
+- `Bits(...)`, `# n "file"` line markers, `<stdarg.h>`: they need a
+  preprocessor, which СИ does not have. With varargs, `va_start` and
+  `va_arg` are `&last + 1` and `*p++`, or built-ins.
+- The IR, the two passes and the `.Lglob` modules: ccom's structure, not
+  its language.
