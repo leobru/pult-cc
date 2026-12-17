@@ -101,9 +101,9 @@ what СИ does now, and how it would go.
     - A formal may be one, `f(register T *p)`, pinned on entry.
     - With no register left, the pointer stays in a frame slot loaded into
       М14 before each use.
-    - ccom saves its pin registers on every entry, so nothing is reloaded
-      after a call; СИ reloads every pin after every call to a C function.
-      Which costs less here would need measuring.
+    - Done 2026-12-17: as ccom, a pin survives calls (ZiS/ВЫХiS save and
+      restore М5..М7 in functions that pin or have asm; tests/c/37_regsave),
+      so nothing is reloaded after a call.
 
 ## Not to port
 

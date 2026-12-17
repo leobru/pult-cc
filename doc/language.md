@@ -191,9 +191,18 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - `register` declarations at the head of a block, as pas2c:
   `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
   М5, М6 or М7 until the block ends, so `p->f` is one instruction; its
-  frame word is also kept up to date and reloads the register after every
-  call of a C function. `p = e`, `p op= e`, `++` and `--` store the frame
-  word and then set the register from A (`УИ r`), as ccom's `p = e`. Three such pointers at a time; any other
+  frame word is also kept up to date. `p = e`, `p op= e`, `++` and `--`
+  store the frame word and then set the register from A (`УИ r`), as
+  ccom's `p = e`. A pin survives calls, as in ccom, whose entry saves its
+  pin registers: a function that pins (or has `asm`) enters through ZiS
+  and returns through ВЫХiS, which keep the caller's М5..М7 in bits 16..30
+  of the frame's three link words (whose low 15 bits alone ВЫХ reads).
+  Each function enters through `Z<label>` and returns to `X<label>`, names
+  that an `Э;` line after the helpers defines as Zi or ZiS (ZiT, ZiU: the
+  second word, after the inline start of a function of two or more
+  parameters) and ВЫХi or ВЫХiS, once the whole program is known: AITM
+  lets an `Э;` name be used before its line, but not name what comes after
+  it. Three such pointers at a time; any other
   `register` declaration is an ordinary variable. The names end with the
   block. М5..М7 are free because functions nest only to level 4: a display
   register above a function's own level may be a deeper caller's.

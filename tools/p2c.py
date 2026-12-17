@@ -884,8 +884,8 @@ class P2C:
         self.expect_kw('do')
         rec = self.rec_of(ty)
         # with p@ (or a var parameter, (*p)): pin p as pas2c's `register`,
-        # which binds the record once, as Pascal's with does; kept when the
-        # fields reached through it outweigh the reloads after calls
+        # which binds the record once, as Pascal's with does, when it is used
+        # four times or more (a pin survives calls: the callee saves М5..М7)
         m = re.fullmatch(r'\(\*(\w+)\)', target) or re.fullmatch(r'(\w+)\[0\]', target)
         if m and rec is not None and rec.sname:
             save = self.i
@@ -894,8 +894,7 @@ class P2C:
             s, _ = self.statement(ind + '  ')
             self.withs.pop()
             uses = len(re.findall(rf'\b{wp}->', s))
-            calls = len(re.findall(r'\w\(', s))
-            if uses - 2 * calls >= 4:
+            if uses >= 4:
                 return (f'{ind}{{\n{ind}  register struct {rec.sname} *{wp} = {m.group(1)};\n'
                         f'{s}\n{ind}}}')
             self.i = save                             # not worth it: as before
@@ -955,11 +954,10 @@ class P2C:
             if k == 4 or norm(fields[0]) == norm('cl'):
                 tag = v
             out.append(f'{ind}  {self.member(lhs, f)} = {v};')
-        # through a pointer, pin it as pas2c's `register` does, when the
-        # fields saved outweigh the pin and the reloads after calls
+        # through a pointer, pin it as pas2c's `register` does, for four
+        # fields or more (a pin survives calls: the callee saves М5..М7)
         m = re.fullmatch(r'\(\*(\w+)\)', lhs) or re.fullmatch(r'(\w+)\[0\]', lhs)
-        calls = sum(len(re.findall(r'\w\(', v)) for v in vals)
-        if m and rec.sname and len(out) - 2 * calls >= 4:
+        if m and rec.sname and len(out) >= 4:
             ptr = m.group(1)
             out = [o.replace(self.member(lhs, ''), 'rp->', 1) if self.member(lhs, '') else o for o in out]
             out.insert(0, f'{ind}  register struct {rec.sname} *rp = {ptr};')

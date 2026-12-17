@@ -103,6 +103,11 @@ FIXES = [
                       else
                         a = a << b;'''),
     ('''                      a = shw(a, 64 + b);''', '''                      a = (unsigned)a >> b;'''),
+    # pfx: the letter in front of a name, by C shifts and | on whole words
+    ('''        y.i = shw(y.i, 72);''', '''        y.i = (unsigned)y.i >> 8;'''),
+    ('''    z.i = shw(z.i, 64 - k);
+    x.b = x.b + z.b;''', '''    z.i = (unsigned)z.i << k;
+    x.i = x.i | z.i;'''),
     # bitMask: all1 >> (48 - w), as pas2c
     ('''    rsl = shw(all1, 112 - w);''', '''    rsl = (unsigned)all1 >> (48 - w);'''),
     # ~ of a constant: the complement of the word

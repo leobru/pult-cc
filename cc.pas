@@ -112,6 +112,13 @@ _var
    % instruction before the store left a logical omega. folOp: the next
    % instruction, passed down dump's recursion
    holdM, holdA, stM, stA, prevOp, folOp:alfa; stLog:bool;
+   % C functions in order (L4225(0)): fnL the label, fnF level*4 + 2 (two
+   % or more parameters) + 1 (saves М5..М7, as ccom's entry saves its pin
+   % registers: it pins or has asm). A function enters through Z<label> and
+   % returns to X<label>, both defined after the helpers at the end (Э;),
+   % which may be later than their use but not before what they name
+   fnN, curFn:int; fnL:_array [1..300] _of alfa; fnF:_array [1..300] _of int;
+   pinUse, svUse:bool;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
    boolType, intType, realType, charType, alfaType, mainId:idptr;
@@ -171,10 +178,24 @@ _( (* P3330 *)
 % Routine entry helpers Z2..Z7, for the levels in use: the frame gets the
 % caller's M13, the return address and the old Mi (restored by ВЫХi, so
 % that callers keep their display registers), then Mi := the frame
+ % ZiS (ZiU after the arguments), ВЫХiS: Zi and ВЫХi for a function that
+ % pins М5..М7 or has asm, as ccom's entry saves its pin registers: ZSV
+ % packs М5, М6, М7 into bits 16..30 of frame words 0, 1, 2, whose low 15
+ % bits alone ВЫХ reads (by ИК); ZRS unpacks them, A kept
+ svUse := false;
+ i := 1;
+ _while i <= fnN _do _( _if odd(fnF[i]) _then svUse := true; i := i+1 _);
+ _if svUse _then _(
+   write('ZSV:ВИ5=СД/-17/,13ЛС=13ЗЧ,ВИ6=СД/-17/,13ЛС1=13ЗЧ1,ВИ7=СД/-17/,13ЛС2=13ЗЧ2,14ПБ=,');
+   write('ZRS:РА3=17ЗЧ,13СЧ=СД/17/,УИ5=13СЧ1,СД/17/=УИ6,13СЧ2=СД/17/,УИ7=17СЧ,14ПБ=,')
+ _);
  i := 2;
  _while i <= 7 _do _(
-   _if extras[i] # O _then
-     write('Z', i:0, ':РА3=ВИ13,17ПИ13=ВМ16,ВМ',i:0,'=13ЗЧ2,13ПИ',i:0,'=14ПБ,');
+   _if extras[i] # O _then _(
+     write('Z', i:0, ':РА3=ВИ13,Z', i:0, 'T:17ПИ13=ВМ16,ВМ',i:0,'=13ЗЧ2,13ПИ',i:0,'=14ПБ,');
+     _if svUse _then
+       write('Z', i:0, 'S:РА3=ВИ13,Z', i:0, 'U:17ПИ13=ВМ16,ВМ',i:0,'=13ЗЧ2,13ПИ',i:0,'=ПБZSV,')
+   _);
    i := i+1
  _);
  write('Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,');
@@ -466,11 +487,19 @@ _);
 (*=a0,c- L 3 *) _proced cmd(a31:int; a32:alfa);+
 % where a return goes: ВЫХ (ВЫХ3.. for nested functions, as ВЫХ keeps A),
 % or Е for the level-1 body
+% the name a (a right-justified alfa) with the letter c in front
+(*=c- L 3 *) _function pfx(c, a:alfa):alfa;
+_var x, y, z:word; k:int; (*=c+*) _(
+ x.a := a; y.a := a; z.a := c; k := 0;
+ _while y.i # 0 _do _( y.i := shw(y.i, 72); k := k+8 _);
+ z.i := shw(z.i, 64-k);
+ x.b := x.b + z.b;
+ pfx := x.a
+_);
 (* L 3 *) _function exitL:alfa;
  _(
  _if level = '1' _then _( _if v2V # O _then exitL := 'ЕF' _else exitL := 'Е' _)
- _else _if level = '2' _then exitL := 'ВЫХ'
- _else _if level = '3' _then exitL := 'ВЫХ3' _else exitL := 'ВЫХ4'
+ _else exitL := pfx('X', fnL[curFn])            % ВЫХi or ВЫХiS, chosen at the end
  _);
 (* L 3 *) _proced L4225(a31:int);
 _var v31:alfa; v32:idptr; (*=c+*) _(
@@ -505,20 +534,26 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  _);
  a31 := 3;                                    % [0..2] links, then the parameters
  v31 := ;
- _if v32@.args > 1 _then _(
-  mapia(-(a31+v32@.args), v31);
-  mapai(level, a31);
- _);
+ _if v32@.args > 1 _then mapia(-(a31+v32@.args), v31);
 
- _select
- v32@.args = 0: _( ГГ('14ПВZ'); putAlign(level); _);
- v32@.args = 1: _( ГГ('17ЗЧ', v31, '=14ПВZ', level); write(icomma); _);
- T: _(
- write('ВМ13=17СА');
- ГГ(v31);
- write(',РА3=17ПИ13,ВМ16=ВМ', a31:0, ',13ЗЧ2=13ПИ', a31:0, ',');
- _)
- _end;
+ % the level-1 body takes no parameters and enters through Z1; a C function
+ % through Z<label>, which the end makes Zi (ZiS) or, once its arguments
+ % have set the frame, ZiT (ZiU), the second word of Zi
+ _if level = '1' _then v31 := 'Z1'
+ _else _(
+   fnN := fnN+1;
+   curFn := fnN;
+   fnL[fnN] := v32@.orignm;
+   mapai(level, a31);
+   fnF[fnN] := a31*4;
+   _if v32@.args = 1 _then _( ГГ('17ЗЧ', v31); putSep _)
+   _else _if v32@.args > 1 _then _(
+     fnF[fnN] := fnF[fnN]+2;
+     ГГ('ВМ13'); putSep; ГГ('17СА', v31); putSep; ГГ('РА3'); putSep
+   _);
+   v31 := pfx('Z', v32@.orignm)
+ _);
+ ГГ('14ПВ'); putAlign(v31);
  MAPЯГА( v32@.nm, v31);
  ГГ('`', v31, '`17СА', v32@.lbl);
  curAU := 1;
@@ -645,7 +680,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- ptrN := 0; holdA := O; prevOp := O; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
+ ptrN := 0; holdA := O; prevOp := O; fnN := 0; curFn := 0; pinUse := F; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0;
  basReg := O; brkLab := O; contLab := O;
  XTA := xxta;
  endl := chr(175B);
@@ -2440,21 +2475,11 @@ _(
 _);
 % after the call: our pinned registers back, the result in A
 (* L 3 *) _proced callEnd(a31:idptr; _var v31, ret:expr);
-_var v37:alfa; l3v11z:int; _(
+ _(
   v31.in@.au := auSETINT;
-  % the callee may have pinned registers of its own: reload ours from their
-  % spill slots, through C, which leaves the result in A
-  l3v11z := 1;
-  _while l3v11z <= pinN _do _(
-    _if pinV[l3v11z]@.bas # _NIL _then _(
-      emit(v31, auANY, level, WTC, pinV[l3v11z]@.off);
-      mapia(ord(pinV[l3v11z]@.bas), v37);
-      emit(v31, auANY, v37, VTM, O);
-    _);
-    l3v11z := l3v11z+1
-  _);
-  % the result is in A, and the callee has restored the display register
-  % it set (Zi saves it, ВЫХi restores it): nothing to fix here
+  % the result is in A; the callee has given back the display register it
+  % set (Zi saves it, ВЫХi restores it) and, if it pins registers or has
+  % asm, М5..М7 (ZiS/ВЫХiS, as ccom's entry): our pins need no reload
   ret := [ek3, O, O, a31@.vty, v31.in, 0];
 _);
 (* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
@@ -3175,6 +3200,7 @@ _( (* stmt *)
          _if (lastVar@.vty@.k = kPtr) & (k <= 7) _then
          _if lastVar@.vty@.bas@.k = kRec _then _(
            pinR := pinR+1;
+           pinUse := true;
            lastVar@.bas := ptr(k);
            _if ~lastInit _then _( ГГ(level); putIarg(XTA, lastVar@.off) _);
            mapia(k, l1); putIarg('УИ', l1);
@@ -3215,6 +3241,7 @@ _( (* stmt *)
    _);
    _if tok = kasm _then _(
      prevOp := O;                               % its text is not ours to read
+     pinUse := true;                            % and may use М5..М7
      % asm("text"): the text in ITM, from a left half; it has to end a
      % word, and the AU mode is unknown afterwards
      skipB;
@@ -3552,7 +3579,7 @@ _var v, last, pt, old:idptr; nm:alfa; h:int; more:bool; _(
 _);
 % a function, the token is (: a prototype or a definition
 (* L 3 *) _proced funDef(rt:idptr; nm:alfa; h:int; old:idptr);
-_var skip, sb, sc:alfa; pn, r:int; _(
+_var skip, sb, sc:alfa; pn, r, cf:int; pu:bool; _(
  _if old # _NIL _then _(
    _if (old@.cl # cFun) | (old@.chain = _NIL) _then _( prErr(sOPIS, 1); old := _NIL _)
  _);
@@ -3603,7 +3630,10 @@ _var skip, sb, sc:alfa; pn, r:int; _(
  _);
  pn := pinN; pinN := 0;                       % the outer pins are not this function's
  r := pinR; pinR := 0;
+ cf := curFn; pu := pinUse; pinUse := F;
  programme(v27, obj1);
+ _if pinUse _then fnF[curFn] := fnF[curFn]+1;  % it saves М5..М7 on entry
+ curFn := cf; pinUse := pu;
  pinN := pn; pinR := r;
  mapai(v27, v2D);
  mapia(v2D-2, v27);
@@ -3697,7 +3727,7 @@ _(
  need(semi);
 _);
 (* L 3 *) _proced header;
-_var prog:idptr; v33:alfa; i:int;
+_var prog:idptr; v33:alfa; i, k:int;
 (*=c- L 4 *) _proced dumpConst(_var an, ak:int);(*=c+*)
 _( code(4СЧ3=УИ5,6ПА46=ПБfirst,loop:);
  put(output);
@@ -3733,6 +3763,7 @@ _( (* header *)
   % frame, then to the return address, all through ИК/ПА; РА3 first, since
   % a caller is in integer mode after a call (a real result may have left
   % real mode).
+  _if svUse _then write('ВЫХS:14ПВZRS=,');
   write('ВЫХ:РА3=13ПИ17,13ИК2=2ПА,13ИК=13ПА,17ИК1=ПБ,');
   % setjmp/longjmp, as pas2c's: a jmp_buf is 9 words, M13 (the frame),
   % M17 (the stack), M16 (where setjmp returns), then M2..M7 (the display
@@ -3748,9 +3779,29 @@ _( (* header *)
       'РА7=14ИК2,ПБ=,');
   i := 3;
   _while i <= 7 _do _(
-    _if extras[i] # O _then
-      write('ВЫХ', i:0, ':РА3=13ПИ17,13ИК2=', i:0, 'ПА,13ИК=13ПА,17ИК1=ПБ,');
+    _if extras[i] # O _then _(
+      _if svUse _then write('ВЫХ', i:0, 'S:14ПВZRS=,');
+      write('ВЫХ', i:0, ':РА3=13ПИ17,13ИК2=', i:0, 'ПА,13ИК=13ПА,17ИК1=ПБ,')
+    _);
     i := i+1
+  _);
+  % each function's entry and exit, now that the helpers are defined
+  _if fnN > 0 _then _(
+    write('Э;');
+    i := 1;
+    _while i <= fnN _do _(
+      k := fnF[i] _div 4;
+      ГГ(pfx('Z', fnL[i])); write(':Z', k:0);
+      _if fnF[i] _mod 4 = 1 _then write('S')
+      _else _if fnF[i] _mod 4 = 2 _then write('T')
+      _else _if fnF[i] _mod 4 = 3 _then write('U');
+      ГГ(',', pfx('X', fnL[i])); write(':ВЫХ');
+      _if k # 2 _then write(k:0);
+      _if odd(fnF[i]) _then write('S');
+      write(icomma);
+      i := i+1
+    _);
+    write('К;')
   _);
   _if bytes _then _(
     % ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the

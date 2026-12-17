@@ -119,6 +119,13 @@ Write Git commit subjects in the past tense.
   routines. СБОЙ's print entry 76005 saves all. A display register above a
   function's level can still be a deeper caller's; with functions nested
   only to level 4 (СИ's own depth), М5..М7 are free (`register` pins).
+  A function that pins them or has `asm` saves the caller's М5..М7 in
+  bits 16..30 of its frame's link words (ZiS/ZiU, ВЫХiS); every function
+  enters through Z<label> and returns to X<label>, which the `Э;` line
+  after the helpers at the end defines (fnL/fnF). An `Э;` name may be used
+  before its line, but its value must already be defined (ОШИБКА 07).
+  p2c pins a constructor's or a `with`'s pointer at four uses (calls cost
+  a pin nothing now).
 - Output is line-buffered by АДСИС and printed only by `РR`; C `putchar('\n')`
   calls `РR`, and the program epilogue flushes a pending line, which it
   reads from АДСИС itself: the OUTPUT pointer 75224 is past the start 75205
