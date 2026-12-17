@@ -66,12 +66,24 @@ FIXES = [
         cv = cv;
         asm("ЗЧ1=,find:СЧ1=5CP,У0done=5CA1,4КЦfind="); /* FIXME code(): registers */
       }''',
+     # as the Pascal code(): М5 runs over pool[9..poolIdx], М6 counts by КЦ,
+     # and cv is compared from i (frame word 3:5, after offset and force);
+     # an assignment leaves its value in A for the asm after it. Found or
+     # not, i gets the address М5 stopped at
      '''    if (!force)                           /* the same word already in the pool */
-      for (i = 9; i <= poolIdx; i++)
-        if (pool[i - 1] == cv.i) {
+      {
+        i = poolStart;
+        asm("УИ5=,");
+        i = 9 - poolIdx;
+        asm("УИ6=,");
+        i = cv.i;
+        asm("ПОИСК:3СЧ5=5СР,У0НАШЛИ=5СА1,6КЦПОИСК=,НАШЛИ:ВИ5=3ЗЧ5,");
+        i = i - poolAddr;
+        if (i <= poolIdx) {
           (*offset) = mapia(i);
           return;
-        }'''),
+        }
+      }'''),
     (re.compile(r'''    return;\n    asm\("done:ВИ5="\); /\* FIXME code\(\): registers \*/\n.*?\n  \}''', re.S),
      '''  }'''),
     ('''    asm("16ПВСТХТ=,"); /* FIXME code(): registers */''',

@@ -1452,11 +1452,19 @@ void programme(unsigned *a21, struct ident **a22)
   {
     int i;
     if (!force)                           /* the same word already in the pool */
-      for (i = 9; i <= poolIdx; i++)
-        if (pool[i - 1] == cv.i) {
+      {
+        i = poolStart;
+        asm("УИ5=,");
+        i = 9 - poolIdx;
+        asm("УИ6=,");
+        i = cv.i;
+        asm("ПОИСК:3СЧ5=5СР,У0НАШЛИ=5СА1,6КЦПОИСК=,НАШЛИ:ВИ5=3ЗЧ5,");
+        i = i - poolAddr;
+        if (i <= poolIdx) {
           (*offset) = mapia(i);
           return;
         }
+      }
     poolIdx = poolIdx + 1;
     if (poolIdx >= 4096)
       sysErr(23);

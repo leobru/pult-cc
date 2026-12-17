@@ -221,7 +221,10 @@ Write Git commit subjects in the past tense.
   36.07M self-compiled (АИТМ and ЗОНГП add 30.35M to either); the entry and
   exit helpers cost 10.47M against 5.35M (ВЫХi is 8 instructions, АДСИС's
   Е about 3.6; ZSV+ZRS 26 per call of a pinning function), and putConst's
-  pool search 14 instructions an entry against the Pascal code()'s 4.
+  pool search took 14 instructions an entry against the Pascal code()'s 4;
+  ccfix now writes it in asm as the Pascal does (34.14M in all). The asm
+  reads i at frame word 3:5, so putConst's parameters must stay as they are.
+  dispak's --profile is on its branch `profile` (205e9f1).
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper
