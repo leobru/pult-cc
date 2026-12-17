@@ -211,6 +211,17 @@ Write Git commit subjects in the past tense.
   which ЗЧ keeps (tests/c/34_reload). On cc.c on 2026-12-16 the peepholes
   saved 307 words of 9808 (tests/c/33_branchinv checks every combination
   of ||, && and !).
+- `tools/profile.py LISTING PROFILE [LISTING2 PROFILE2]` attributes a
+  dispak instruction profile to routines (two pairs: compared by name).
+  PROFILE comes from `dispak --profile=FILE`, added to ~/git/dispak's
+  working tree on 2026-12-17; run pult.py with DISPAK naming a script that
+  passes it. To profile the compiler alone, compile a copy of the source
+  with a syntax error after its last line: the run stops before АИТМ. On
+  cc.c on 2026-12-17: 28.35M instructions for the Pascal-built compiler,
+  36.07M self-compiled (АИТМ and ЗОНГП add 30.35M to either); the entry and
+  exit helpers cost 10.47M against 5.35M (ВЫХi is 8 instructions, АДСИС's
+  Е about 3.6; ZSV+ZRS 26 per call of a pinning function), and putConst's
+  pool search 14 instructions an entry against the Pascal code()'s 4.
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper
