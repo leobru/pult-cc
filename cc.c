@@ -1663,6 +1663,7 @@ void programme(unsigned *a21, struct ident **a22)
             goto L1;
           }
         prev = slash;
+        c = slash;
         goto L2;
       }
     nLex = nLex + 1;
@@ -1874,126 +1875,92 @@ void programme(unsigned *a21, struct ident **a22)
     if (c == eofc)
       return;
     ich = getchar();
-    if (c == undsc)
-      {
-        if (ich == oparen)
-          prev = obrace;
-        else
-          if (ich == cparen)
-            prev = cbrace;
-          else
-            {
-              scanErr(1);
-              return;
-            }
-        ich = getchar();
-        return;
-      }
-    if (c == eq)
-      {
-        if (ich == eq)
-          {
-            prev = oEQ;
-            ich = getchar();
-          }
-        return;
-      }
-    if (c == excl)
-      {
-        if (ich == eq)
-          {
-            prev = oneЖ1;
-            ich = getchar();
-          }
-        return;
-      }
-    if (c == lt)
-      {
-        if (ich == eq)
-          {
-            prev = 78;
-            ich = getchar();
-          }
-        else
-          if (ich == lt)
-            {
-              prev = oSHL;
-              ich = getchar();
-              goto L2;
-            }
-        return;
-      }
-    if (c == gt)
-      {
-        if (ich == eq)
-          {
-            prev = 79;
-            ich = getchar();
-          }
-        else
-          if (ich == gt)
-            {
-              prev = oSHR;
-              ich = getchar();
-              goto L2;
-            }
-        return;
-      }
-    if (c == amp)
-      {
-        if (ich == amp)
-          {
-            prev = oANDL;
-            ich = getchar();
-            return;
-          }
-        goto L2;
-      }
-    if (c == bar)
-      {
-        if (ich == bar)
-          {
-            prev = oORL;
-            ich = getchar();
-            return;
-          }
-        goto L2;
-      }
-    if (c == plus)
-      {
-        if (ich == plus)
-          {
-            prev = oINC;
-            ich = getchar();
-            return;
-          }
-        goto L2;
-      }
-    if (c == minus)
-      {
-        if (ich == minus)
-          {
-            prev = oDEC;
-            ich = getchar();
-            return;
-          }
-        if (ich == gt)
-          {
-            prev = oARROW;
-            ich = getchar();
-            return;
-          }
-        goto L2;
-      }
-    if ((((c != star)) && ((c != percnt))) && ((c != caret)))
-      return;
    L2:
-    if (ich == eq)
+    switch (c * 256 + ich) {
+    case 2581:
+    case 2837:
+    case 6421:
+    case 3093:
+    case 22037:
+    case 20757:
+    case 20501:
+    case 19733:
       {
-        asgOp = prev;
+        asgOp = c;
         prev = oASG;
-        ich = getchar();
       }
+      break;
+    case 7445:
+      prev = 78;
+      break;
+    /* <= */
+    case 7701:
+      prev = 79;
+      break;
+    /* >= */
+    case 7453:
+    case 7710:
+      {
+        /* << >>, <<= >>= */
+        if (c == lt)
+          prev = oSHL;
+        else
+          prev = oSHR;
+        ich = getchar();
+        if (ich == eq)
+          {
+            asgOp = prev;
+            prev = oASG;
+            ich = getchar();
+          }
+        return;
+      }
+      break;
+    case 5397:
+      prev = oEQ;
+      break;
+    /* == */
+    case 23317:
+      prev = oneЖ1;
+      break;
+    /* != */
+    case 2846:
+      prev = oARROW;
+      break;
+    /* -> */
+    case 2827:
+      prev = oDEC;
+      break;
+    /* -- */
+    case 2570:
+      prev = oINC;
+      break;
+    /* ++ */
+    case 20560:
+      prev = oORL;
+      break;
+    /* || */
+    case 20817:
+      prev = oANDL;
+      break;
+    /* && */
+    case 23058:
+      prev = obrace;
+      break;
+    /* _( */
+    case 23059:
+      prev = cbrace;
+      break;
+    /* _) */
+    }
+    if (prev == c)
+      {
+        if (c == undsc)
+          scanErr(1);
+        return;
+      }
+    /* one character */
+    ich = getchar();
   }
   void skipSt(void)
   {

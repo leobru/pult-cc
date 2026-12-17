@@ -892,6 +892,7 @@ _( (* getT *)
    get(input);
    _if input@ = star _then _( get(input); skipCm; _goto 1 _);
    prev := slash;
+   c := slash;
    _goto 2;
  _);
  nLex := nLex+1;
@@ -1027,36 +1028,33 @@ _( (* getT *)
  prev := c;
  _if c = eofc _then exit;
  get(input);
- _if c = undsc _then _(
-   _if input@ = oparen _then prev := obrace
-   _else _if input@ = cparen _then prev := cbrace
-   _else _( scanErr(1); exit _);
+2:
+ % as ccom's lexer: the character and the next one as one key (GOST codes,
+ % c*256+d), one case for every two-character token; a third character,
+ % as in <<=, is looked at in its case. op= keeps the operator in asgOp
+ _case ord(c)*256 + ord(input@) _of
+ 2581, 2837, 6421, 3093, 22037, 20757, 20501, 19733:  % += -= *= /= %= &= |= ^=
+   _( asgOp := c; prev := oASG _);
+ 7445: prev := chr(78);                         % <=
+ 7701: prev := chr(79);                         % >=
+ 7453, 7710: _(                                 % << >>, <<= >>=
+   _if c = lt _then prev := oSHL _else prev := oSHR;
    get(input);
+   _if input@ = eq _then _( asgOp := prev; prev := oASG; get(input) _);
    exit
  _);
- _if c = eq _then _( _if input@ = eq _then _( prev := oEQ; get(input) _); exit _);
- _if c = excl _then _( _if input@ = eq _then _( prev := oNE; get(input) _); exit _);
- _if c = lt _then _(
-   _if input@ = eq _then _( prev := chr(78); get(input) _)
-   _else _if input@ = lt _then _( prev := oSHL; get(input); _goto 2 _);
-   exit
- _);
- _if c = gt _then _(
-   _if input@ = eq _then _( prev := chr(79); get(input) _)
-   _else _if input@ = gt _then _( prev := oSHR; get(input); _goto 2 _);
-   exit
- _);
- _if c = amp _then _( _if input@ = amp _then _( prev := oANDL; get(input); exit _); _goto 2 _);
- _if c = bar _then _( _if input@ = bar _then _( prev := oORL; get(input); exit _); _goto 2 _);
- _if c = plus _then _( _if input@ = plus _then _( prev := oINC; get(input); exit _); _goto 2 _);
- _if c = minus _then _(
-   _if input@ = minus _then _( prev := oDEC; get(input); exit _);
-   _if input@ = gt _then _( prev := oARROW; get(input); exit _);
-   _goto 2
- _);
- _if (c # star) & (c # percnt) & (c # caret) _then exit;
-2:                                              % a binary operator, possibly op=
- _if input@ = eq _then _( asgOp := prev; prev := oASG; get(input) _);
+ 5397: prev := oEQ;                             % ==
+ 23317: prev := oNE;                            % !=
+ 2846: prev := oARROW;                          % ->
+ 2827: prev := oDEC;                            % --
+ 2570: prev := oINC;                            % ++
+ 20560: prev := oORL;                           % ||
+ 20817: prev := oANDL;                          % &&
+ 23058: prev := obrace;                         % _(
+ 23059: prev := cbrace                          % _)
+ _end;
+ _if prev = c _then _( _if c = undsc _then scanErr(1); exit _);  % one character
+ get(input);
 _);
 (* L 3 *) _proced skipSt;                       % error recovery: past the next ; or to the closing brace or the end
  _(
