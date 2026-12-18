@@ -232,7 +232,10 @@ Write Git commit subjects in the past tense.
   `continue` label only if a `continue` uses it (`contU`), so that the
   load before its condition can be dropped (tests/c/43_forstep).
 - `tools/profile.py LISTING PROFILE [LISTING2 PROFILE2]` (or `-r NAME`,
-  one routine's words with their counts) attributes a
+  one routine's words with their counts; `-w`: УИ, УМ, ИК, У0 and У1,
+  which feed a result from the arithmetic unit back to the control unit
+  and stall the pipeline, count twice, АДСИС's read from re-pult's image;
+  compare code by this weighted count) attributes a
   dispak instruction profile to routines (two pairs: compared by name).
   PROFILE comes from `dispak --profile=FILE`, added to ~/git/dispak's
   working tree on 2026-12-17; run pult.py with DISPAK naming a script that
