@@ -168,27 +168,6 @@ FIXES = [
      '''  asm("ПБZ0=,");                        /* A is still tok */'''),
 ]
 
-DUMPCONST = '''    void dumpConst(int *an, int *ak)      /* octal words, no leading zeros, each with a comma */
-    {
-      int *p, k, d, started;
-      unsigned w;                         /* << on a word must keep all bits */
-      for (p = an; ; p++) {
-        w = *p;
-        started = 0;
-        for (k = 0; k < 16; k++) {
-          d = (w >> 45) & 7;
-          w = w << 3;
-          if (d != 0 || started || k == 15) {
-            putchar(d);
-            started = 1;
-          }
-        }
-        putchar(icomma);
-        if (p == ak)
-          break;
-      }
-    }
-'''
 
 
 IDIOMS = ROOT / 'ccidioms.c'
@@ -244,9 +223,6 @@ def main():
             s, n = old.subn(new, s)
             if n != 1:
                 sys.exit(f'fix {k}: {n} matches for {old.pattern[:70]!r}')
-    i = s.index('    void dumpConst(int *an, int *ak)')
-    j = s.index('    /* header */', i)
-    s = s[:i] + DUMPCONST + s[j:]
     s = s.replace('/* cc.c: СИ in C, translated from cc.pas by tools/p2c.py and then by hand */',
                   '/* cc.c: СИ in C, made from cc.pas by tools/p2c.py and tools/ccfix.py */')
     left = s.count('FIXME')

@@ -280,9 +280,9 @@ _);
 (* L 3 *) _proced flush;+
 (* L 3 *) _proced putSep; _(
  prevOp := O;
- _if leftInsn _then  output@ := ieq _else output@ := icomma;
- leftInsn := ~leftInsn;
  curLab := O;
+ _if leftInsn _then _( leftInsn := false; output@ := ieq _)
+ _else _( leftInsn := true; output@ := icomma _);
  put(output);
  _);
  _proced putInsn(a31:alfa); _(
@@ -2095,6 +2095,29 @@ _var r, e2b:expr; x:word; n:int; _(
    _) _else _( addr(e); e.ty := mkPtr(e.ty@.bas@.bas) _)
  _) _else _if e.ty@.k = kRec _then prErr(sVYR, 3);
  _);
+% as ccom's zeroTest and omegaIsZeroTest: x != 0 is x, when x is an int
+% or a pointer still in memory, whose load, a СЧ, leaves the logical omega,
+% or computed in A by an instruction that leaves it (СЧ, ЛУ, ЛС, СР, СД,
+% ВИ), so the jump (or ! as a value) needs no СР 0 first. Not a char
+% (false at 0377), a bit field or a real
+(* L 3 *) _function zeroT(_var e:expr):bool;
+_var ok:bool; op:alfa; _(
+ zeroT := false;
+ _if (e.inv = 0) & (e.ty # _NIL) _then
+ _if (e.ty # charType) & (e.ty # realType) & ~isBits(e.ty) _then
+ _if (e.ty@.k = kSc) | (e.ty@.k = kPtr) _then _(
+   ok := e.ek = ek1;
+   _if (e.ek = ek3) & (e.in # _NIL) _then _(
+     op := e.in@.op;
+     ok := (op = XTA) | (op = aax) | (op = aox) | (op = aex) | (op = asn) | (op = ita)
+   _);
+   _if ok _then _(
+     _if e.ek = ek1 _then form1(fLD, e);
+     e.ek := ek2; e.off := O; e.ty := boolType; e.inv := 0;
+     zeroT := true
+   _)
+ _)
+_);
 (* L 3 *) _proced rel(op:char; _var e, r:expr);  % comparison: a condition in e
 _var oc, v32:int; v34, rl:bool; v35:alfa; _(
  _if (op = oNE) | (op = oEQ) _then _(            % p != 0, 0 == p: the register
@@ -2103,6 +2126,15 @@ _var oc, v32:int; v34, rl:bool; v35:alfa; _(
      exit
    _);
    _if e.ek = ekCONST _then _if getConst(e.off) = 0 _then _if pinCnd(e, r) _then _(
+     _if op = oEQ _then e.inv := 1;
+     exit
+   _);
+   _if r.ek = ekCONST _then _if getConst(r.off) = 0 _then _if zeroT(e) _then _(
+     _if op = oEQ _then e.inv := 1;
+     exit
+   _);
+   _if e.ek = ekCONST _then _if getConst(e.off) = 0 _then _if zeroT(r) _then _(
+     e := r;
      _if op = oEQ _then e.inv := 1;
      exit
    _)
@@ -2134,12 +2166,7 @@ _var r:expr; n:int; x:word; _(
  _if e.ek = ekCONST _then _(
    e.inv := ord(getConst(e.off) # n);
    e.ty := boolType;
- _) _else _if (n = 0) & (e.ek = ek1) & ~isBits(e.ty) _then _(
-   % as ccom's zeroTest: x != 0 is x when its load, a СЧ, leaves the
-   % logical omega, so the jump (or ! as a value) needs no СР 0 first
-   form1(fLD, e);
-   e.ek := ek2; e.off := O; e.ty := boolType; e.inv := 0
- _) _else _(
+ _) _else _if ~zeroT(e) _then _(
    cnst(r, n, intType);
    rel(oNE, e, r);
  _)

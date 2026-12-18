@@ -170,13 +170,15 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   label reached by falling in, comparisons end in it (`РА 23` after a real
   subtraction keeps an additive ω for the sign), and functions return in
   it (`ВЫХ` begins with `РА3`).
-- An `int` or a pointer in memory used as a condition, or under `!`, is
-  its load alone, as ccom's `zeroTest`: `СЧ` leaves the logical ω, so
-  `У0`/`У1` follows with no `СР 0` (tests/c/42_zerotest). `!x` as a value
-  is then `У1 L; ИА 1; L: СЧ` of the constant pool's 0, 1 pair, as
-  ccom's `uza; utc; xta`. A
-  `char` (false at 0377), a bit field, a real or a value computed in A
-  is still compared.
+- An `int` or a pointer used as a condition, under `!`, or compared
+  with 0 by `==` or `!=`, is its value alone, as ccom's `zeroTest` and
+  `omegaIsZeroTest`, when it is still in memory (its load, `СЧ`, leaves
+  the logical ω) or was computed by an instruction that leaves it (`СЧ`,
+  `ЛУ`, `ЛС`, `СР`, `СД`, `ВИ`: `x & m`, `x >> s`): `У0`/`У1` follows
+  with no `СР 0` (tests/c/42_zerotest). `!x` as a value is then
+  `У1 L; ИА 1; L: СЧ` of the constant pool's 0, 1 pair, as ccom's
+  `uza; utc; xta`. A `char` (false at 0377), a bit field, a real or
+  other arithmetic is still compared.
 
 - Pointers to functions, as pas2c's. A declarator `( *name )` followed by
   a parameter type list declares one, `int (*f)(int, char *)`, or an array

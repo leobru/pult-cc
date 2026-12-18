@@ -51,7 +51,7 @@ BUILTINS = {norm(w) for w in ('putchar printi puts putstr ГГ rewrite release e
 HELPERS = '''/* Pascal-autocode built-ins without a СИ counterpart */
 int iabs(int x) { if (x < 0) return -x; return x; }
 /* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
-unsigned pck(int *v) { unsigned w; int k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
+unsigned pck(int *v) { unsigned w; w = v[0]; w = w << 8 | v[1]; w = w << 8 | v[2]; w = w << 8 | v[3]; w = w << 8 | v[4]; return w << 8 | v[5]; }
 void unpck(int *v, int w) { int k; for (k = 5; k >= 0; k--) { v[k] = w & 0377; w = w >> 8; } }'''
 
 # ---------------------------------------------------------------- lexer

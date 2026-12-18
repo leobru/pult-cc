@@ -317,7 +317,7 @@ int ich, och;                 /* input@, output@ */
 /* Pascal-autocode built-ins without a СИ counterpart */
 int iabs(int x) { if (x < 0) return -x; return x; }
 /* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
-unsigned pck(int *v) { unsigned w; int k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
+unsigned pck(int *v) { unsigned w; w = v[0]; w = w << 8 | v[1]; w = w << 8 | v[2]; w = w << 8 | v[3]; w = w << 8 | v[4]; return w << 8 | v[5]; }
 void unpck(int *v, int w) { int k; for (k = 5; k >= 0; k--) { v[k] = w & 0377; w = w >> 8; } }
 int errcnt;
 int maxerr;
@@ -4123,7 +4123,36 @@ void programme(unsigned *a21, struct ident **a22)
                 if ((*e).ty->k == kRec)
                   prErr(sVYR, 3);
   }
-  void rel(int op, register struct expr *e, struct expr *r)
+  int zeroT(register struct expr *e)
+  {
+    int rsl;
+    int ok;
+    unsigned op;
+    rsl = 0;
+    if ((((*e).inv == 0)) && (((*e).ty != 0)))
+      if (((((*e).ty != charType)) && (((*e).ty != realType))) && (!isBits((*e).ty)))
+        if ((((*e).ty->k == kSc)) || (((*e).ty->k == kPtr)))
+          {
+            ok = (*e).ek == ek1;
+            if ((((*e).ek == ek3)) && (((*e).in != 0)))
+              {
+                op = (*e).in->op;
+                ok = ((((((op == XTA)) || ((op == aax))) || ((op == aox))) || ((op == aex))) || ((op == asn))) || ((op == ita));
+              }
+            if (ok)
+              {
+                if ((*e).ek == ek1)
+                  form1(fLD, e);
+                (*e).ek = ek2;
+                (*e).off = O;
+                (*e).ty = boolType;
+                (*e).inv = 0;
+                rsl = 1;
+              }
+          }
+    return rsl;
+  }
+  void rel(int op, register struct expr *e, register struct expr *r)
   {
     int oc;
     int v32;
@@ -4145,6 +4174,23 @@ void programme(unsigned *a21, struct ident **a22)
           if (getConst((*e).off) == 0)
             if (pinCnd(e, r))
               {
+                if (op == oEQ)
+                  (*e).inv = 1;
+                return;
+              }
+        if ((*r).ek == ekCONST)
+          if (getConst((*r).off) == 0)
+            if (zeroT(e))
+              {
+                if (op == oEQ)
+                  (*e).inv = 1;
+                return;
+              }
+        if ((*e).ek == ekCONST)
+          if (getConst((*e).off) == 0)
+            if (zeroT(r))
+              {
+                (*e) = (*r);
                 if (op == oEQ)
                   (*e).inv = 1;
                 return;
@@ -4240,17 +4286,7 @@ void programme(unsigned *a21, struct ident **a22)
         (*e).ty = boolType;
       }
     else
-      if ((((n == 0)) && (((*e).ek == ek1))) && (!isBits((*e).ty)))
-        {
-          /* as ccom's zeroTest: x != 0 is x when its load, a СЧ, leaves the */
-          /* logical omega, so the jump (or ! as a value) needs no СР 0 first */
-          form1(fLD, e);
-          (*e).ek = ek2;
-          (*e).off = O;
-          (*e).ty = boolType;
-          (*e).inv = 0;
-        }
-      else
+      if (!zeroT(e))
         {
           cnst(&r, n, intType);
           rel(oneЖ1, e, &r);
@@ -7312,20 +7348,23 @@ void programme(unsigned *a21, struct ident **a22)
     int i;
     int k;
     int m;
-    void dumpConst(int *an, int *ak)      /* octal words, no leading zeros, each with a comma */
+    /* the constant pool from *an to *ak: octal words, no leading zeros, each
+       with a comma; the leading zero digits are skipped first, then each
+       digit is the word's top three bits (>> on a word fills with zeros) */
+    void dumpConst(int *an, int *ak)
     {
-      int *p, k, d, started;
-      unsigned w;                         /* << on a word must keep all bits */
+      int *p, k;
+      unsigned w;                           /* << on a word must keep all bits */
       for (p = an; ; p++) {
         w = *p;
-        started = 0;
-        for (k = 0; k < 16; k++) {
-          d = (w >> 45) & 7;
-          w = w << 3;
-          if (d != 0 || started || k == 15) {
-            putchar(d);
-            started = 1;
-          }
+        for (k = 15; k && !(w >> 45); k--)
+          w <<= 3;
+        for (;;) {
+          putchar(w >> 45);
+          if (!k)
+            break;
+          w <<= 3;
+          k--;
         }
         putchar(icomma);
         if (p == ak)

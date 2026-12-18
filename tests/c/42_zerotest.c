@@ -20,6 +20,7 @@ int t(int x, int *q)
 int main()
 {
     int i, n;
+    char c;
     g = -5; arr[1] = -1; arr[2] = 0; st.f = 7; st.p = &g;
     printi(t(0, 0)); putchar(' ');
     printi(t(-3, &g)); putchar(' ');
@@ -32,6 +33,30 @@ int main()
     while (i) { n = n + i; i = i - 1; }
     do n = n + 100; while (i);
     printi(n); putchar(' ');
-    printi(st.f && g ? 1 : 2); printi(!st.f || !g ? 1 : 2); putchar('\n');
+    printi(st.f && g ? 1 : 2); printi(!st.f || !g ? 1 : 2); putchar(' ');
+    n = 0;                              /* == 0 and != 0 as zero tests */
+    if (g == 0) n = n + 1;
+    if (g != 0) n = n + 2;
+    if (0 == *st.p) n = n + 4;
+    if (0 != arr[2]) n = n + 8;
+    if (st.p == 0) n = n + 16;
+    c = 0;
+    if (c == 0) n = n + 32;
+    c = 'a';
+    if (c != 0) n = n + 64;
+    printi(n); printi(g == 0); printi(arr[1] != 0); printi(0 == arr[2]);
+    putchar(' ');
+    n = 0;                              /* computed by ЛУ, ЛС, СР, СД */
+    i = 6;
+    if (i & 4) n = n + 1;
+    if (i & 1) n = n + 2;
+    if (!(i & 8)) n = n + 4;
+    if (i ^ 6) n = n + 8;
+    if ((i | arr[2]) != 0) n = n + 16;
+    if (i >> 3) n = n + 32;
+    if ((i >> 2) == 0) n = n + 64;
+    if (!(i << 4)) n = n + 128;
+    printi(n); printi(!(i & 2)); printi((i ^ 6) == 0);
+    putchar('\n');
     return 0;
 }

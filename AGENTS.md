@@ -223,7 +223,8 @@ Write Git commit subjects in the past tense.
   which ЗЧ keeps (tests/c/34_reload). On cc.c on 2026-12-16 the peepholes
   saved 307 words of 9808 (tests/c/33_branchinv checks every combination
   of ||, && and !).
-- `tools/profile.py LISTING PROFILE [LISTING2 PROFILE2]` attributes a
+- `tools/profile.py LISTING PROFILE [LISTING2 PROFILE2]` (or `-r NAME`,
+  one routine's words with their counts) attributes a
   dispak instruction profile to routines (two pairs: compared by name).
   PROFILE comes from `dispak --profile=FILE`, added to ~/git/dispak's
   working tree on 2026-12-17; run pult.py with DISPAK naming a script that
