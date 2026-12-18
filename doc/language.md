@@ -170,6 +170,13 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   label reached by falling in, comparisons end in it (`РА 23` after a real
   subtraction keeps an additive ω for the sign), and functions return in
   it (`ВЫХ` begins with `РА3`).
+- An `int` or a pointer in memory used as a condition, or under `!`, is
+  its load alone, as ccom's `zeroTest`: `СЧ` leaves the logical ω, so
+  `У0`/`У1` follows with no `СР 0` (tests/c/42_zerotest). `!x` as a value
+  is then `У1 L; ИА 1; L: СЧ` of the constant pool's 0, 1 pair, as
+  ccom's `uza; utc; xta`. A
+  `char` (false at 0377), a bit field, a real or a value computed in A
+  is still compared.
 
 - Pointers to functions, as pas2c's. A declarator `( *name )` followed by
   a parameter type list declares one, `int (*f)(int, char *)`, or an array

@@ -4237,10 +4237,21 @@ void programme(unsigned *a21, struct ident **a22)
         (*e).ty = boolType;
       }
     else
-      {
-        cnst(&r, n, intType);
-        rel(oneЖ1, e, &r);
-      }
+      if ((((n == 0)) && (((*e).ek == ek1))) && (!isBits((*e).ty)))
+        {
+          /* as ccom's zeroTest: x != 0 is x when its load, a СЧ, leaves the */
+          /* logical omega, so the jump (or ! as a value) needs no СР 0 first */
+          form1(fLD, e);
+          (*e).ek = ek2;
+          (*e).off = O;
+          (*e).ty = boolType;
+          (*e).inv = 0;
+        }
+      else
+        {
+          cnst(&r, n, intType);
+          rel(oneЖ1, e, &r);
+        }
   }
   void realOp(int op, register struct expr *e, struct expr *r)
   {

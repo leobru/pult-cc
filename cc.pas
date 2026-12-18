@@ -2134,6 +2134,11 @@ _var r:expr; n:int; x:word; _(
  _if e.ek = ekCONST _then _(
    e.inv := ord(getConst(e.off) # n);
    e.ty := boolType;
+ _) _else _if (n = 0) & (e.ek = ek1) & ~isBits(e.ty) _then _(
+   % as ccom's zeroTest: x != 0 is x when its load, a СЧ, leaves the
+   % logical omega, so the jump (or ! as a value) needs no СР 0 first
+   form1(fLD, e);
+   e.ek := ek2; e.off := O; e.ty := boolType; e.inv := 0
  _) _else _(
    cnst(r, n, intType);
    rel(oNE, e, r);

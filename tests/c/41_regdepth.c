@@ -7,7 +7,7 @@
 struct s { int a; struct s *nx; };
 struct s x, y, z, w;
 int all3(register struct s *p, register struct s *q, register struct s *r)
-{                                       /* level 2: М3, М4, М5; ZiU3 */
+{                                       /* level 2: М3, М4, М5; Z23U */
   return p->a * 100 + q->a * 10 + r->a;
 }
 int top(register struct s *p, int k)    /* level 2: p in М3 */
