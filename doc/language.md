@@ -266,6 +266,116 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   of all ones): `~5` is 7777777777777772, not the `int` −6, and `~0` is
   all ones, so `~0 >> (48 - n)` is the mask of n bits.
 
+## Calls and frames
+
+The stack grows toward higher addresses; М17 points at its first free
+word. A function at level L (a file-level function is 2, nested ones 3
+and 4) has a frame of consecutive words from its base, which М13 holds
+while it runs and ML holds as long as it is active (the display):
+
+| Word | Holds |
+|---|---|
+| 0 | the caller's М13 (bits 1..15); the caller's М5 in bits 16..30 if the function saves registers |
+| 1 | the return address (the caller's М16); the caller's М6 in bits 16..30 |
+| 2 | the caller's ML; the caller's М7 in bits 16..30 |
+| 3 .. 3+n−1 | the n parameters, the first at 3 |
+| then | locals, then temporaries; a block's words are reused after it, and the frame takes the deepest block |
+
+`ВЫХ` reads words 0..2 with `ИК`, which takes the low 15 bits only, so
+the saved registers above them do no harm.
+
+**The call.**
+- With no parameter, the caller has nothing to set. With one, the
+  argument is left in A. With two or more, the caller reserves the three
+  link words (`17 СА 3`) and pushes the arguments in order: each one
+  after the first pushes the one before, and the last stays in A. Each
+  argument is converted to its parameter's type first.
+- The call is `16 ПВ f`: the return address goes to М16. A statement that
+  ends in a call may make it `16 ПА T; ПБ f` (a held call, under
+  "Peepholes" in AGENTS.md), so the callee returns straight to T.
+- A call through a pointer is `ИК fp; 16 ПВ` for a pointer variable, or
+  `УИ 14; 14 ИА; 16 ПВ` for a computed one (A pushed around the
+  `УИ 14`). Only a file-level function has an address, so the callee
+  never needs a display set by the caller.
+- The caller sets no display register: the callee's entry does.
+
+**The entry.** The function starts with its parameters, then a call of its
+entry helper through М14:
+- one parameter: `17 ЗЧ 3` puts A, the argument, in word 3 of the frame
+  to be;
+- two or more: `ВМ 13; 17 СА −(3+n); РА3` pushes the last argument, puts
+  the caller's М13 in A and moves М17 down to the frame's base;
+- then `14 ПВ Z<f>`. `Z<f>` is a name that the `Э;` line at the end of
+  the program defines as one of the helpers below, once it is known
+  whether the function saves registers.
+
+`Zi` (level i) is `РА3; ВИ13`, then `ZiT`:
+`17ПИ13; ВМ16; ВМi; 13ЗЧ2; 13ПИi; 14ПБ`.
+- `ВИ13` puts the caller's М13 in A. A function of two or more parameters
+  has done that already, and enters at `ZiT`.
+- `17ПИ13`: the frame's base is М17, and becomes М13.
+- `ВМ16` pushes the caller's М13 into word 0 and takes the return
+  address; `ВМi` pushes that into word 1 and takes the caller's Mi;
+  `13ЗЧ2` stores it in word 2. М17 is then the base + 2.
+- `13ПИi`: Mi is the new frame, for functions nested in this one.
+
+A function that uses register pointers, or has `asm`, enters through
+`ZiS` (`ZiU` with two or more parameters) instead. That is `Zi` going on
+into `ZSV`, which ORs М5, М6 and М7, shifted left by 15, into words 0, 1
+and 2.
+
+Back in the function, `17 СА lbl` reserves the rest of the frame (`lbl`,
+defined at the function's end, is the frame size − 2). Then each
+register parameter is loaded into its register (`L СЧ off; УИ r`).
+
+**The return.** The result, if any, is left in A, and the function jumps
+to `X<f>`, which the `Э;` line defines as `ВЫХi`, or as `ВЫХiS` for a
+function that saves registers. `ВЫХi` is
+`РА3; 13ПИ17; 13ИК2; iПА; 13ИК; 13ПА; 17ИК1; ПБ`:
+- integer mode;
+- М17 := the frame's base, which pops the frame, the arguments included:
+  the caller's М17 is what it was before the call;
+- Mi and М13 come back from words 2 and 0;
+- it jumps to the address in word 1, read through М17, since М13 has
+  changed.
+
+A is never touched, so the result survives. `ВЫХiS` first calls `ZRS`,
+which pushes A, unpacks М5..М7 from bits 16..30 of words 0..2 and pops
+A.
+
+The level-1 block is not a C function. It enters through `Z1`, which sets
+М1, М13 and М17 to the first word after the program (`ДХ`, kept in word
+5) and initializes АДСИС (`RI`). It then clears the globals, calls
+`main`, prints a pending line (`РR`) and ends with АДСИС's `Е`. The globals are words 012 and up of this frame,
+addressed through М1.
+
+**Registers**, after a call returns:
+
+| Register | Use | After a call |
+|---|---|---|
+| A | the last argument on the way in, the result on the way out; any value in between | lost, except for the result |
+| Y, R (mode) | Y is scratch; a function returns in integer mode (`РА3`) | lost; integer mode |
+| C | the address addend (`ИА`, `ИК`) | lost |
+| М1 | the level-1 frame: the globals, at 012 and up | kept: it never changes after `Z1` |
+| М2 | the display for level 2: the frame of the active file-level function | kept: `Z2` saves it in word 2, `ВЫХ` restores it |
+| М3, М4 | the display for levels 3 and 4 | kept, as М2 |
+| М5..М7 | register pointers (`register struct T *p`, register parameters) and `asm`; functions are nested at most to level 4, so these are never display registers | kept: `ZiS` saves them in words 0..2, `ВЫХiS` restores them |
+| М10 | the program's start-up (`10 ПВ УРЕГ`) and the base register of pasauto's base-relative code, which СИ does not offer; compiled C code does not use it | kept: nobody changes it |
+| М11 | not used by compiled C code (the Pascal back end's record constructor kept its target here) | kept |
+| М12 | scratch: the source of a struct copy (`12 ИА 15 СЧ …`), the minus length for `ГТ` when printing a string, the size for `malloc` (АДСИС's `АL`) | lost |
+| М13 | the current function's frame; АДСИС's routines use it too | kept: `ВЫХ` restores it from word 0 |
+| М14 | the link of the entry helpers (`14 ПВ Z…`) and of the byte helpers `ЛБ` and `ЗБ`; the target of a call through a computed pointer; the address `malloc` stores into | lost |
+| М15 | scratch: a loop counter (`15 КЦ`, a struct copy, clearing the globals), the address of a store through a computed pointer, a function's address, the text address for `ГТ` | lost |
+| М16 | the return address (`16 ПВ`); extracodes set it too; the destination of a struct copy | lost |
+| М17 | the stack pointer | kept: `ВЫХ` makes it the frame's base, which is the caller's М17 before the call |
+
+АДСИС's routines (called with `16 ПВ`; `ГТ` with `14 ПВ`) give back
+every register they use (see AGENTS.md).
+
+**setjmp/longjmp.** A `jmp_buf` is 9 words: М13, М17, М16, then М2..М7.
+`longjmp` reloads them all, because the frames it skips do not get to
+run their `ВЫХ`.
+
 ## Built-in output
 
 - `putchar(c)`: `'\n'` prints the line. A last line without `'\n'` is
