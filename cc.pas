@@ -14,7 +14,7 @@ kenum='enum';kasm='asm';kunion='union';kunsig='unsign';kfloat='float';kdoubl='do
 obrace='≡241';cbrace='≡242';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
 eofc='≡172';dquote='≡134';escc='≡125';excl='≡133';amp='≡121';bar='≡120';
-caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';chA='A';chK='K';
+caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';chA='A';chK='K';chP='P';
 qmark='≡136';
 (*=a0*)
 icomma=',';icolon=':';ieq='=';asn='СД';vm='ВМ';yta='МР';xts='СМ';
@@ -85,6 +85,7 @@ _end;
 _var
    errcnt, maxerr, nLex, lineNum, hash, ival, poolIdx,
    strLen, poolStart, poolAddr, modeK, reqAU, curAU:int;
+   modeP:int;                                   % /*=Pn*/: switch tables of more than n entries packed; -1 none
    XTA, tok, level, curOff, curLab, basReg, brkLab, contLab:alfa;
    contU:bool;                                  % a continue has jumped to contLab
    endl, seqGOST, seqITM, prev, asgOp: char;
@@ -697,7 +698,7 @@ _( (* init *)
  basReg := O; brkLab := O; contLab := O; contU := false;
  XTA := xxta;
  endl := chr(175B);
- modeK := 100;
+ modeK := 100; modeP := -1;
  poolStart := ord(ref(pool[9]));
  poolAddr := poolStart-9;
  tchain := _NIL;
@@ -916,6 +917,10 @@ _var c:char; _(
      modeK := 0;
      _while input@ <= '9' _do _( modeK := modeK*10+ord(input@); get(input) _);
      _if (modeK = 0) | (modeK > 25) _then _( scanErr(8); modeK := 100 _)
+   _) _else _if input@ = chP _then _(            % /*=Pn*/: tables over n entries packed
+     get(input);
+     modeP := 0;
+     _while input@ <= '9' _do _( modeP := modeP*10+ord(input@); get(input) _)
    _)
  _);
 1: c := input@;
@@ -3550,16 +3555,27 @@ _( (* stmt *)
      j := caseN-swBase;
      dl := swDef;
      _if dl = O _then dl := l2;
-     _if (hi-lo >= 0) & (hi-lo < 512) & (hi-lo+19 < 3*j) _then _(
+     % a table from eight labels (its dispatch, 10 weighted, is the
+     % chain's АСР, У0 for three and a third labels; common cases tend to
+     % come first), with no more gaps than labels, or for a large switch
+     % fewer than 2 * labels - 18
+     _if (hi-lo >= 0) & (hi-lo < 512) & (j >= 8)
+       & ((hi-lo+1 <= 2*j) | (hi-lo+19 < 3*j)) _then _(
        % dense: A := value-lo, checked against 0..hi-lo, is the index of a
        % table of one jump a word, as Pascal-autocode's case. Values without
-       % a label go to the default
+       % a label go to the default. Under /*=Pn*/ a table of more than n
+       % entries is packed, as pas2c: two jumps a word, the index A/2, and
+       % the bit shifted out goes to Y: МР brings it back, so the left У0
+       % takes an even value, the right ПБ an odd one
+       ds := (modeP >= 0) & (hi-lo+1 > modeP);
        flush;
        cv.i := hi+1; putConst(cw, F); putIarg(sub, cw);
        putIarg(uza, dl);
        cv.i := hi-lo+1; putConst(cw, F); putIarg(add, cw);
        putIarg(u1a, dl);
+       _if ds _then putInsn('СД101');
        putInsn('УИ15');
+       _if ds _then putInsn(yta);
        TNL(l3);
        putIarg('15ПБ', l3);
        align; ГГ(l3); write(icolon);            % no metka: its РА7 would shift the table
@@ -3568,7 +3584,8 @@ _( (* stmt *)
          l1 := dl;
          i := swBase+1;
          _while i <= caseN _do _( _if caseK[i] = j _then l1 := caseL[i]; i := i+1 _);
-         putIarg(uj, l1); putSep;               % ПБ L=,
+         _if ~ds _then _( putIarg(uj, l1); putSep _)  % ПБ L=,
+         _else _if (j-lo) _mod 2 = 0 _then putIarg(uza, l1) _else putIarg(uj, l1);
          j := j+1
        _);
        align

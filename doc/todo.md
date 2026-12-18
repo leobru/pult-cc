@@ -107,6 +107,28 @@ what СИ does now, and how it would go.
       level L pins from M(L+1), and its entry saves exactly the k it uses
       in frame words 3..5, one ВМ each (Zik/ВЫХiSk; tests/c/41_regdepth).
 
+## 5. Code generation suggestions (not to be done without a decision)
+
+19. **Reload displays in the caller, as Pascal-autocode does.** Frame word
+    2 would hold the static link M(i-1) (Pascal's `ВМ 2; 13 ЗЧ 2`, the same
+    cost as now), and `ВЫХi` would drop `13 ИК 2; i ПА`; after a call the
+    caller reloads what it still needs that the call can have changed (the
+    displays of the levels reachable from the callee): its own display
+    `13 ПИ L` (1 weighted), each ancestor one step of the static chain
+    `ИК 2; ПА` (3), each live pin from its frame word `ИК slot; ПА` (3); a
+    held call that needs a reload loses the peephole (one more `ПБ`).
+    - Measured by tools/reload.py on cc.c on 2026-12-18 (liveness over each
+      function's jumps, the static call graph, the profile's counts):
+      394,754 calls, 1,184K weighted saved on returns, 758K spent on
+      reloads, 426K net (1.2% of 34.18M); in plain counts 192K net. The
+      bound that reloads whatever the function reads anywhere is 185K worse
+      than now.
+    - It changes the ABI: Zik and the ВЫХi chains, reload code after calls
+      (`fFIXRT`-style chain walks), doc/language.md's "Calls and frames",
+      the asm in tools/ccfix.py that jumps to `ВЫХ`. In one pass, a callee
+      defined later has no known reach at the call, so СИ would have to
+      assume every level, which costs more than the estimate.
+
 ## Not to port
 
 - Names of eight characters in two cases (Names): GOST has one case, and

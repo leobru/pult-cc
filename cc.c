@@ -64,6 +64,7 @@ enum {
   chL = 'L',
   chA = 'A',
   chK = 'K',
+  chP = 'P',
   qmark = '\136',
   icomma = /*=A0*/ ',',
   icolon = ':',
@@ -332,6 +333,7 @@ int poolAddr;
 int modeK;
 int reqAU;
 int curAU;
+int modeP;
 unsigned XTA;
 unsigned tok;
 unsigned level;
@@ -1276,6 +1278,7 @@ void programme(unsigned *a21, struct ident **a22)
     XTA = xxta;
     endl = 0175;
     modeK = 100;
+    modeP = -1;
     poolStart = (int)&pool[9 - 1];
     poolAddr = poolStart - 9;
     tchain = 0;
@@ -1668,6 +1671,18 @@ void programme(unsigned *a21, struct ident **a22)
                       modeK = 100;
                     }
                 }
+              else
+                if (ich == chP)
+                  {
+                    /* /*=Pn* /: tables over n entries packed */
+                    ich = getchar();
+                    modeP = 0;
+                    while (ich <= '9')
+                      {
+                        modeP = modeP * 10 + ich;
+                        ich = getchar();
+                      }
+                  }
         }
      L1:
       c = ich;
@@ -6763,11 +6778,19 @@ void programme(unsigned *a21, struct ident **a22)
             dl = swDef;
             if (dl == O)
               dl = l2;
-            if ((((hi - lo >= 0)) && ((hi - lo < 512))) && ((hi - lo + 19 < 3 * j)))
+            /* a table from eight labels (its dispatch, 10 weighted, is the */
+            /* chain's АСР, У0 for three and a third labels; common cases tend to */
+            /* come first), with no more gaps than labels, or for a large switch */
+            /* fewer than 2 * labels - 18 */
+            if (((((hi - lo >= 0)) && ((hi - lo < 512))) && ((j >= 8))) && ((((hi - lo + 1 <= 2 * j)) || ((hi - lo + 19 < 3 * j)))))
               {
                 /* dense: A := value-lo, checked against 0..hi-lo, is the index of a */
                 /* table of one jump a word, as Pascal-autocode's case. Values without */
-                /* a label go to the default */
+                /* a label go to the default. Under /*=Pn* / a table of more than n */
+                /* entries is packed, as pas2c: two jumps a word, the index A/2, and */
+                /* the bit shifted out goes to Y: МР brings it back, so the left У0 */
+                /* takes an even value, the right ПБ an odd one */
+                ds = ((modeP >= 0)) && ((hi - lo + 1 > modeP));
                 flush();
                 cv.i = hi + 1;
                 putConst(&cw, F);
@@ -6777,7 +6800,11 @@ void programme(unsigned *a21, struct ident **a22)
                 putConst(&cw, F);
                 putIarg(add, cw);
                 putIarg(u1a, dl);
+                if (ds)
+                  putInsn('СД101');
                 putInsn('УИ15');
+                if (ds)
+                  putInsn(yta);
                 l3 = tnl();
                 putIarg('15ПБ', l3);
                 align();
@@ -6795,9 +6822,16 @@ void programme(unsigned *a21, struct ident **a22)
                           l1 = caseL[i - 1];
                         i = i + 1;
                       }
-                    putIarg(uj, l1);
-                    putSep();
-                    /* ПБ L=, */
+                    if (!ds)
+                      {
+                        putIarg(uj, l1);
+                        putSep();
+                      }
+                    else
+                      if (((j - lo)) % 2 == 0)
+                        putIarg(uza, l1);
+                      else
+                        putIarg(uj, l1);
                     j = j + 1;
                   }
                 align();

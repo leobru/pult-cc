@@ -15,6 +15,9 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   - `/*=L*/` at the start requests the autocode listing.
   - `/*=Kn*/` makes a heap of n K words (as Pascal-autocode's K option);
     a program that calls `malloc` gets 4K without it.
+  - `/*=Pn*/`: the switch tables that follow, of more than n entries,
+    are packed two jumps a word (`/*=P*/`: all of them); by default a
+    table has one jump a word.
   - `/*=A0*/`, `/*=A1*/` and `/*=A2*/` set the encoding of the character
     and string literals that follow, until the next such comment:
     - A0 is ITM, through АДСИС MAPГА, as Pascal-autocode's `(*=A0*)`;
@@ -201,13 +204,17 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 
 - `if`/`else`, `while`, `do`/`while`, `for`, `break`, `continue`, `return`,
   `switch` with `case`/`default` and fall-through, blocks. A dense
-  `switch` (range no more than 3 × labels − 19) checks the range
+  `switch` (eight labels or more, with no more gaps than labels, or a
+  range below 3 × labels − 18) checks the range
   (`АВ hi+1; У0 default; АС hi−lo+1; У1 default`) and jumps through a
   table of one jump a word (`УИ 15; 15 ПБ table`), as Pascal-autocode's
   `case`; otherwise it compares the value with each label in turn (АСР
   with the difference from the label before, then У0). The value stays
   in A from its evaluation, across the jump over the body, to the
-  dispatch after it (tests/c/44_switch).
+  dispatch after it (tests/c/44_switch). Under `/*=Pn*/` a table of more
+  than n entries is packed two jumps a word, as pas2c (`СД 101; УИ 15;
+  МР`, an even value taking the left `У0`, an odd one the right `ПБ`):
+  half the words, three instructions more (tests/c/45_switchtab).
 - `register` declarations at the head of a block, as pas2c:
   `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
   a register until the block ends, so `p->f` is one instruction; its
