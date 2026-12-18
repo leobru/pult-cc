@@ -143,7 +143,7 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   parameters and locals through the display registers М2…М4. Its name is
   scoped like any other, so nested functions of different parents may
   share a name. The display registers are callee-saved: the entry helper
-  Zi keeps the old Mi in frame word 2 and ВЫХi restores it.
+  ZiSk keeps the old Mi in frame word 2 and ВЫХi restores it.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored. A declaration may mix prototypes
   and variables, `int v, f(int), w;`, `void a(int), b(int);`. A prototype
@@ -317,24 +317,22 @@ entry helper through М14:
   the program defines as one of the helpers below, once it is known
   how many registers the function saves.
 
-`Zi` (level i) is `РА3; ВИ13`, then `ZiT`:
-`17ПИ13; ВМ16; ВМi; 13ЗЧ2; 13ПИi; 14ПБ`.
+A function of level i that holds k register pointers at most at once
+(k = 0..3, 3 if it has `asm`) enters through `ZiSk`, which is
+`РА3; ВИ13`, then `ZiUk`:
+`17ПИ13; ВМ16; ВМi; ВМ(i+1); …; ВМ(i+k); 13ЗЧ(2+k); 13ПИi; 14ПБ`.
 - `ВИ13` puts the caller's М13 in A. A function of two or more parameters
-  has done that already, and enters at `ZiT`.
+  has done that already, and enters at `ZiUk`.
 - `17ПИ13`: the frame's base is М17, and becomes М13.
 - `ВМ16` pushes the caller's М13 into word 0 and takes the return
-  address; `ВМi` pushes that into word 1 and takes the caller's Mi;
-  `13ЗЧ2` stores it in word 2. М17 is then the base + 2.
+  address; `ВМi` pushes that into word 1 and takes the caller's Mi.
+- The chain goes on, one `ВМ` a register, as ccom's entry pushes its
+  registers with `its`: the caller's Mi goes into word 2 and
+  M(i+1)..M(i+k) into words 3..2+k, and `13ЗЧ(2+k)` stores the last.
+  М17 is then the base + 2 + k.
 - `13ПИi`: Mi is the new frame, for functions nested in this one.
 
-A function that holds k register pointers at most at once (k = 3 if it
-has `asm`) enters through `ZiSk` (`ZiUk` with two or more parameters)
-instead, as ccom's entry pushes its registers with `its`. The `ВМ` chain
-goes on, one `ВМ` a register:
-`17ПИ13; ВМ16; ВМi; ВМ(i+1); …; ВМ(i+k); 13ЗЧ(2+k); 13ПИi; 14ПБ`, so
-the caller's Mi goes into word 2 and M(i+1)..M(i+k) into words 3..2+k.
-М17 is then the base + 2 + k. A copy is written for each level and k in
-use.
+A copy is written for each level and k in use.
 
 Back in the function, `17 СА lbl` reserves the rest of the frame (`lbl`,
 defined at the function's end, is the frame size − 2 − k). Then each

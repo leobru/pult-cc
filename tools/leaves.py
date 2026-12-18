@@ -27,7 +27,7 @@ import sys
 
 WORD = re.compile(r'(\d{5})  (\d\d) (\d{2,3}) (\d{4,5}) (\d\d) (\d{2,3}) (\d{4,5})\s*$')
 EQU = re.compile(r'(\S+?):(-?\d+)')
-ZEQ = re.compile(r'(Z\S+?):Z\d(?:[SU](\d)|T)?[,К]')
+ZEQ = re.compile(r'(Z\S+?):Z\d[SU](\d)[,К]')     # Z<f>:ZiSk or ZiUk
 
 
 class Fn:
@@ -46,14 +46,14 @@ def half(reg, op, a):
 
 
 def parse(listing):
-    fns, stack, equ = [], [], {}
+    fns, stack, equ, saves = [], [], {}, {}
     for n, line in enumerate(open(listing, encoding='utf-8', errors='replace')):
         if line.startswith('Э;') or line.lstrip().startswith('Э;'):
             text = line.split('Э;', 1)[1]
             for k, v in EQU.findall(text):
                 equ[k] = v
         for k, v in ZEQ.findall(line):  # the entry table: one name a line
-            equ[k] = 'S' + (v or '0')
+            saves[k] = int(v)
         m = WORD.search(line)
         if line.startswith('В;'):
             name = line[:m.start()][60:].split() if m else []
@@ -71,10 +71,10 @@ def parse(listing):
                                     line[:m.start()]))
         if line.startswith('Е;') and stack:
             stack.pop()
-    return fns, equ
+    return fns, equ, saves
 
 
-def analyse(f, equ):
+def analyse(f, equ, saves):
     halves = [h for _, l, r, _ in f.words for h in (l, r)]
     for reg, op, f2, a in halves:
         if f2 and op == 0o31 and reg == 0o16:
@@ -93,10 +93,8 @@ def analyse(f, equ):
             f.params = 0o100000 - halves[1][3] - 6
     for _, _, _, text in f.words:
         m = re.search(r'14 ПВ   (Z\S+?),', text)
-        if m and equ.get(m.group(1), '').startswith('S'):
-            f.saves = int(equ[m.group(1)][1:])
-            break
-    for _, _, _, text in f.words:
+        if m and not f.saves:
+            f.saves = saves.get(m.group(1), 0)
         m = re.search(r'17 СА   ([^\s=,]+)', text)
         if m and not re.match(r'-?\d', m.group(1)):
             f.frame_lab = m.group(1)
@@ -111,7 +109,7 @@ def main():
     args = [a for a in args if a != '-a']
     if not args:
         sys.exit(__doc__)
-    fns, equ = parse(args[0])
+    fns, equ, saves = parse(args[0])
     prof = {}
     if len(args) > 1:
         for line in open(args[1]):
@@ -119,7 +117,7 @@ def main():
             prof[int(a, 8)] = (int(l), int(r))
     rows = []
     for f in fns:
-        analyse(f, equ)
+        analyse(f, equ, saves)
         if f.calls and not every:
             continue
         entry = f.words[0][0] if f.words else None
