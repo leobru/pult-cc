@@ -606,7 +606,7 @@ class P2C:
         outer_procs = len(self.scope_procs)
         sc = {}
         for (pn, cn, ty, var) in pinfo['params']:
-            sc[pn] = dict(cname=cn, type=ty, var=var)
+            sc[pn] = dict(cname=cn, type=ty, var=var, param=True)
         if pinfo['ret'] is not None:
             sc[nm] = dict(cname='rsl', type=pinfo['ret'], var=False, result=True)
         self.scopes.append(sc)
@@ -635,7 +635,7 @@ class P2C:
                       and not re.search(rf'&{cn}\b', body)
                       and not re.search(rf'(?<![.>])\b{cn}\b', nested))
             if ok:
-                n = len(re.findall(rf'\(\*{cn}\)\.|\b{cn}->', body))
+                n = path_uses(re.sub(rf'\(\*{cn}\)\.', cn + '->', body), cn)
                 if n >= 4:
                     cnt.append((-n, cn))
         head = self.proto(pinfo, [cn for _, cn in sorted(cnt)[:3]])
@@ -912,14 +912,19 @@ class P2C:
         # which binds the record once, as Pascal's with does, when it is used
         # four times or more (a pin survives calls: the callee saves the registers it pins)
         m = re.fullmatch(r'\(\*(\w+)\)', target) or re.fullmatch(r'(\w+)\[0\]', target)
+        # not a parameter of this routine: the with uses it as it is, and the
+        # register formals (see proc) count those uses; a pin would copy it,
+        # from a register if it is one
+        if m and any(v.get('param') and v['cname'] == m.group(1)
+                     for v in self.scopes[-1].values()):
+            m = None
         if m and rec is not None and rec.sname:
             save = self.i
             wp = f'wp{len(self.withs)}'
             self.withs.append(('(*' + wp + ')', rec))
             s, _ = self.statement(ind + '  ')
             self.withs.pop()
-            uses = len(re.findall(rf'\b{wp}->', s))
-            if uses >= 4:
+            if path_uses(s, wp) >= 4:
                 return (f'{ind}{{\n{ind}  register struct {rec.sname} *{wp} = {m.group(1)};\n'
                         f'{s}\n{ind}}}')
             self.i = save                             # not worth it: as before
@@ -1380,6 +1385,22 @@ class P2C:
                 enc = e
             res.append(rest)
         return ''.join(res)
+
+
+def path_uses(s, wp):
+    """wp's uses in s on one way through it: a switch's arms are
+    alternatives, of which one runs, so only the arm with the most uses
+    counts (the pin costs its load, and a save and restore by the entry and
+    exit, against one instruction a use)"""
+    def uses(t):
+        return len(re.findall(rf'\b{wp}->', t))
+    m = re.search(r'^( *)switch \(.*\) \{\n', s, re.M)
+    if not m:
+        return uses(s)
+    ind = m.group(1)
+    end = s.index('\n' + ind + '}', m.end())
+    arms = re.split(rf'^{ind}(?:case [^\n]*|default):\n', s[m.end():end], flags=re.M)
+    return uses(s[:m.start()] + s[end:]) + max(uses(a) for a in arms)
 
 
 def main():

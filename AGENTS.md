@@ -140,7 +140,11 @@ Write Git commit subjects in the past tense.
   a pin nothing now), and declares `register` a var parameter of a record
   type, or a pointer to a record passed by value, whose fields the body
   reaches four times or more (three at most; 254 and 42 words of cc.c on
-  2026-12-17). A value pointer stays in memory if the body takes its
+  2026-12-17). Uses are counted on one way through (`path_uses`): of a
+  switch's arms only the busiest counts, since one runs. A `with` on the
+  routine's own parameter uses the parameter itself, never a copy (which
+  copied a register into another when the parameter was a register
+  formal); its uses count towards making the parameter `register`. A value pointer stays in memory if the body takes its
   address or a nested routine names it (outside `.f`/`->f`): either could
   change the frame word behind the register. A parameter's `bas` chains the
   parameter list, so funDef gives a register formal a record of its own in

@@ -720,38 +720,35 @@ void programme(unsigned *a21, struct ident **a22)
               P->nxt = N->nxt;
             }
       }
-    {
-      register struct inst *wp0 = K;
-      if (wp0->nxt != 0)
-        {
-          if (((((wp0->op == XTA)) && ((wp0->nxt->op == atx))) && ((wp0->nxt->m == '17'))) && ((wp0->nxt->a == O)))
+    if (K->nxt != 0)
+      {
+        if (((((K->op == XTA)) && ((K->nxt->op == atx))) && ((K->nxt->m == '17'))) && ((K->nxt->a == O)))
+          {
+            K->op = xts;
+            if (K->m == O)
+              K->m = basReg;
+            N = K->nxt;
+            K->nxt = K->nxt->nxt;
+          }
+        else
+          if (((((K->nxt->op == wtc)) || ((K->nxt->op == utc)))) && ((K->au != auANY)))
             {
-              wp0->op = xts;
-              if (wp0->m == O)
-                wp0->m = basReg;
-              N = wp0->nxt;
-              wp0->nxt = wp0->nxt->nxt;
+              N = K->nxt;
+             loop:
+              while (N->nxt != 0)
+                {
+                  T = N->nxt->op;
+                  if (((T == utc)) || ((T == wtc)))
+                    N = N->nxt;
+                  else
+                    goto loopX;
+                }
+             loopX: ;
+              N->au = K->au;
             }
-          else
-            if (((((wp0->nxt->op == wtc)) || ((wp0->nxt->op == utc)))) && ((wp0->au != auANY)))
-              {
-                N = wp0->nxt;
-               loop:
-                while (N->nxt != 0)
-                  {
-                    T = N->nxt->op;
-                    if (((T == utc)) || ((T == wtc)))
-                      N = N->nxt;
-                    else
-                      goto loopX;
-                  }
-               loopX: ;
-                N->au = wp0->au;
-              }
-          folOp = wp0->op;
-          dump(wp0->nxt);
-        }
-    }
+        folOp = K->op;
+        dump(K->nxt);
+      }
     /* 4017 */
     folOp = O;
     switch (K->au) {
@@ -2796,300 +2793,297 @@ void programme(unsigned *a21, struct ident **a22)
    a:
     addInst();
    aX: ;
-    {
-      register struct inst *wp0 = cur;
-      switch (n) {
-      case 0:
+    switch (n) {
+    case 0:
+      {
+        cur->a = zero;
+       L11523:
+        cur->op = XTA;
+       L11525:
+        cur->m = basReg;
+      }
+      break;
+    case 1:
+      {
+        cur->a = oneЖ1;
+        goto L11523;
+      }
+      break;
+    case 2:
+      {
+        cur->a = oneЖ1;
+        cur->au = auINT;
+        cur->op = aex;
+        goto L11525;
+      }
+      break;
+    /* ineff */
+    case 3:
+      {
         {
-          wp0->a = zero;
-         L11523:
-          wp0->op = XTA;
-         L11525:
-          wp0->m = basReg;
+          cur->m = (*ret).reg;
+          cur->op = XTA;
+          cur->a = (*ret).off;
         }
-        break;
-      case 1:
+        (*ret).ek = ek3;
+        if ((((((*ret).reg == O)) && (((*ret).off != O))) && ((cur->nxt->op != utc))) && ((cur->nxt->op != wtc)))
+          cur->m = basReg;
+      }
+      break;
+    case 4:
+      {
+        cur->a = 'ТR';
+        cur->au = auSETINT;
+        goto L11703;
+      }
+      break;
+    case 5:
+      {
         {
-          wp0->a = oneЖ1;
-          goto L11523;
+          register struct inst *rp = cur;
+          rp->au = 1;
+          rp->m = basReg;
+          rp->op = mul;
+          rp->a = curOff;
         }
-        break;
-      case 2:
+        form1(fIMUL, ret);
+      }
+      break;
+    case 6:
+      {
+        register struct inst *rp = cur;
+        rp->au = 1;
+        rp->m = 0;
+        rp->op = avx;
+        rp->a = 'ЧМ1';
+      }
+      break;
+    case 7:
+      {
+        cur->m = (*ret).reg;
+        cur->op = sub;
+        cur->a = (*ret).off;
+      }
+      break;
+    case 8:
+      {
+        cur->m = 0;
+        cur->op = XTA;
+        cur->a = 0;
+      }
+      break;
+    case 9:
+    case 14:
+      sysErr(5);
+      break;
+    case 10:
+      {
+        cur->m = '17';
+        cur->op = XTA;
+        cur->a = (*ret).off;
+      }
+      break;
+    case 11:
+     L11631:
+      {
         {
-          wp0->a = oneЖ1;
-          wp0->au = auINT;
-          wp0->op = aex;
-          goto L11525;
+          cur->m = '15';
+          cur->op = vtm;
+          cur->a = 0;
         }
-        break;
-      /* ineff */
-      case 3:
+        addInst();
+        {
+          cur->m = 0;
+          cur->op = ita;
+          cur->a = '15';
+        }
+      }
+      break;
+    case 12:
+      {
+        {
+          cur->m = (*ret).reg;
+          cur->op = utc;
+          cur->a = (*ret).off;
+        }
+        addInst();
+        {
+          cur->m = '15';
+          cur->op = vtm;
+          cur->a = 0;
+        }
+      }
+      break;
+    case 13:
+      {
+        cur->m = '11';
+        cur->op = vtm;
+        cur->a = 0;
+      }
+      break;
+    case 15:
+      {
+        register struct inst *rp = cur;
+        rp->au = 2;
+        rp->m = 0;
+        rp->op = 'РА';
+        rp->a = '23';
+      }
+      break;
+    case 16:
+      {
+        cur->op = aox;
+        cur->a = 'Z64';
+        cur->m = O;
+      }
+      break;
+    /* inefficient */
+    case 17:
+      if (modeM)
         {
           {
-            cur->m = (*ret).reg;
-            cur->op = XTA;
-            cur->a = (*ret).off;
+            cur->au = 1;
+            cur->a = 'ЦУ';
           }
-          (*ret).ek = ek3;
-          if ((((((*ret).reg == O)) && (((*ret).off != O))) && ((wp0->nxt->op != utc))) && ((wp0->nxt->op != wtc)))
-            wp0->m = basReg;
-        }
-        break;
-      case 4:
-        {
-          wp0->a = 'ТR';
-          wp0->au = auSETINT;
-          goto L11703;
-        }
-        break;
-      case 5:
-        {
+         L11703:
           {
-            register struct inst *rp = cur;
-            rp->au = 1;
-            rp->m = basReg;
-            rp->op = mul;
-            rp->a = curOff;
+            cur->m = '16';
+            cur->op = vjm;
           }
-          form1(fIMUL, ret);
         }
-        break;
-      case 6:
+      else
+        {
+          cur->m = 0;
+          cur->op = yta;
+          cur->a = '30';
+        }
+      break;
+    case 18:
+      {
+        {
+          cur->au = 4;
+          cur->a = 'R';
+        }
+        goto L11703;
+      }
+      break;
+    case 19:
+      {
+        cur->m = '17';
+        cur->op = atx;
+        cur->a = 0;
+      }
+      break;
+    case 20:
+      {
+        cur->m = basReg;
+        cur->op = aax;
+        cur->a = oneЖ1;
+      }
+      break;
+    case 21:
+      {
+        v33 = add;
+       L11735:
         {
           register struct inst *rp = cur;
           rp->au = 1;
           rp->m = 0;
-          rp->op = avx;
-          rp->a = 'ЧМ1';
+          rp->op = v33;
+          rp->a = oneЖ1;
         }
-        break;
-      case 7:
-        {
-          cur->m = (*ret).reg;
-          cur->op = sub;
-          cur->a = (*ret).off;
-        }
-        break;
-      case 8:
-        {
-          cur->m = 0;
-          cur->op = XTA;
-          cur->a = 0;
-        }
-        break;
-      case 9:
-      case 14:
-        sysErr(5);
-        break;
-      case 10:
-        {
-          cur->m = '17';
-          cur->op = XTA;
-          cur->a = (*ret).off;
-        }
-        break;
-      case 11:
-       L11631:
-        {
+      }
+      break;
+    case 22:
+      {
+        v33 = sub;
+        goto L11735;
+      }
+      break;
+    case 23:
+      {
+        if ((((*ret).reg != O)) || (((*ret).off != O)))
           {
-            cur->m = '15';
-            cur->op = vtm;
-            cur->a = 0;
+            {
+              cur->m = (*ret).reg;
+              cur->op = utc;
+              cur->a = (*ret).off;
+            }
+            addInst();
           }
-          addInst();
-          {
-            cur->m = 0;
-            cur->op = ita;
-            cur->a = '15';
-          }
-        }
-        break;
-      case 12:
-        {
-          {
-            cur->m = (*ret).reg;
-            cur->op = utc;
-            cur->a = (*ret).off;
-          }
-          addInst();
-          {
-            cur->m = '15';
-            cur->op = vtm;
-            cur->a = 0;
-          }
-        }
-        break;
-      case 13:
-        {
-          cur->m = '11';
-          cur->op = vtm;
-          cur->a = 0;
-        }
-        break;
-      case 15:
+        else
+          if ((((*ret).in->nxt != 0)) && (((*ret).in->nxt->op == wtc)))
+            {
+              v31 = (*ret).in;
+              (*ret).in = v31->nxt;
+              (*ret).in->op = XTA;
+              (*ret).ek = ek3;
+              v31 = (*ret).in;
+              if (((v31->m == '17')) && ((v31->a == O)))
+                {
+                  v31 = v31->nxt;
+                  if ((((v31->m == '17')) && ((v31->a == O))) && ((v31->op == atx)))
+                    (*ret).in = v31->nxt;
+                }
+              return;
+            }
+        goto L11631;
+      }
+      break;
+    case 24:
+      {
         {
           register struct inst *rp = cur;
           rp->au = 2;
-          rp->m = 0;
-          rp->op = 'РА';
-          rp->a = '23';
+          rp->m = (*ret).ty->lev;
+          rp->op = utc;
+          rp->a = (*ret).ty->hi;
         }
-        break;
-      case 16:
+        addInst();
         {
-          wp0->op = aox;
-          wp0->a = 'Z64';
-          wp0->m = O;
-        }
-        break;
-      /* inefficient */
-      case 17:
-        if (modeM)
-          {
-            {
-              cur->au = 1;
-              cur->a = 'ЦУ';
-            }
-           L11703:
-            {
-              cur->m = '16';
-              cur->op = vjm;
-            }
-          }
-        else
-          {
-            cur->m = 0;
-            cur->op = yta;
-            cur->a = '30';
-          }
-        break;
-      case 18:
-        {
-          {
-            cur->au = 4;
-            cur->a = 'R';
-          }
-          goto L11703;
-        }
-        break;
-      case 19:
-        {
-          cur->m = '17';
-          cur->op = atx;
+          cur->m = '12';
+          cur->op = vtm;
           cur->a = 0;
         }
-        break;
-      case 20:
+        addInst();
         {
-          cur->m = basReg;
-          cur->op = aax;
-          cur->a = oneЖ1;
+          cur->m = '16';
+          cur->op = vjm;
+          cur->a = 'ВП7';
         }
-        break;
-      case 21:
-        {
-          v33 = add;
-         L11735:
-          {
-            register struct inst *rp = cur;
-            rp->au = 1;
-            rp->m = 0;
-            rp->op = v33;
-            rp->a = oneЖ1;
-          }
-        }
-        break;
-      case 22:
-        {
-          v33 = sub;
-          goto L11735;
-        }
-        break;
-      case 23:
-        {
-          if ((((*ret).reg != O)) || (((*ret).off != O)))
-            {
-              {
-                cur->m = (*ret).reg;
-                cur->op = utc;
-                cur->a = (*ret).off;
-              }
-              addInst();
-            }
-          else
-            if ((((*ret).in->nxt != 0)) && (((*ret).in->nxt->op == wtc)))
-              {
-                v31 = (*ret).in;
-                (*ret).in = v31->nxt;
-                (*ret).in->op = XTA;
-                (*ret).ek = ek3;
-                v31 = (*ret).in;
-                if (((v31->m == '17')) && ((v31->a == O)))
-                  {
-                    v31 = v31->nxt;
-                    if ((((v31->m == '17')) && ((v31->a == O))) && ((v31->op == atx)))
-                      (*ret).in = v31->nxt;
-                  }
-                return;
-              }
-          goto L11631;
-        }
-        break;
-      case 24:
-        {
-          {
-            register struct inst *rp = cur;
-            rp->au = 2;
-            rp->m = (*ret).ty->lev;
-            rp->op = utc;
-            rp->a = (*ret).ty->hi;
-          }
-          addInst();
-          {
-            cur->m = '12';
-            cur->op = vtm;
-            cur->a = 0;
-          }
-          addInst();
-          {
-            cur->m = '16';
-            cur->op = vjm;
-            cur->a = 'ВП7';
-          }
-        }
-        break;
-      case 25:
-        {
-          cur->m = level;
-          cur->op = wtc;
-          cur->a = v2B;
-        }
-        break;
-      case 26:
-        {
-          cur->m = 0;
-          cur->op = 0;
-          cur->a = 0;
-        }
-        break;
-      case 27:
-        {
-          wp0->op = xts;
-          putConst(&wp0->a, F);
-          wp0->m = basReg;
-        }
-        break;
-      case 28:
-        {
-          cur->m = basReg;
-          cur->op = aax;
-          cur->a = curOff;
-        }
-        break;
       }
+      break;
+    case 25:
+      {
+        cur->m = level;
+        cur->op = wtc;
+        cur->a = v2B;
+      }
+      break;
+    case 26:
+      {
+        cur->m = 0;
+        cur->op = 0;
+        cur->a = 0;
+      }
+      break;
+    case 27:
+      {
+        cur->op = xts;
+        putConst(&cur->a, F);
+        cur->m = basReg;
+      }
+      break;
+    case 28:
+      {
+        cur->m = basReg;
+        cur->op = aax;
+        cur->a = curOff;
+      }
+      break;
     }
   }
-  void form2(int f, register struct expr *ret, unsigned arg)
+  void form2(int f, struct expr *ret, unsigned arg)
   {
     struct inst *cur;
     unsigned v32;
@@ -3109,212 +3103,209 @@ void programme(unsigned *a21, struct ident **a22)
       sysErr(4);
     if ((f != fFIXRT))
       addInst();
-    {
-      register struct inst *wp0 = cur;
-      switch (f) {
-      case fLAB:
+    switch (f) {
+    case fLAB:
+      {
+        cur->m = label;
+        cur->a = arg;
+      }
+      break;
+    case fGOTO:
+      {
+        cur->op = uj;
+       L12164:
+        cur->m = basReg;
+       L12166:
+        cur->a = arg;
+      }
+      break;
+    case fU1A:
+      {
+        cur->op = 'У1';
+        goto L12164;
+      }
+      break;
+    case fUZA:
+      {
+        cur->op = 'У0';
+        goto L12164;
+      }
+      break;
+    case fCMD:
+      {
+        register struct inst *rp = cur;
+        rp->au = reqAU;
+        rp->m = (*ret).reg;
+        rp->op = arg;
+        rp->a = (*ret).off;
+      }
+      break;
+    case fVTM15:
+     L12205:
+      {
+        cur->m = '15';
+        cur->op = vtm;
+        goto L12166;
+      }
+      break;
+    case fBCALL:
+     L12211:
+      {
+        if (modeX)
+          {
+            cur->m = bp;
+            cur->op = utc;
+            cur->a = O;
+            addInst();
+          }
+        /* ineff */
+        if (f == 8)
+          goto L12205;
+        else
+          goto L12240;
+      }
+      break;
+    case 6:
+    case 13:
+    case 18:
+    case 21:
+      sysErr(f);
+      break;
+    case fBVTM15:
+      goto L12211;
+      break;
+    case fSTKOP:
+      {
+        cur->m = '17';
+        cur->op = arg;
+        cur->a = 0;
+      }
+      break;
+    case fPUSH:
+      {
+        cur->m = '17';
+        cur->op = atx;
+        goto L12166;
+      }
+      break;
+    case fCALL:
+     L12240:
+      {
+        cur->m = '16';
+       L12242:
+        cur->op = vjm;
+        goto L12166;
+      }
+      break;
+    case fFIXRT:
+      if (level == arg)
+        return;
+      else
         {
-          cur->m = label;
-          cur->a = arg;
-        }
-        break;
-      case fGOTO:
-        {
-          wp0->op = uj;
-         L12164:
-          wp0->m = basReg;
-         L12166:
-          wp0->a = arg;
-        }
-        break;
-      case fU1A:
-        {
-          wp0->op = 'У1';
-          goto L12164;
-        }
-        break;
-      case fUZA:
-        {
-          wp0->op = 'У0';
-          goto L12164;
-        }
-        break;
-      case fCMD:
-        {
-          register struct inst *rp = cur;
-          rp->au = reqAU;
-          rp->m = (*ret).reg;
-          rp->op = arg;
-          rp->a = (*ret).off;
-        }
-        break;
-      case fVTM15:
-       L12205:
-        {
-          wp0->m = '15';
-          wp0->op = vtm;
-          goto L12166;
-        }
-        break;
-      case fBCALL:
-       L12211:
-        {
-          if (modeX)
+          curlev = mapai(level);
+          tolev = mapai(arg);
+          addInst();
+          if (tolev + 1 == curlev)
             {
-              wp0->m = bp;
-              wp0->op = utc;
-              wp0->a = O;
-              addInst();
+              cur->m = '13';
+              cur->op = 'ПИ';
+              cur->a = level;
             }
-          /* ineff */
-          if (f == 8)
-            goto L12205;
           else
-            goto L12240;
+            {
+              arg = rets[curlev - 3][tolev - 1];
+              if (arg == O)
+                {
+                  arg = tnl();
+                  rets[curlev - 3][tolev - 1] = arg;
+                }
+              goto L12211;
+            }
         }
-        break;
-      case 6:
-      case 13:
-      case 18:
-      case 21:
-        sysErr(f);
-        break;
-      case fBVTM15:
-        goto L12211;
-        break;
-      case fSTKOP:
+      break;
+    case fST11:
+      {
+        cur->m = '11';
+        cur->op = atx;
+        goto L12166;
+      }
+      break;
+    case fVJM14:
+      {
+        cur->m = '14';
+        goto L12242;
+      }
+      break;
+    case fSETREG:
+      {
+        /* immediate */
         {
-          cur->m = '17';
-          cur->op = arg;
+          cur->m = (*ret).reg;
+          cur->op = utc;
+          cur->a = (*ret).off;
+        }
+        addInst();
+        {
+          cur->m = arg;
+          cur->op = vtm;
           cur->a = 0;
         }
-        break;
-      case fPUSH:
-        {
-          wp0->m = '17';
-          wp0->op = atx;
-          goto L12166;
-        }
-        break;
-      case fCALL:
-       L12240:
-        {
-          wp0->m = '16';
-         L12242:
-          wp0->op = vjm;
-          goto L12166;
-        }
-        break;
-      case fFIXRT:
-        if (level == arg)
-          return;
-        else
-          {
-            curlev = mapai(level);
-            tolev = mapai(arg);
-            addInst();
-            if (tolev + 1 == curlev)
-              {
-                cur->m = '13';
-                cur->op = 'ПИ';
-                cur->a = level;
-              }
-            else
-              {
-                arg = rets[curlev - 3][tolev - 1];
-                if (arg == O)
-                  {
-                    arg = tnl();
-                    rets[curlev - 3][tolev - 1] = arg;
-                  }
-                goto L12211;
-              }
-          }
-        break;
-      case fST11:
-        {
-          wp0->m = '11';
-          wp0->op = atx;
-          goto L12166;
-        }
-        break;
-      case fVJM14:
-        {
-          wp0->m = '14';
-          goto L12242;
-        }
-        break;
-      case fSETREG:
-        {
-          /* immediate */
-          {
-            cur->m = (*ret).reg;
-            cur->op = utc;
-            cur->a = (*ret).off;
-          }
-          addInst();
-          {
-            cur->m = arg;
-            cur->op = vtm;
-            cur->a = 0;
-          }
-          dump((*ret).in);
-        }
-        break;
-      case fEQ:
-        {
-          wp0->op = aex;
-          wp0->m = O;
-          goto L12166;
-        }
-        break;
-      case fMATH:
-        {
-          cur->m = 0;
-          cur->op = 'Э050';
-          cur->a = arg;
-        }
-        break;
-      case fMVSTK:
-        {
-          cur->m = '17';
-          cur->op = utm;
-          cur->a = arg;
-        }
-        break;
-      case fOVFL:
-        {
-          {
-            register struct inst *rp = cur;
-            rp->au = 1;
-            rp->m = '15';
-            rp->op = vtm;
-            rp->a = 'ОV';
-          }
-          addInst();
-          v32 = mapia(lineNum);
-          {
-            cur->m = '14';
-            cur->op = vtm;
-            cur->a = v32;
-          }
-         L12355:
-          addInst();
-          goto L12211;
-        }
-        break;
-      case fCALL1:
-        {
-          {
-            cur->m = (*ret).reg;
-            cur->op = XTA;
-            cur->a = (*ret).off;
-          }
-          (*ret).ek = ek3;
-          goto L12355;
-        }
-        break;
+        dump((*ret).in);
       }
+      break;
+    case fEQ:
+      {
+        cur->op = aex;
+        cur->m = O;
+        goto L12166;
+      }
+      break;
+    case fMATH:
+      {
+        cur->m = 0;
+        cur->op = 'Э050';
+        cur->a = arg;
+      }
+      break;
+    case fMVSTK:
+      {
+        cur->m = '17';
+        cur->op = utm;
+        cur->a = arg;
+      }
+      break;
+    case fOVFL:
+      {
+        {
+          register struct inst *rp = cur;
+          rp->au = 1;
+          rp->m = '15';
+          rp->op = vtm;
+          rp->a = 'ОV';
+        }
+        addInst();
+        v32 = mapia(lineNum);
+        {
+          cur->m = '14';
+          cur->op = vtm;
+          cur->a = v32;
+        }
+       L12355:
+        addInst();
+        goto L12211;
+      }
+      break;
+    case fCALL1:
+      {
+        {
+          cur->m = (*ret).reg;
+          cur->op = XTA;
+          cur->a = (*ret).off;
+        }
+        (*ret).ek = ek3;
+        goto L12355;
+      }
+      break;
     }
   }
   void P12422(unsigned a31, unsigned a32, int a33, struct expr *ret)
@@ -3333,31 +3324,28 @@ void programme(unsigned *a21, struct ident **a22)
     }
     (*ret).in = v31;
   }
-  void L12445(struct expr *ret)
+  void L12445(register struct expr *ret)
   {
     int v31;
     v31 = 23;
-    {
-      register struct expr *wp0 = ret;
-      if (wp0->ty->k == kFile)
-        {
-          if (wp0->inv == 1)
-            v31 = 3;
-          else
-            if (wp0->reg == O)
-              {
-                if (wp0->off == '7')
-                  v31 = 0;
-                else
-                  if (wp0->off == bp)
-                    {
-                      v31 = 3;
-                      wp0->reg = O;
-                      wp0->off = 'Z64';
-                    }
-              }
-        }
-    }
+    if (ret->ty->k == kFile)
+      {
+        if (ret->inv == 1)
+          v31 = 3;
+        else
+          if (ret->reg == O)
+            {
+              if (ret->off == '7')
+                v31 = 0;
+              else
+                if (ret->off == bp)
+                  {
+                    v31 = 3;
+                    ret->reg = O;
+                    ret->off = 'Z64';
+                  }
+            }
+      }
     form1(v31, ret);
   }
   void store(struct expr *ret)
@@ -3387,55 +3375,52 @@ void programme(unsigned *a21, struct ident **a22)
     }
     (*ret).in = c;
   }
-  void load(struct expr *ret)
+  void load(register struct expr *ret)
   {
-    {
-      register struct expr *wp0 = ret;
-      if (wp0->ty == boolType)
-        switch (wp0->ek) {
-        case ekCONST:
-          if (wp0->inv == 0)
-            form1(0, ret);
-          else
-            form1(1, ret);
-          break;
-        case ek1:
+    if (ret->ty == boolType)
+      switch (ret->ek) {
+      case ekCONST:
+        if (ret->inv == 0)
+          form1(0, ret);
+        else
+          form1(1, ret);
+        break;
+      case ek1:
+        {
+          form1(fLD, ret);
+          if (ret->inv != 0)
+            form1(2, ret);
+        }
+        break;
+      case ek2:
+        if (ret->off != label)
+          {
+            if (ret->inv == 0)
+              c2int('У0', O, ret);
+            else
+              c2int('У1', O, ret);
+          }
+        else
+          if (ret->inv != 0)
+            form1(2, ret);
+        break;
+      case ek3:
+        if (ret->inv == 0)
+          c2int(O, ret->off, ret);
+        else
+          c2int('1', ret->off, ret);
+        break;
+      }
+    else
+      {
+        /* 12624 */
+        if (ret->ek != ek3)
           {
             form1(fLD, ret);
-            if (wp0->inv != 0)
-              form1(2, ret);
+            ret->ek = ek3;
+            return;
           }
-          break;
-        case ek2:
-          if (wp0->off != label)
-            {
-              if (wp0->inv == 0)
-                c2int('У0', O, ret);
-              else
-                c2int('У1', O, ret);
-            }
-          else
-            if (wp0->inv != 0)
-              form1(2, ret);
-          break;
-        case ek3:
-          if (wp0->inv == 0)
-            c2int(O, wp0->off, ret);
-          else
-            c2int('1', wp0->off, ret);
-          break;
-        }
-      else
-        {
-          /* 12624 */
-          if (wp0->ek != ek3)
-            {
-              form1(fLD, ret);
-              wp0->ek = ek3;
-              return;
-            }
-        }
-    }
+      }
     (*ret).ek = ek3;
   }
   void L12635(struct expr *ret)
