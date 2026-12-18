@@ -6738,19 +6738,13 @@ void programme(unsigned *a21, struct ident **a22)
             commaExpr(&e1);
             toInt(&e1);
             need(cparen);
-            l3 = v2B;
-            alfAdd(&v2B, 1);
-            {
-              e2.ek = ek1;
-              e2.off = l3;
-              e2.reg = level;
-              e2.ty = intType;
-              e2.in = 0;
-              e2.inv = 0;
-            }
+            /* the value stays in A: only the jump to the dispatch comes between */
+            /* (a call held at the end returns straight to it) */
             setAUInt();
-            P13734(&e2, &e1);
+            load(&e1);
+            dumpH(e1.in);
             release(m);
+            setAUInt();
             l1 = tnl();
             cmd(cGOTO, l1);
             l2 = tnl();
@@ -6786,13 +6780,10 @@ void programme(unsigned *a21, struct ident **a22)
               dl = l2;
             if ((((hi - lo >= 0)) && ((hi - lo < 512))) && ((hi - lo + 19 < 3 * j)))
               {
-                /* dense, as pas2c: a table of two jumps a word. A := value-lo, checked */
-                /* against 0..hi-lo; the index is A/2 and the bit shifted out goes to Y: */
-                /* МР brings it back, so the left У0 takes an even value, the right ПБ */
-                /* an odd one. Values without a label go to the default */
+                /* dense: A := value-lo, checked against 0..hi-lo, is the index of a */
+                /* table of one jump a word, as Pascal-autocode's case. Values without */
+                /* a label go to the default */
                 flush();
-                ГГ(level);
-                putIarg(XTA, l3);
                 cv.i = hi + 1;
                 putConst(&cw, F);
                 putIarg(sub, cw);
@@ -6801,9 +6792,7 @@ void programme(unsigned *a21, struct ident **a22)
                 putConst(&cw, F);
                 putIarg(add, cw);
                 putIarg(u1a, dl);
-                putInsn('СД101');
                 putInsn('УИ15');
-                putInsn(yta);
                 l3 = tnl();
                 putIarg('15ПБ', l3);
                 align();
@@ -6821,25 +6810,19 @@ void programme(unsigned *a21, struct ident **a22)
                           l1 = caseL[i - 1];
                         i = i + 1;
                       }
-                    if (((j - lo)) % 2 == 0)
-                      putIarg(uza, l1);
-                    else
-                      putIarg(uj, l1);
+                    putIarg(uj, l1);
+                    putSep();
+                    /* ПБ L=, */
                     j = j + 1;
                   }
                 align();
               }
             else
               {
-                /* as pas2c: the value is loaded once, and each label is АСР with its */
-                /* difference from the one before (АСР undoes itself), then У0 */
+                /* as pas2c: the value (in A) is compared with each label by АСР with */
+                /* its difference from the one before (АСР undoes itself), then У0 */
                 i = swBase + 1;
                 flush();
-                if (i <= caseN)
-                  {
-                    ГГ(level);
-                    putIarg(XTA, l3);
-                  }
                 wy.i = 0;
                 while (i <= caseN)
                   {

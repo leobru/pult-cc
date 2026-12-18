@@ -3523,12 +3523,13 @@ _( (* stmt *)
      commaExpr(e1);
      toInt(e1);
      need(cparen);
-     l3 := v2B;
-     alfAdd(v2B, 1);
-     e2 := [ek1, l3, level, intType, _NIL, 0];
+     % the value stays in A: only the jump to the dispatch comes between
+     % (a call held at the end returns straight to it)
      setAUInt;
-     P13734(e2, e1);
+     load(e1);
+     dumpH(e1.in);
      rollup(m);
+     setAUInt;
      TNL(l1);
      cmd(cGOTO, l1);
      TNL(l2);
@@ -3550,19 +3551,15 @@ _( (* stmt *)
      dl := swDef;
      _if dl = O _then dl := l2;
      _if (hi-lo >= 0) & (hi-lo < 512) & (hi-lo+19 < 3*j) _then _(
-       % dense, as pas2c: a table of two jumps a word. A := value-lo, checked
-       % against 0..hi-lo; the index is A/2 and the bit shifted out goes to Y:
-       % МР brings it back, so the left У0 takes an even value, the right ПБ
-       % an odd one. Values without a label go to the default
+       % dense: A := value-lo, checked against 0..hi-lo, is the index of a
+       % table of one jump a word, as Pascal-autocode's case. Values without
+       % a label go to the default
        flush;
-       ГГ(level); putIarg(XTA, l3);
        cv.i := hi+1; putConst(cw, F); putIarg(sub, cw);
        putIarg(uza, dl);
        cv.i := hi-lo+1; putConst(cw, F); putIarg(add, cw);
        putIarg(u1a, dl);
-       putInsn('СД101');
        putInsn('УИ15');
-       putInsn(yta);
        TNL(l3);
        putIarg('15ПБ', l3);
        align; ГГ(l3); write(icolon);            % no metka: its РА7 would shift the table
@@ -3571,16 +3568,15 @@ _( (* stmt *)
          l1 := dl;
          i := swBase+1;
          _while i <= caseN _do _( _if caseK[i] = j _then l1 := caseL[i]; i := i+1 _);
-         _if (j-lo) _mod 2 = 0 _then putIarg(uza, l1) _else putIarg(uj, l1);
+         putIarg(uj, l1); putSep;               % ПБ L=,
          j := j+1
        _);
        align
      _) _else _(
-       % as pas2c: the value is loaded once, and each label is АСР with its
-       % difference from the one before (АСР undoes itself), then У0
+       % as pas2c: the value (in A) is compared with each label by АСР with
+       % its difference from the one before (АСР undoes itself), then У0
        i := swBase+1;
        flush;
-       _if i <= caseN _then _( ГГ(level); putIarg(XTA, l3) _);
        wy.i := 0;
        _while i <= caseN _do _(
          wx.i := caseK[i];

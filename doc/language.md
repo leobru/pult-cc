@@ -201,9 +201,13 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 
 - `if`/`else`, `while`, `do`/`while`, `for`, `break`, `continue`, `return`,
   `switch` with `case`/`default` and fall-through, blocks. A dense
-  `switch` (range no more than 3 × labels − 19) jumps through a table of
-  two jumps a word, as pas2c; otherwise it compares the value with each
-  label in turn (АСР with the difference from the label before, then У0).
+  `switch` (range no more than 3 × labels − 19) checks the range
+  (`АВ hi+1; У0 default; АС hi−lo+1; У1 default`) and jumps through a
+  table of one jump a word (`УИ 15; 15 ПБ table`), as Pascal-autocode's
+  `case`; otherwise it compares the value with each label in turn (АСР
+  with the difference from the label before, then У0). The value stays
+  in A from its evaluation, across the jump over the body, to the
+  dispatch after it (tests/c/44_switch).
 - `register` declarations at the head of a block, as pas2c:
   `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
   a register until the block ends, so `p->f` is one instruction; its
