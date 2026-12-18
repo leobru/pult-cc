@@ -3,6 +3,12 @@
 files put in the place of its Pascal-only parts (doc/runtime.md).
 
   tools/mkrt.py [siads.itm] [-o build/siads.img] [--page build/siads-page.bin]
+  tools/mkrt.py --refs
+
+--refs lists the words that refer to FREE or VECTOR from outside them: the
+code of АДСИС that stays (by re-pult's syms/АДСИС.sym), СБОЙ (76000-77777)
+and ПАСК, each half of each word decoded as an address (data words give
+false hits, which are to be looked at).
 
 siads.itm is ITM autocode (`%` starts a comment to the end of the line;
 it is stripped, since ITM has no line comments). It is translated by the
@@ -33,22 +39,25 @@ ADSIS = Path(os.environ.get("ADSIS_BIN",
 DISPAK = os.environ.get("DISPAK", "dispak")
 
 # Pascal-only parts: typed files (RF, buffers, REWRITE, VR), PF/GF and
-# packing, RC, BIND (Ф), RSR, sets and the zero tail; the width printers of
-# strings, characters, alfa and booleans (C prints through ГТ and its own
-# code); the index error OV (СИ never checks bounds); the REAL comparisons
-# with a tolerance (СР, АВ, ОВ). 74654 and 74666-74714 (СПЛ, СПТ) stay,
-# ПАСК calls them; 75074 stays (real printing reads it), and so do
-# 75245-75250 (75255 prints 75250) and 75673-75674
+# packing, RC, BIND (Ф), RSR and sets; the width printers of characters
+# and booleans; the index error OV (СИ never checks bounds); the REAL
+# comparisons with a tolerance (СР, АВ, ОВ: СИ compares reals itself).
+# What stays: СПЛ, СПТ (74666-74714) and 74654, which ПАСК calls; 75074
+# (real printing reads it); 75245-75250 (75255 prints 75250); 75317-75350
+# and the slots 74071, 74100: OWA (74102), which СБОЙ's dump calls, prints
+# through them, as WA does; 75416-75417 (boolean printing); 75673-75674;
+# 75273-75274 (G75273, the return of 75323); 75770-75777, where ПАСК keeps
+# a word (75777). tools/mkrt.py --refs
 FREE = [(0o74362, 0o74653), (0o74655, 0o74665), (0o74715, 0o75073),
-        (0o75241, 0o75244), (0o75270, 0o75300), (0o75314, 0o75350),
-        (0o75400, 0o75415), (0o75650, 0o75672), (0o75675, 0o75777),
+        (0o75241, 0o75244), (0o75270, 0o75272), (0o75275, 0o75300),
+        (0o75314, 0o75316),
+        (0o75400, 0o75415), (0o75650, 0o75672), (0o75675, 0o75767),
         (0o75236, 0o75237)]                     # DISPOSE's lists
 # the vector slots of those entries, and of 74013 and 74015, which only
 # the typed files and RC call
 VECTOR = [0o74013, 0o74015, 0o74035, 0o74040, 0o74041, 0o74042, 0o74055,
-          0o74061, 0o74062, 0o74063, 0o74064, 0o74065, 0o74066, 0o74071,
-          0o74072, 0o74074, 0o74100, 0o74101, 0o74103, 0o74110, 0o74111,
-          0o74112]
+          0o74061, 0o74062, 0o74063, 0o74064, 0o74065, 0o74066, 0o74072,
+          0o74074, 0o74101, 0o74103, 0o74110, 0o74111, 0o74112]
 
 # the 2148 АИТМ from ЛЕНТ 40(2148), as ~/.claude/skills/itm-autocode's
 # itmjob.py loads it; the text follows А0
@@ -84,6 +93,46 @@ def half(r, op, a):
     return int(r, 8) << 20 | int(op, 8) << (12 if len(op) == 3 else 15) | int(a, 8)
 
 
+RE_PULT = ADSIS.parent.parent.parent
+
+
+def image(path):
+    d = Path(path).read_bytes()
+    return [int.from_bytes(d[i:i + 6], "big") for i in range(0, len(d), 6)]
+
+
+def target(h):
+    """the address a 24-bit instruction names: 15 bits in format 2, 12 bits
+    and the 070000 of S in format 1"""
+    if h & (1 << 19):
+        return h & 0o77777
+    return (h & 0o7777) + (0o70000 if h & (1 << 18) else 0)
+
+
+def refs():
+    code = set()
+    for line in open(RE_PULT / "syms/АДСИС.sym", encoding="utf-8"):
+        p = line.split()
+        if len(p) >= 2 and p[1] == "C":
+            x, _, y = p[0].partition("-")
+            code.update(range(int(x, 8), int(y or x, 8) + 1))
+    sources = [("АДСИС", 0o74000, image(ADSIS), lambda a: a in code and not allowed(a)),
+               ("СБОЙ", 0o76000, image(RE_PULT / "images/2248/СБОЙ.bin"), lambda a: True),
+               ("ПАСК", 0, image(RE_PULT / "images/2248/ПАСК.bin"), lambda a: True)]
+    n = 0
+    for name, base, words, use in sources:
+        for i, w in enumerate(words):
+            a = base + i
+            if not use(a):
+                continue
+            for h in (w >> 24, w & 0o77777777):
+                t = target(h)
+                if 0o74000 <= t <= 0o75777 and allowed(t):
+                    print("%s %05o %016o -> %05o" % (name, a, w, t))
+                    n += 1
+    return n
+
+
 def allowed(a):
     return a in VECTOR or any(x <= a <= y for x, y in FREE)
 
@@ -117,7 +166,11 @@ def main():
     ap.add_argument("src", nargs="?", default=str(ROOT / "siads.itm"))
     ap.add_argument("-o", default=str(ROOT / "build/siads.img"))
     ap.add_argument("--page", default=str(ROOT / "build/siads-page.bin"))
+    ap.add_argument("--refs", action="store_true")
     a = ap.parse_args()
+    if a.refs:
+        refs()
+        return
     words = assemble(a.src)
     bad = sorted(x for x in words if not allowed(x))
     if bad:

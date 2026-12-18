@@ -41,7 +41,10 @@ Write Git commit subjects in the past tense.
   checks that every word lies in a freed range, and writes build/siads.img,
   the archive file СИАДС (runs of words), which a program that calls the
   runtime copies into page 36 at its start. ITM autocode takes no spaces
-  in a statement; mkrt.py removes them, and `%` comments.
+  in a statement; mkrt.py removes them, and `%` comments. `mkrt.py --refs`
+  lists the words of АДСИС, СБОЙ and ПАСК that refer to the freed ranges
+  (doc/runtime.md names the hits that are data); run it after changing
+  FREE.
 - `tools/adscov.py COV... [--free RANGES]`: the words of page 36 that ran,
   from dispak --coverage maps (how the freed ranges were found).
 - `tests/pascal/*.pas`, `tests/c/*.c` with `.expected`: program output

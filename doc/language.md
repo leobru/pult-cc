@@ -450,7 +450,8 @@ from the archive file СИАДС.
   file's beginning and stays within its zones. Up to 3 files are open at
   once. A missing name gives 0.
 - `getc` gives `EOF` (−1) at the end of the text, the code 0172.
-  `fclose` of a written file puts that code.
+  `fclose` of a written file puts that code and writes its last zone; the
+  end of the program does not close files.
 
 ## Built-in output
 

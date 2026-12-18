@@ -17,36 +17,49 @@ The decisions of 2026-12-18:
 
 ## What was given up
 
-tools/adscov.py merges dispak coverage maps. Over every C test and the
-self-compile of cc.c, all with the C-built translator, 295 words of the
-page ran. Nothing ran in the ranges below, and no word that stays refers
-to them, except vector slots, which are patched to АДСИС's error entry
-74010.
+Two checks found the ranges below.
+- **Coverage:** tools/adscov.py merges dispak coverage maps. Over every C
+  test and the self-compile of cc.c, all with the C-built translator, 295
+  words of the page ran, and none in these ranges.
+- **References:** `tools/mkrt.py --refs` decodes every half of every word
+  as an address. It scans the code of АДСИС that stays (by re-pult's
+  syms/АДСИС.sym), СБОЙ (76000-77777) and ПАСК, and lists what refers to
+  the ranges or to the patched vector slots. Four hits are data, not code:
+  - СБОЙ 76373 and 76757: the residue before its terminal block, and a
+    text;
+  - СБОЙ 77617: the GOST→ITM table;
+  - ПАСК 01031: a constant after a jump.
+  
+  The other two are АДСИС's byte output by flag (75306, 75310), whose file
+  branch jumps to 74715. Only a Pascal write to a typed file sets that
+  flag.
 
 | range | was |
 |---|---|
 | 74362-74653, 74655-74665 | typed files: RESET, buffers, REWRITE, VR |
 | 74715-75073 | PUT, GET, packing of typed files |
 | 75241-75244 | OV, the index error (СИ never checks bounds) |
-| 75270-75300, 75314-75350 | width printing of strings, characters, alfa and booleans |
+| 75270-75272, 75275-75300, 75314-75316 | width printing of characters, alfa and booleans |
 | 75400-75415 | RC, the exit through the frames |
-| 75650-75672 | REAL comparisons with a tolerance (СР, АВ, ОВ) |
-| 75675-75777 | BIND (Ф), RSR, the sets, and the tail (75770-75777: a small zone loader left in the image, which jumps to 7) |
+| 75650-75672 | REAL comparisons with a tolerance (СР, АВ, ОВ; СИ compares reals itself) |
+| 75675-75767 | BIND (Ф), RSR, the sets |
 | 75236-75237 | DISPOSE's lists |
 
-That makes 450 words, of which the runtime uses 407. What stays, and why:
-- СПЛ/СПТ (74666-74714) and 74654: ПАСК calls them.
-- 75074: real printing reads it.
-- 75245-75250: 75255 prints 75250.
-- 75416-75417: boolean printing reads them.
-- 75673-75674 stay too.
-
-The runtime does not reach the tail. While the loader still copied
-through М14, Z1 returned to the end of the last run, 75770, and that
-loader restarted the program.
-
-The file branch of АДСИС's byte output (75306, 75310) still jumps to 74715.
-Nothing in C sets the flag that takes it.
+That makes 414 words; the runtime uses 397 of them. The vector slots of the
+entries given up jump to АДСИС's error entry 74010. What stays, and why:
+- **СПЛ/СПТ (74666-74714) and 74654:** ПАСК calls them.
+- **75074:** real printing reads it.
+- **75245-75250:** 75255 prints 75250.
+- **75317-75350 and the slots 74071 (WS) and 74100 (OWS):** OWA (74102),
+  which СБОЙ's crash dump calls, sets М14 to OWS and prints through it; WA
+  does the same through WS.
+- **75273-75274:** the return of that printer (75323).
+- **75416-75417:** boolean printing reads them.
+- **75673-75674.**
+- **The tail 75770-75777:** ПАСК reads and writes 75777. The other words
+  are a small zone loader left in the image, which jumps to 7. While the
+  start-up still copied through М14, Z1 returned to 75770, and that loader
+  restarted the program.
 
 ## The file СИАДС and the start-up
 
@@ -125,15 +138,15 @@ names is an error (ОПИС=1), as for a function defined twice.
   too reads the catalog into page 34, so `fopen` reads INPUT's current zone
   ([75211] + [74221]) again afterwards. 76006 leaves a message pointer in
   М1 when the name is missing; М1 is restored, and `fopen` returns NULL.
-- **The FILE table:** a FILE is one of three 7-word entries in the page:
-  - 0: the descriptor of the first zone (to read: + 74361);
-  - 1: the length in zones;
-  - 2: the current zone;
-  - 3: the word in the zone;
-  - 4: the byte in the word;
-  - 5: the mode: 0 free, 1 read, 2 write, 3 written to the end, 4 read
+- **The FILE table:** a FILE is one of three 6-word entries in the page:
+  - 0: the descriptor of the current zone (to read: + 74361), stepped by 1
+    a zone;
+  - 1: the zones after it;
+  - 2: the word in the zone;
+  - 3: the byte in the word;
+  - 4: the mode: 0 free, 1 read, 2 write, 3 written to the end, 4 read
     past the end;
-  - 6: the word being read or written.
+  - 5: the word being read or written.
 - **The buffer** is page 33, as for АДСИС's typed files. Э70 exchanges
   whole pages, so a buffer in the heap would not do. Page 33 holds ПАСК,
   which АДСИС's end path reads back from the drum. It holds the zone of one
@@ -144,7 +157,9 @@ names is an error (ОПИС=1), as for a function defined twice.
   - `getc` gives EOF at 0172 or at the end of the zones, and from then on.
   - `putc` past the last zone is dropped and gives EOF.
   - `fclose` of a written file puts 0172, zeros to the end of the word, and
-    writes the last zone.
+    writes the last zone. Nothing else writes it: the end of the program
+    does not close files, so a written file that is not closed loses its
+    last zone and has no end code.
 
 ## Checks
 
@@ -153,3 +168,8 @@ names is an error (ОПИС=1), as for a function defined twice.
 - tests/c/47_files writes the archive file ДАН past its first zone and
   reads it back, reads its own source НОВ, and opens a missing name.
   tools/pult.py makes ДАН (2 zones) for every C run.
+- tests/c/49_copy copies НОВ into ДАН twenty times with `getc` and `putc`
+  alternating, past ДАН's first zone, so page 33 changes hands at every
+  character. It then reads the two files side by side and compares them.
+- A program calling `printr` and `printf` together printed both correctly
+  (real printing runs on the patched page).
