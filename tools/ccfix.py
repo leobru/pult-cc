@@ -4,6 +4,15 @@ marks FIXME, written by hand once and applied as checked replacements, so
 that cc.c can be made again whenever cc.pas changes.
 
   tools/ccfix.py [build/cc-draft.c] [-o cc.c]
+  tools/ccfix.py --crc NAME       the checksum of p2c's text of NAME
+
+Functions written in C idioms (chained assignments, ?:, ...) are in
+ccidioms.c, and replace p2c's translation of the function of the same
+name, at its indentation (nested ones too). Each starts with a line
+`/*= NAME CRC */`, CRC being the CRC-32 of p2c's text of the function
+(dedented, header to closing brace): when cc.pas changes the function, the
+checksum no longer matches and the script stops, so that the C version is
+brought up to date rather than left stale.
 
 Every replacement must match exactly once; a change in the draft that
 breaks one stops the script. Frame slots in asm text: a C function has no
@@ -16,6 +25,8 @@ function's value ends with ПБ ВЫХ, which returns with it in A.
 import argparse
 import re
 import sys
+import textwrap
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,13 +191,49 @@ DUMPCONST = '''    void dumpConst(int *an, int *ak)      /* octal words, no lead
 '''
 
 
+IDIOMS = ROOT / 'ccidioms.c'
+MARK = re.compile(r'^/\*= (\w+) ([0-9a-f]{8}) \*/\n', re.M)
+
+
+def p2c_fun(s, name):
+    """(start, end, indentation) of the definition of name in the draft"""
+    ms = list(re.finditer(rf'^( *)\w[^\n;]*\b{name}\([^\n;]*\)\n\1\{{\n', s, re.M))
+    if len(ms) != 1:
+        sys.exit(f'{IDIOMS.name}: {len(ms)} definitions of {name} in the draft')
+    m, ind = ms[0], ms[0].group(1)
+    end = s.index('\n' + ind + '}\n', m.end()) + len(ind) + 3
+    return m.start(), end, ind
+
+
+def crc(text):
+    return f'{zlib.crc32(textwrap.dedent(text).encode()):08x}'
+
+
+def idioms(s):
+    parts = MARK.split(IDIOMS.read_text())
+    for name, want, body in zip(parts[1::3], parts[2::3], parts[3::3]):
+        a, b, ind = p2c_fun(s, name)
+        got = crc(s[a:b])
+        if got != want:
+            sys.exit(f'{IDIOMS.name}: p2c\'s {name} has changed (CRC {got}, not '
+                     f'{want}): bring the C version up to date with cc.pas')
+        s = s[:a] + textwrap.indent(body.strip('\n') + '\n', ind) + s[b:]
+    return s
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('src', nargs='?', default=str(ROOT / 'build/cc-draft.c'))
     ap.add_argument('-o', default=str(ROOT / 'cc.c'))
+    ap.add_argument('--crc', metavar='NAME')
     args = ap.parse_args()
     s = Path(args.src).read_text()
+    if args.crc:
+        a, b, _ = p2c_fun(s, args.crc)
+        print(crc(s[a:b]))
+        return
+    s = idioms(s)
     for k, (old, new) in enumerate(FIXES):
         if isinstance(old, str):
             n = s.count(old)

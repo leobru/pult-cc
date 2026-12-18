@@ -28,9 +28,10 @@ checkdriver: build/cc.img build/si.img
 	python3 tests/driver.py
 
 # СИ in C: cc.c is made from cc.pas (tools/p2c.py, then the hand fixes of
-# tools/ccfix.py); compiled by the Pascal-built СИ it must pass the tests,
-# and compiled by itself give the same image except the date word
-cc.c: cc.pas tools/p2c.py tools/ccfix.py
+# tools/ccfix.py and the functions in C idioms of ccidioms.c); compiled by
+# the Pascal-built СИ it must pass the tests, and compiled by itself give
+# the same image except the date word
+cc.c: cc.pas ccidioms.c tools/p2c.py tools/ccfix.py
 	python3 tools/p2c.py
 	python3 tools/ccfix.py
 

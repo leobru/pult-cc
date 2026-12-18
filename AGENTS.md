@@ -28,6 +28,12 @@ Write Git commit subjects in the past tense.
 - `tools/mksi.py`: makes build/si.img, the СИ driver, from 2248:01050
   (ПАСК), checking each old word (doc/driver.md).
 - `tools/togost.c`: UTF-8 to GOST, copied from pasauto-re.
+- `ccidioms.c`: functions of cc.c written in C idioms (chained
+  assignments, ?:, a constant per branch to putchar), which tools/ccfix.py
+  puts in place of p2c's translation of the same function. Don't bend
+  cc.pas to suit the C translation; write the C version here. Each carries
+  the CRC-32 of p2c's text of the function (`tools/ccfix.py --crc NAME`),
+  and ccfix stops when cc.pas has changed it.
 - `doc/todo.md`: the language features still to port from ccom.
 - `tests/pascal/*.pas`, `tests/c/*.c` with `.expected`: program output
   between the last autocode page header and «ВСЕ СДЕЛАНО.».

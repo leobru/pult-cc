@@ -587,22 +587,19 @@ void programme(unsigned *a21, struct ident **a22)
     i = mapai((*ret));
     (*ret) = mapia(val + i);
   }
+  /* the separator after an instruction: = after a left half, , after a
+     right one; a constant in each branch, so that putchar needs no '\n' test
+     at run time */
   void putSep(void)
   {
-    prevOp = O;
-    curLab = O;
-    /* a constant in each branch: in C, putchar of a constant needs no '\n' */
-    /* test, and leftInsn gets a constant rather than !leftInsn */
-    if (leftInsn)
-      {
-        leftInsn = 0;
-        putchar(ieq);
-      }
-    else
-      {
-        leftInsn = 1;
-        putchar(icomma);
-      }
+    prevOp = curLab = O;
+    if (leftInsn) {
+      leftInsn = 0;
+      putchar(ieq);
+    } else {
+      leftInsn = 1;
+      putchar(icomma);
+    }
   }
   void putInsn(unsigned a31)
   {
