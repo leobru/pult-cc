@@ -373,6 +373,7 @@ int curFn;
 unsigned fnL[300];
 int fnF[300];
 int pinMx;
+int svU[6][4];
 struct ident *regP[3];
 int regPN;
 int known;
@@ -443,7 +444,7 @@ void wVyx(int i)
 void wZ(int i, int k)
 {
   int j;
-  { putchar('Z'); printi(i); putchar('S'); printi(k); putstr(":РА3=ВИ13,Z"); printi(i); putchar('U'); printi(k); putstr(":17ПИ13=ВМ16,ВМ"); printi(i); }
+  { putchar('Z'); printi(i * 10 + k); putstr(":РА3=ВИ13,Z"); printi(i * 10 + k); putstr("U:17ПИ13=ВМ16,ВМ"); printi(i); }
   for (j = 1; j <= k + 3; j++)
     {
       if ((j & 1))
@@ -465,17 +466,6 @@ void wZ(int i, int k)
     putstr("=,");
   else
     putchar(',');
-}
-int kUse(int i, int k)
-{
-  int rsl;
-  int j;
-  rsl = 0;
-  for (j = 1; j <= fnN; j++)
-    if ((fnF[j - 1]) / 8 == i)
-      if ((fnF[j - 1]) % 4 == k)
-        rsl = 1;
-  return rsl;
 }
 void P3330(void)
 {
@@ -510,13 +500,13 @@ void P3330(void)
             ГГ('=16ПБ,');
           }
       }
-  /* Routine entry helpers Z2S0..Z7S3, for the levels and k in use: the */
+  /* Routine entry helpers Z20..Z73, for the levels and k in use: the */
   /* frame gets the caller's M13, the return address and the old Mi (restored */
   /* by ВЫХi, so that callers keep their display registers), then Mi := the */
   /* frame */
   for (i = 2; i <= 7; i++)
     for (k = 0; k <= 3; k++)
-      if (kUse(i, k))
+      if (svU[i - 2][k])
         wZ(i, k);
   putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,");
 }
@@ -997,8 +987,8 @@ void programme(unsigned *a21, struct ident **a22)
         if (v32->args > 1)
           v31 = mapia(-(a31 + v32->args));
         /* the level-1 body takes no parameters and enters through Z1; a C function */
-        /* through Z<label>, which the end makes ZiSk or, once its arguments have */
-        /* set the frame, ZiUk, the second word of ZiSk */
+        /* through Z<label>, which the end makes Zik or, once its arguments have */
+        /* set the frame, ZikU, the second word of Zik */
         if (level == '1')
           v31 = 'Z1';
         else
@@ -1309,6 +1299,9 @@ void programme(unsigned *a21, struct ident **a22)
         extras[i - 1] = O;
         i = i + 1;
       }
+    for (i = 2; i <= 7; i++)
+      for (j = 0; j <= 3; j++)
+        svU[i - 2][j] = 0;
     i = 3;
     while (i <= 8)
       {
@@ -4962,8 +4955,8 @@ void programme(unsigned *a21, struct ident **a22)
   {
     (*v31).in->au = auSETINT;
     /* the result is in A; the callee has given back the display register it */
-    /* set (ZiSk saves it, ВЫХi restores it) and the registers above it that */
-    /* it pins or its asm may use (ZiSk/ВЫХiSk, as ccom's entry): our pins */
+    /* set (Zik saves it, ВЫХi restores it) and the registers above it that */
+    /* it pins or its asm may use (Zik/ВЫХiSk, as ccom's entry): our pins */
     /* need no reload */
     {
       register struct expr *rp = ret;
@@ -7110,9 +7103,10 @@ void programme(unsigned *a21, struct ident **a22)
     programme(&v27, &obj1);
     fnF[curFn - 1] = fnF[curFn - 1] + pinMx;
     /* the registers its entry saves */
+    svU[(fnF[curFn - 1]) / 8 - 2][pinMx] = 1;
     v2D = mapai(v27);
     v27 = mapia(v2D - 2 - pinMx);
-    /* ZiSk has pushed 2+k words */
+    /* Zik has pushed 2+k words */
     curFn = cf;
     pinMx = pu;
     pinN = pinB;
@@ -7349,14 +7343,14 @@ void programme(unsigned *a21, struct ident **a22)
     /* frame, then to the return address, all through ИК/ПА; РА3 first, since */
     /* a caller is in integer mode after a call (a real result may have left */
     /* real mode). ВЫХiSk, ..., ВЫХiS1 before it give back the k registers */
-    /* ZiSk saved in frame words 3..2+k, by ИК/ПА too, so A is kept. */
+    /* Zik saved in frame words 3..2+k, by ИК/ПА too, so A is kept. */
     i = 2;
     while (i <= 7)
       {
         if (extras[i - 1] != O)
           {
             m = 3;
-            while (((m > 0)) && (!(kUse(i, m))))
+            while (((m > 0)) && (!(svU[i - 2][m])))
               m = m - 1;
             for (k = m; k >= 1; k--)
               {
@@ -7388,11 +7382,9 @@ void programme(unsigned *a21, struct ident **a22)
             m = (fnF[i - 1]) % 4;
             /* the registers saved */
             ГГ(pfx('Z', fnL[i - 1]));
-            { putstr(":Z"); printi(k); }
+            { putstr(":Z"); printi(k * 10 + m); }
             if ((fnF[i - 1]) % 8 >= 4)
-              { putchar('U'); printi(m); }
-            else
-              { putchar('S'); printi(m); }
+              putchar('U');
             { ГГ(','); ГГ(pfx('X', fnL[i - 1])); }
             putchar(':');
             wVyx(k);

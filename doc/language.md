@@ -143,7 +143,7 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   parameters and locals through the display registers М2…М4. Its name is
   scoped like any other, so nested functions of different parents may
   share a name. The display registers are callee-saved: the entry helper
-  ZiSk keeps the old Mi in frame word 2 and ВЫХi restores it.
+  Zik keeps the old Mi in frame word 2 and ВЫХi restores it.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
   the program; its result is ignored. A declaration may mix prototypes
   and variables, `int v, f(int), w;`, `void a(int), b(int);`. A prototype
@@ -204,7 +204,7 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   store the frame word and then set the register from A (`УИ r`), as
   ccom's `p = e`. A pin survives calls, as in ccom, whose entry saves its
   pin registers: a function that pins k registers at most at once (3
-  with `asm`) enters through ZiSk and returns through ВЫХiSk, which save
+  with `asm`) enters through Zik and returns through ВЫХiSk, which save
   the caller's values in frame words 3..2+k and give them back (see
   "Calls and frames"). Each function enters through `Z<label>` and
   returns to `X<label>`, names that an `Э;` line after the helpers
@@ -318,11 +318,11 @@ entry helper through М14:
   how many registers the function saves.
 
 A function of level i that holds k register pointers at most at once
-(k = 0..3, 3 if it has `asm`) enters through `ZiSk`, which is
-`РА3; ВИ13`, then `ZiUk`:
+(k = 0..3, 3 if it has `asm`) enters through `Zik` (i and k one digit
+each, as `Z30`), which is `РА3; ВИ13`, then `ZikU`:
 `17ПИ13; ВМ16; ВМi; ВМ(i+1); …; ВМ(i+k); 13ЗЧ(2+k); 13ПИi; 14ПБ`.
 - `ВИ13` puts the caller's М13 in A. A function of two or more parameters
-  has done that already, and enters at `ZiUk`.
+  has done that already, and enters at `ZikU`.
 - `17ПИ13`: the frame's base is М17, and becomes М13.
 - `ВМ16` pushes the caller's М13 into word 0 and takes the return
   address; `ВМi` pushes that into word 1 and takes the caller's Mi.
@@ -372,7 +372,7 @@ globals are words 013 and up of this frame (the start-up clears from
 | М1 | the level-1 frame: the globals, at 013 and up | kept: it never changes after `Z1` |
 | М2 | the display for level 2: the frame of the active file-level function | kept: `Z2` saves it in word 2, `ВЫХ` restores it |
 | М3, М4 | the display for levels 3 and 4; register pointers of a function of a lower level | kept: a callee of their level saves them as its display (word 2), one of a lower level as register pointers (words 3..5) |
-| М5..М7 | register pointers (`register struct T *p`, register parameters) and `asm`: a function of level L uses M(L+1)..M(L+3); functions nest at most to level 4, so М5..М7 are never display registers | kept: a callee that sets them saves them in words 3..5 (`ZiSk`), and `ВЫХiSk` restores them |
+| М5..М7 | register pointers (`register struct T *p`, register parameters) and `asm`: a function of level L uses M(L+1)..M(L+3); functions nest at most to level 4, so М5..М7 are never display registers | kept: a callee that sets them saves them in words 3..5 (`Zik`), and `ВЫХiSk` restores them |
 | М10 | the program's start-up (`10 ПВ УРЕГ`) and the base register of pasauto's base-relative code, which СИ does not offer; compiled C code does not use it | kept: nobody changes it |
 | М11 | not used by compiled C code (the Pascal back end's record constructor kept its target here) | kept |
 | М12 | scratch: the source of a struct copy (`12 ИА 15 СЧ …`), the minus length for `ГТ` when printing a string, the size for `malloc` (АДСИС's `АL`) | lost |

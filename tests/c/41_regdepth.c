@@ -1,6 +1,6 @@
 /* register pointers are kept from M(level+1) up, three at most; a callee
    that pins k of them saves the caller's in frame words 3..2+k, one ВМ each
-   (ZiSk), and gives them back by ИК/ПА (ВЫХiSk). Every level pins three:
+   (Zik), and gives them back by ИК/ПА (ВЫХiSk). Every level pins three:
    level 2 М3..М5, level 3 М4..М6, level 4 М5..М7. A nested function's
    display register is its parent's first pin, and a file-level function
    called from level 4 pins registers its callers hold */

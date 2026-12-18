@@ -105,7 +105,7 @@ what СИ does now, and how it would go.
       restore М5..М7 in functions that pin or have asm; tests/c/37_regsave),
       so nothing is reloaded after a call. Since 2026-12-18 a function of
       level L pins from M(L+1), and its entry saves exactly the k it uses
-      in frame words 3..5, one ВМ each (ZiSk/ВЫХiSk; tests/c/41_regdepth).
+      in frame words 3..5, one ВМ each (Zik/ВЫХiSk; tests/c/41_regdepth).
 
 ## Not to port
 

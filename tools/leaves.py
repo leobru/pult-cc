@@ -16,7 +16,7 @@ extracode (which sets М16 too). The entry `14 ПВ Z…` and the byte helpers
 ЛБ/ЗБ (14/15 ПВ) do not count. Also shown: params (from the prologue: 17 ЗЧ
 is one, ВМ 13; 17 СА -(6+n) is n), frame words beyond the three links and
 the three words for saved registers (params, locals and temporaries: the
-value of the 17 СА label, plus the k registers its entry ZiSk saves, less
+value of the 17 СА label, plus the k registers its entry Zik saves, less
 four), whether it has nested functions, the registers it saves (`saves k`,
 from the Э; table), the calls (the count of the entry word's left half) and
 the instructions run in its own code.
@@ -27,7 +27,7 @@ import sys
 
 WORD = re.compile(r'(\d{5})  (\d\d) (\d{2,3}) (\d{4,5}) (\d\d) (\d{2,3}) (\d{4,5})\s*$')
 EQU = re.compile(r'(\S+?):(-?\d+)')
-ZEQ = re.compile(r'(Z\S+?):Z\d[SU](\d)[,К]')     # Z<f>:ZiSk or ZiUk
+ZEQ = re.compile(r'(Z\S+?):Z\d(\d)U?[,К]')      # Z<f>:Zik or ZikU
 
 
 class Fn:

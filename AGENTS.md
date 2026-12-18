@@ -121,7 +121,7 @@ Write Git commit subjects in the past tense.
   М7 at most); a register above its level may be a deeper caller's
   display or pin, or the display a nested function sets, so a function
   that pins k at once (3 with `asm`) saves the caller's in frame words
-  3..2+k, one `ВМ` each, going on from the link words' pushes (ZiSk/ZiUk),
+  3..2+k, one `ВМ` each, going on from the link words' pushes (Zik/ZikU),
   and gives them back by ИК/ПА before ВЫХi (ВЫХiSk, a chain per level).
   Words 3..5 are in every frame and parameters start at 6: a caller cannot
   know the callee's k. The count is known only at the function's end, so

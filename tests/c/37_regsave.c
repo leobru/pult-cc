@@ -1,5 +1,5 @@
 /* a function that pins k registers saves the caller's values on entry
-   (ZiSk, frame words 3..2+k) and restores them on return (ВЫХiSk), as
+   (Zik, frame words 3..2+k) and restores them on return (ВЫХiSk), as
    ccom's entry saves its pin registers: the caller's pins survive calls
    without reloads */
 struct s { int a; struct s *nx; };
