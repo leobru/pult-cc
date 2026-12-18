@@ -35,12 +35,12 @@ what СИ does now, and how it would go.
    `unsigned long`, `long long`, also in casts and `sizeof`; any run with
    `unsigned` is unsigned (Expression types). СИ: `int`, `char`,
    `unsigned [int]`, `float`/`double`.
-7. **Block-scoped declarations**: declarations at the head of any block
-   are scoped to it, their frame words reused after it (Calls and frames:
-   declRun, exitScope). СИ: a local's scope is the rest of the function.
-8. **Several declarators with prototypes in one declaration**,
-   `void a(int), b(int);` and `int v, f(int);` (Routines and the library,
-   proto_list). СИ: ОПИС=10 and СИНТ=22.
+7. Done 2026-12-17: **block-scoped declarations**, their frame words
+   reused after the block (blockStatement, exitScope; tests/c/39_scope).
+8. Done 2026-12-17: **several declarators with prototypes in one
+   declaration**, `void a(int), b(int);`, `int v, f(int);` (declRun).
+   Left: a prototype inside a function still declares a function of its
+   level, not the file's (ccom: an external routine).
 9. **`_Static_assert(c, "msg")`** (staticAssert). Small.
 
 ## 2. Types and expressions

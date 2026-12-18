@@ -104,6 +104,8 @@ _var
    % only types made at level 1, so that no function's rollup frees them
    ptrN:int; ptrB, ptrT:_array [1..48] _of idptr;
    pinN, pinR:int; pinV:_array [1..8] _of idptr; lastVar:idptr; lastInit:bool;
+   % as ccom's lookDef: a definition looks at the names made since this mark
+   scopeM:idptr;
    % ccom's peepholes: a call R ПВ f held back (holdA # O) until the next
    % write, so that a jump to T after it becomes R ПА T; ПБ f. prevOp: the
    % last instruction written, if dump or cmd(cGOTO) wrote it (else O): after
@@ -262,6 +264,10 @@ v2D:int;
 lb0, lb1:int;                                   % the enclosing function's labels
 v2J:bool;
 v2L, v25:idptr;
+% blocks, as ccom's blockStatement: the highest frame offset a closed block
+% reached, which the frame needs; a declaration since the block opened;
+% after funDef, whether it read a prototype
+hiB:int; dSeen, protoD:bool;
 % switch statements: case labels, constants and values of the open switches
 caseN, swBase:int; swDef:alfa;
 caseL: _array [1..200] _of alfa;
@@ -962,7 +968,7 @@ _( (* getT *)
    0: _(                                        % definition: the current level only
      curId := idTable[hash];
      _while curId # _NIL _do _(
-       _if curId@.lev = level _then _(
+       _if (curId@.lev = level) & (curId >= scopeM) _then _(
          _if curId@.nm # tok _then curId := curId@.nxt
          _else _( known := T; _goto 3 _)
        _) _else _goto 3;
@@ -3169,8 +3175,21 @@ _var i:int; _(
  _);
  lab := labA[i];
 _);
+% the names made since mark leave the table, as ccom's exitScope: the newest
+% are at the head of each chain
+(* L 3 *) _proced trim(_var table:_array [0..127] _of idptr; mark:idptr);
+ _(
+ v2D := 0;
+ _while v2D <= 127 _do _(
+   obj2 := table[v2D];
+   _while (obj2 # _NIL) & (obj2 >= mark) _do obj2 := obj2@.nxt;
+   table[v2D] := obj2;
+   v2D := v2D+1;
+ _);
+ _);
 (*=c- L 3 *) _proced stmt;
 _var e1, e2:expr; l1, l2, l3, sb, sd, cw, dl:alfa; m:pInst; i, k, lo, hi, j:int; wx, wy:word;
+   bm, os:idptr; ds:bool;
 (*=c+*)
 (* L 4 *) _proced condE;                       % ( e ): the condition in e1
  _(
@@ -3193,6 +3212,10 @@ _( (* stmt *)
  _then flush;                                   % a jump statement may take it
  _if tokKind = tk0 _then _(
    _if prev = obrace _then _(
+     % as ccom's blockStatement: the block's names end at its closing brace,
+     % and its frame words are free again after it
+     setup(bm); sb := v2B; ds := dSeen; dSeen := false;
+     os := scopeM; scopeM := bm;
      getT;
      % 'register T *p = e;' at the head of a block, as in pas2c: p is an
      % ordinary pointer variable whose frame word is also its spill slot, and
@@ -3227,6 +3250,13 @@ _( (* stmt *)
        pinN := pinN-1
      _);
      pinR := lo;
+     _if dSeen _then _( trim(idTable, bm); trim(idTabA, bm) _);
+     dSeen := ds; scopeM := os;
+     mapai(v2B, k);
+     _if k > hiB _then hiB := k;
+     mapai(sb, j);
+     _if v2T # O _then _( mapai(v2T, k); _if k >= j _then v2T := O _);
+     v2B := sb;
      exit
    _);
    _if prev = semi _then _( getT; exit _);
@@ -3517,16 +3547,6 @@ _( (* stmt *)
  _if (tokKind = tk0) & (prev = semi) _then getT
  _else _( prErr(sSIN, ord(semi)); skipSt _);
 _);
-(* L 3 *) _proced trim(_var table:_array [0..127] _of idptr);
- _(
- v2D := 0;
- _while v2D <= 127 _do _(
-   obj2 := table[v2D];
-   _while (obj2 # _NIL) & (obj2 >= v2L) _do obj2 := obj2@.nxt;
-   table[v2D] := obj2;
-   v2D := v2D+1;
- _);
- _);
 (* L 3 *) _proced params(p:idptr; _var off:alfa);
 _var v, last, pt, old:idptr; nm:alfa; h:int; more, reg:bool;
 _(
@@ -3596,7 +3616,7 @@ _var v, last, pt, old:idptr; nm:alfa; h:int; more:bool; _(
 _);
 % a function, the token is (: a prototype or a definition
 (* L 3 *) _proced funDef(rt:idptr; nm:alfa; h:int; old:idptr);
-_var skip, sb, sc:alfa; pn, r, cf, r1:int; pu:bool; p1:idptr; _(
+_var skip, sb, sc:alfa; pn, r, cf, r1:int; pu:bool; p1, sm:idptr; _(
  _if old # _NIL _then _(
    _if (old@.cl # cFun) | (old@.chain = _NIL) _then _( prErr(sOPIS, 1); old := _NIL _)
  _);
@@ -3616,17 +3636,20 @@ _var skip, sb, sc:alfa; pn, r, cf, r1:int; pu:bool; p1:idptr; _(
  _if pn > 4 _then prErr(sOPIS, 26);
  v27 := '3';
  setup(v2L);
+ sm := scopeM; scopeM := v2L;
  params(obj1, v27);
  setup(v25);
- _if (tokKind = tk0) & (prev = semi) _then _(
+ protoD := false;
+ _if (tokKind = tk0) & ((prev = semi) | (prev = comma)) _then _(
    _if old = _NIL _then _(
      obj1@.chain := fwdProcList;
      fwdProcList := obj1;
    _);
    level := v28;
-   trim(idTable);
-   trim(idTabA);
-   getT;
+   trim(idTable, v2L);
+   trim(idTabA, v2L);
+   scopeM := sm;
+   protoD := true;                              % the ; or , is decl's
    exit
  _);
  _if old # _NIL _then _(                       % the prototype is satisfied
@@ -3638,7 +3661,7 @@ _var skip, sb, sc:alfa; pn, r, cf, r1:int; pu:bool; p1:idptr; _(
    _);
    obj1@.chain := _NIL;
  _);
- _if (tokKind # tk0) | (prev # obrace) _then _( prErr(sOPIS, 10); skipSt; level := v28; exit _);
+ _if (tokKind # tk0) | (prev # obrace) _then _( prErr(sOPIS, 10); skipSt; level := v28; scopeM := sm; exit _);
  _if v28 # '1' _then _(                        % nested, as in pasauto: its code
    setAUInt;                                    % goes where the parent is, so
    TNL(skip);                                   % jump over it
@@ -3674,8 +3697,10 @@ _var skip, sb, sc:alfa; pn, r, cf, r1:int; pu:bool; p1:idptr; _(
  P4511(7, obj1@.lbl, v27);
  level := v28;
  rollup(v25);
- trim(idTable);
- trim(idTabA);
+ trim(idTable, v2L);
+ trim(idTabA, v2L);
+ scopeM := sm;
+ protoD := false;
  _if v28 # '1' _then _(
    cmd(cLAB, skip);
    curAU := 1;
@@ -3684,7 +3709,7 @@ _var skip, sb, sc:alfa; pn, r, cf, r1:int; pu:bool; p1:idptr; _(
  getT;
  _);
 (*=c- L 3 *) _proced decl(* *)+
-_var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr;
+_var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr; more:bool;
 (*=c+*)
 (* L 4 *) _proced addVar;
  _(
@@ -3732,6 +3757,7 @@ _var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr;
  _)
  _);
 _(
+ dSeen := true;
  _if (tokKind = tkWord) & (tok = ktyped) _then _(
    getT;
    spec(bt);
@@ -3747,17 +3773,16 @@ _(
  spec(bt);
  _if (tokKind = tk0) & (prev = semi) _then _( getT; exit _);
  declr(bt, nm, t2, h, old);
- _if (tokKind = tk0) & (prev = oparen) _then _(
-   funDef(t2, nm, h, old);
-   exit
- _);
- addVar;
- _while (tokKind = tk0) & (prev = comma) _do _(
-   lookup := 0;
-   getT;
-   declr(bt, nm, t2, h, old);
-   addVar
- _);
+ % as ccom's declRun: a name followed by ( is a function, among variables
+ % too, and a prototype may be followed by more declarators
+ _repeat
+   _if (tokKind = tk0) & (prev = oparen) _then _(
+     funDef(t2, nm, h, old);
+     _if ~protoD _then exit                     % a definition ends it
+   _) _else addVar;
+   more := (tokKind = tk0) & (prev = comma);
+   _if more _then _( lookup := 0; getT; declr(bt, nm, t2, h, old) _);
+ _until ~more;
  need(semi);
 _);
 (* L 3 *) _proced header;
@@ -3872,11 +3897,13 @@ _( (* programme *)
  _if ~v2J _then _( align; ГГ('В;К;') _);
  v2V := O;
  v2T := O;
+ hiB := 0;
  caseN := 0;
  swBase := -1;
  gsN := 0;
  curAU := 1;
  _if level = '1' _then _(
+   setup(scopeM);
    sharePtr(intType); sharePtr(charType); sharePtr(alfaType);    % int *, char *,
    sharePtr(realType); sharePtr(_NIL);          % unsigned *, double *, void *
    _while (tokKind # tk0) | (prev # eofc) _do _(
@@ -3955,6 +3982,8 @@ _( (* programme *)
    _);
    labN := lb0; labB := lb1;
  _);
+ mapai(v2B, v2D);
+ _if hiB > v2D _then mapia(hiB, v2B);           % the deepest block's words
  L4225(1);
  align;
  _if ~v2J _then ГГ('Е;К;');

@@ -127,7 +127,11 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   not empty strings); locals start undefined; a `char` array can be
   initialized by a string literal (`char s[] = "..."` takes its length,
   terminator included). Locals may be declared
-  anywhere in a function body; their scope is the rest of the function.
+  anywhere in a block; their scope is the rest of the block, where they
+  may hide names of the function or of outer blocks, and after the block
+  its frame words are used again (as ccom: the frame takes the deepest
+  block's words). Struct tags, enum constants and typedefs declared in a
+  block end with it too.
 - Struct tags share the name space of ordinary identifiers, and a tag can
   be used as a type name. `typedef struct s {...} s;` is accepted (the
   typedef names the tag's own type).
@@ -141,7 +145,10 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   share a name. The display registers are callee-saved: the entry helper
   Zi keeps the old Mi in frame word 2 and ВЫХi restores it.
 - Functions: prototypes, then definitions; recursion. `main()` is called by
-  the program; its result is ignored.
+  the program; its result is ignored. A declaration may mix prototypes
+  and variables, `int v, f(int), w;`, `void a(int), b(int);`. A prototype
+  inside a function declares a function of that function's level, not the
+  file's: the file's definition does not complete it (БЛОК=23 at the end).
 
 - `float` and `double` are one type: a BESM-6 real word (40-bit mantissa,
   7-bit exponent), as Pascal-autocode's `real`. Literals have a fraction,

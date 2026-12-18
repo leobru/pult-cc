@@ -227,6 +227,16 @@ Write Git commit subjects in the past tense.
   (33.89M in all; putConst 0.99M against the Pascal build's 1.21M). The asm
   reads i at frame word 3:5, so putConst's parameters must stay as they are.
   dispak's --profile is on its branch `profile` (205e9f1).
+- Scopes, as ccom's blockStatement/exitScope/lookDef: a block takes a heap
+  mark (`setup`), and at its brace `trim` drops the names made since then
+  from idTable and idTabA (the newest head each chain), if `dSeen` says a
+  declaration came; `scopeM` (the block's mark, or funDef's `v2L`) limits
+  lookup 0, so an inner definition may hide an outer one. The block's frame
+  words are reused (`v2B` restored, a `v2T` above it dropped) and `hiB`
+  keeps the deepest for the frame. v2B, v2T, v2L, hiB, dSeen and protoD
+  are `programme`'s locals, one set per function level. funDef leaves the
+  `;` or `,` after a prototype to decl (`protoD`), which goes on with the
+  next declarator as ccom's declRun.
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper

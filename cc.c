@@ -413,6 +413,7 @@ int pinR;
 struct ident *pinV[8];
 struct ident *lastVar;
 int lastInit;
+struct ident *scopeM;
 unsigned holdM;
 unsigned holdA;
 unsigned stM;
@@ -611,6 +612,9 @@ void programme(unsigned *a21, struct ident **a22)
   int v2J;
   struct ident *v2L;
   struct ident *v25;
+  int hiB;
+  int dSeen;
+  int protoD;
   int caseN;
   int swBase;
   unsigned swDef;
@@ -1786,7 +1790,7 @@ void programme(unsigned *a21, struct ident **a22)
             curId = idTable[hash];
             while (curId != 0)
               {
-                if (curId->lev == level)
+                if (((curId->lev == level)) && ((curId >= scopeM)))
                   {
                     if (curId->nm != tok)
                       curId = curId->nxt;
@@ -6220,6 +6224,18 @@ void programme(unsigned *a21, struct ident **a22)
       }
     (*lab) = labA[i - 1];
   }
+  void trim(struct ident **table, struct ident *mark)
+  {
+    v2D = 0;
+    while (v2D <= 127)
+      {
+        obj2 = table[v2D];
+        while (((obj2 != 0)) && ((obj2 >= mark)))
+          obj2 = obj2->nxt;
+        table[v2D] = obj2;
+        v2D = v2D + 1;
+      }
+  }
   void stmt(void)
   {
     struct expr e1;
@@ -6239,6 +6255,9 @@ void programme(unsigned *a21, struct ident **a22)
     int j;
     struct word wx;
     struct word wy;
+    struct ident *bm;
+    struct ident *os;
+    int ds;
     void condE(void)
     {
       need(oparen);
@@ -6272,6 +6291,14 @@ void programme(unsigned *a21, struct ident **a22)
       {
         if (prev == obrace)
           {
+            /* as ccom's blockStatement: the block's names end at its closing brace, */
+            /* and its frame words are free again after it */
+            bm = mark();
+            sb = v2B;
+            ds = dSeen;
+            dSeen = 0;
+            os = scopeM;
+            scopeM = bm;
             getT();
             /* 'register T *p = e;' at the head of a block, as in pas2c: p is an */
             /* ordinary pointer variable whose frame word is also its spill slot, and */
@@ -6322,6 +6349,24 @@ void programme(unsigned *a21, struct ident **a22)
                 pinN = pinN - 1;
               }
             pinR = lo;
+            if (dSeen)
+              {
+                trim(idTable, bm);
+                trim(idTabA, bm);
+              }
+            dSeen = ds;
+            scopeM = os;
+            k = mapai(v2B);
+            if (k > hiB)
+              hiB = k;
+            j = mapai(sb);
+            if (v2T != O)
+              {
+                k = mapai(v2T);
+                if (k >= j)
+                  v2T = O;
+              }
+            v2B = sb;
             return;
           }
         if (prev == semi)
@@ -6775,18 +6820,6 @@ void programme(unsigned *a21, struct ident **a22)
         skipSt();
       }
   }
-  void trim(struct ident **table)
-  {
-    v2D = 0;
-    while (v2D <= 127)
-      {
-        obj2 = table[v2D];
-        while (((obj2 != 0)) && ((obj2 >= v2L)))
-          obj2 = obj2->nxt;
-        table[v2D] = obj2;
-        v2D = v2D + 1;
-      }
-  }
   void params(register struct ident *p, unsigned *off)
   {
     struct ident *v;
@@ -6937,6 +6970,7 @@ void programme(unsigned *a21, struct ident **a22)
     int r1;
     int pu;
     struct ident *p1;
+    struct ident *sm;
     if (old != 0)
       {
         if (((old->cl != cFun)) || ((old->chain == 0)))
@@ -6980,9 +7014,12 @@ void programme(unsigned *a21, struct ident **a22)
       prErr(sOPIS, 26);
     v27 = /*=A0*/ '3';
     v2L = mark();
+    sm = scopeM;
+    scopeM = v2L;
     params(obj1, &v27);
     v25 = mark();
-    if (((tokKind == tk0)) && ((prev == semi)))
+    protoD = 0;
+    if (((tokKind == tk0)) && ((((prev == semi)) || ((prev == comma)))))
       {
         if (old == 0)
           {
@@ -6990,9 +7027,11 @@ void programme(unsigned *a21, struct ident **a22)
             fwdProcList = obj1;
           }
         level = v28;
-        trim(idTable);
-        trim(idTabA);
-        getT();
+        trim(idTable, v2L);
+        trim(idTabA, v2L);
+        scopeM = sm;
+        protoD = 1;
+        /* the ; or , is decl's */
         return;
       }
     if (old != 0)
@@ -7014,6 +7053,7 @@ void programme(unsigned *a21, struct ident **a22)
         prErr(sOPIS, 10);
         skipSt();
         level = v28;
+        scopeM = sm;
         return;
       }
     if (v28 != '1')
@@ -7069,8 +7109,10 @@ void programme(unsigned *a21, struct ident **a22)
     P4511(7, obj1->lbl, v27);
     level = v28;
     release(v25);
-    trim(idTable);
-    trim(idTabA);
+    trim(idTable, v2L);
+    trim(idTabA, v2L);
+    scopeM = sm;
+    protoD = 0;
     if (v28 != '1')
       {
         cmd(cLAB, skip);
@@ -7090,6 +7132,7 @@ void programme(unsigned *a21, struct ident **a22)
     int h;
     struct expr e1;
     struct expr e2;
+    int more;
     void addVar(void)
     {
       if (old != 0)
@@ -7185,6 +7228,7 @@ void programme(unsigned *a21, struct ident **a22)
             }
         }
     }
+    dSeen = 1;
     if (((tokKind == tkWord)) && ((tok == ktyped)))
       {
         getT();
@@ -7220,19 +7264,26 @@ void programme(unsigned *a21, struct ident **a22)
         return;
       }
     declr(bt, &nm, &t2, &h, &old);
-    if (((tokKind == tk0)) && ((prev == oparen)))
-      {
-        funDef(t2, nm, h, old);
-        return;
-      }
-    addVar();
-    while (((tokKind == tk0)) && ((prev == comma)))
-      {
-        lookup = 0;
-        getT();
-        declr(bt, &nm, &t2, &h, &old);
+    /* as ccom's declRun: a name followed by ( is a function, among variables */
+    /* too, and a prototype may be followed by more declarators */
+    do {
+      if (((tokKind == tk0)) && ((prev == oparen)))
+        {
+          funDef(t2, nm, h, old);
+          if (!protoD)
+            return;
+          /* a definition ends it */
+        }
+      else
         addVar();
-      }
+      more = ((tokKind == tk0)) && ((prev == comma));
+      if (more)
+        {
+          lookup = 0;
+          getT();
+          declr(bt, &nm, &t2, &h, &old);
+        }
+    } while (!(!more));
     need(semi);
   }
   void header(void)
@@ -7392,12 +7443,14 @@ void programme(unsigned *a21, struct ident **a22)
     }
   v2V = O;
   v2T = O;
+  hiB = 0;
   caseN = 0;
   swBase = -1;
   gsN = 0;
   curAU = 1;
   if (level == '1')
     {
+      scopeM = mark();
       sharePtr(intType);
       sharePtr(charType);
       sharePtr(alfaType);
@@ -7528,6 +7581,10 @@ void programme(unsigned *a21, struct ident **a22)
       labN = lb0;
       labB = lb1;
     }
+  v2D = mapai(v2B);
+  if (hiB > v2D)
+    v2B = mapia(hiB);
+  /* the deepest block's words */
   L4225(1);
   align();
   if (!v2J)
