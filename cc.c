@@ -590,13 +590,19 @@ void programme(unsigned *a21, struct ident **a22)
   void putSep(void)
   {
     prevOp = O;
-    if (leftInsn)
-      och = ieq;
-    else
-      och = icomma;
-    leftInsn = !leftInsn;
     curLab = O;
-    putchar(och);
+    /* a constant in each branch: in C, putchar of a constant needs no '\n' */
+    /* test, and leftInsn gets a constant rather than !leftInsn */
+    if (leftInsn)
+      {
+        leftInsn = 0;
+        putchar(ieq);
+      }
+    else
+      {
+        leftInsn = 1;
+        putchar(icomma);
+      }
   }
   void putInsn(unsigned a31)
   {
@@ -6454,8 +6460,7 @@ void programme(unsigned *a21, struct ident **a22)
                 ich = getchar();
               else
                 {
-                  och = litCh();
-                  putchar(och);
+                  putchar(litCh());
                 }
             litEnc = k;
             if (ich == dquote)

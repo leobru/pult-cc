@@ -717,6 +717,12 @@ class P2C:
             if self.isop('_)'):
                 break
             s, prev_asg = self.statement(ind, prev_asg)
+            # output@ := x; put(output): putchar(x), so that a constant x
+            # needs no '\n' test at run time and och no store and load
+            if (s == ind + 'putchar(och);' and out and out[-1].startswith(ind + 'och = ')
+                    and out[-1].endswith(';') and '/*' not in out[-1]):
+                out[-1] = ind + 'putchar(' + out[-1][len(ind) + 6:].rstrip(';') + ');'
+                s = ''
             if s:
                 out.append(s)
             out += [ind + c for c in self.comments()]

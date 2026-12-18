@@ -280,10 +280,11 @@ _);
 (* L 3 *) _proced flush;+
 (* L 3 *) _proced putSep; _(
  prevOp := O;
- _if leftInsn _then  output@ := ieq _else output@ := icomma;
- leftInsn := ~leftInsn;
  curLab := O;
- put(output);
+ % a constant in each branch: in C, putchar of a constant needs no '\n'
+ % test, and leftInsn gets a constant rather than !leftInsn
+ _if leftInsn _then _( leftInsn := false; output@ := ieq; put(output) _)
+ _else _( leftInsn := true; output@ := icomma; put(output) _)
  _);
  _proced putInsn(a31:alfa); _(
  flush;
