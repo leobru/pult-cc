@@ -436,6 +436,22 @@ every register they use (see AGENTS.md).
 `longjmp` reloads them all, because the frames it skips do not get to
 run their `ВЫХ`.
 
+## The runtime: printf and files
+
+A program may call `printf`, `fprintf`, `fopen`, `fclose`, `getc`,
+`fgetc`, `putc` and `fputc`, with the type `FILE` and the constant `EOF`.
+They are not built-ins: they are file-level functions of СИАДС, the СИ
+variant of АДСИС (doc/runtime.md), which the program loads at its start
+from the archive file СИАДС.
+- `printf(fmt, ...)` and `fprintf(f, fmt, ...)`: `%d`, `%o` (the whole
+  word), `%c`, `%s` and `%%`, with a width and the flags `-` and `0`.
+- `fopen(name, mode)`: `name` is an archive file of the current archive
+  (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
+  file's beginning and stays within its zones. Up to 3 files are open at
+  once. A missing name gives 0.
+- `getc` gives `EOF` (−1) at the end of the text, the code 0172.
+  `fclose` of a written file puts that code.
+
 ## Built-in output
 
 - `putchar(c)`: `'\n'` prints the line. A last line without `'\n'` is

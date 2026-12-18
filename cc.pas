@@ -22,6 +22,7 @@ icomma=',';icolon=':';ieq='=';asn='СД';vm='ВМ';yta='МР';xts='СМ';
 mv='МВ';utm='СА';aox='ЛС';wtc='ИК';mul='АУ';div='АД';add='АС';
 rsub='ОВ';xxta='СЧ';utc='ИА';sub='АВ';vtm='ПА';ita='ВИ';uj='ПБ';u1a='У1';uza='У0';avx='ИЗ';
 aex='СР';vjm='ПВ';atx='ЗЧ';aax='ЛУ';z64='Z64';bp='10';bputc='10ИА';istar='*';
+rtMk='*R';                                      % lbl of the runtime's functions
 (*=a1*)auANY=0;auINT=1;auSETINT=2;auFL=3;auSETFL=4;
 vaF=64;                                         % args of a function with ...: the named ones + vaF
 _type
@@ -94,6 +95,7 @@ _var
    tokKind:tkind;
    lookup:int; cv:word;
    sjUse, ljUse:bool;                           % setjmp, longjmp: SJ, LJ wanted
+   rtUse:bool;                                  % the СИ runtime is called: Z1 loads it
    rval:real;                                   % the value of a tkReal
    % the register variables of the blocks open in the current function, as
    % pas2c: a pointer to a struct is pinned in the register ord(bas),
@@ -206,7 +208,22 @@ _( (* P3330 *)
 % by ВЫХi, so that callers keep their display registers), then Mi := the
 % frame
  _for i := 2 _to 7 _do _for k := 0 _to 3 _do _if svU[i, k] _then wZ(i, k);
- write('Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,');
+ % the СИ runtime (doc/runtime.md): the archive file СИАДС, runs of words
+ % (tools/mkrt.py), read into page 34 by СБОЙ's loader 76006 (77770 the
+ % archive's name from НАБЛ, 77771 the file's, 77772 the address, 77774 0:
+ % load), then copied into page 36 (through М11, М12, М15: М14 is Z1's
+ % link) by Э75, which stores a word as an instruction (a word stored by ЗЧ
+ % is a number, and dispak stops at its execution, АВОСТ 024, as the
+ % machine did); RI reads page 34 again. Not found: 76006's message, and
+ % back to ПУЛЬТ
+ _if rtUse _then _(
+   write('Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=3ПВZR,15ПВRI=,СЧ=1ЗЧLI,14ПИ16=ПБRО,');
+   write('ZR:ИА57770=СЧ,ЗЧ77770=СЧZRN,ЗЧ77771=СЧZRA,ЗЧ77772=СЧ,',
+     'ЗЧ77773=ЗЧ77774,11ПВ76006=,ПБZRF=,15ПА70000=,ZR1:15СЧ=У0ZR3,',
+     'УИ11=СД130,УИ12=15СА1,ZR2:15СЧ=11Э075,11СА1=15СА1,12КЦZR2=ПБZR1,',
+     'ZR3:3ПБ=,ZRF:1ПИ15=16ПВ76005,ПБ76002=,С;ZRN:1422404011030417,',
+     'ZRA:70000,К;');
+ _) _else write('Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,');
 _);
 _function getDate:alfa;
 _var k:int;l:alfa;
@@ -676,6 +693,13 @@ _var v41:int; v42:idptr; _(
  v42@ := [a41, 0, idTable[v41], _NIL, 0, 1, 0];
  idTable[v41] := v42; a42 := v42;
  _);
+(* L 4 *) _proced rtFun(name, lab:alfa; n:int; t:idptr);
+_var p:idptr; _(
+ new(p; chain);
+ (*=c-*)mapai(name & '177', i);(*=c+*)
+ p@ := [name, '1', idTable[i], _NIL, cFun, t, _NIL, rtMk, lab, n, _NIL];
+ idTable[i] := p;
+ _);
 (* L 4 *) _proced declStFun(name:alfa);
 _var p:idptr; _(
  new(p; fty);
@@ -698,7 +722,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- ptrN := 0; holdA := O; prevOp := O; fnN := 0; curFn := 0; pinMx := 0; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0; pinB := 0;
+ ptrN := 0; holdA := O; prevOp := O; fnN := 0; curFn := 0; pinMx := 0; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; rtUse := F; pinN := 0; pinR := 0; pinB := 0;
  basReg := O; brkLab := O; contLab := O; contU := false;
  XTA := xxta;
  endl := chr(175B);
@@ -773,6 +797,27 @@ _( (* init *)
  new(p; k);                                     % va_list: a pointer
  (*=c-*)mapai('va_lis' & '177', i);(*=c+*)
  p@ := ['va_lis', 0, idTable[i], ptrType, cType, 1, kAlias];
+ idTable[i] := p;
+ % the СИ runtime's functions (siads.itm): file-level functions whose labels
+ % are its vector entries, with rtMk for lbl; FILE is an int, EOF -1
+ rtFun('printf', (*=a0*)'РRNТF'(*=a1*), 1+vaF, intType);
+ rtFun('fprint', (*=a0*)'FРRNТ'(*=a1*), 2+vaF, intType);
+ rtFun('fopen', (*=a0*)'FОРЕN'(*=a1*), 2, ptrType);
+ rtFun('fclose', (*=a0*)'FСLОS'(*=a1*), 1, intType);
+ rtFun('getc', (*=a0*)'GЕТС'(*=a1*), 1, intType);
+ rtFun('fgetc', (*=a0*)'GЕТС'(*=a1*), 1, intType);
+ rtFun('putc', (*=a0*)'РUТС'(*=a1*), 2, intType);
+ rtFun('fputc', (*=a0*)'РUТС'(*=a1*), 2, intType);
+ new(p; k);
+ (*=c-*)mapai('FILE' & '177', i);(*=c+*)
+ p@ := ['FILE', 0, idTable[i], intType, cType, 1, kAlias];
+ idTable[i] := p;
+ poolIdx := poolIdx+1;                          % EOF: an enum constant
+ pool[poolIdx] := -1;
+ new(p; eoff);
+ (*=c-*)mapai('EOF' & '177', i);(*=c+*)
+ p@ := ['EOF', 0, idTable[i], _NIL, cConst];
+ mapia(poolIdx, p@.eoff);
  idTable[i] := p;
  (*=a0*)
 _);
@@ -2646,6 +2691,7 @@ _);
 _);
 (* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
 _var v31:expr; m:int; _(
+ _if a31@.lbl = rtMk _then rtUse := true;
  callArg(a31, v31, m);
  form2(fBCALL, v31, a31@.orignm);
  _if m > 0 _then popArg(m, v31);
@@ -2679,6 +2725,7 @@ _);
 (* L 3 *) _proced funAdr(fi:idptr; _var e:expr);
 _var t:idptr; _(
  _if fi@.lev # '1' _then _( prErr(sVYZ, 2); cnst(e, 0, intType); exit _);
+ _if fi@.lbl = rtMk _then rtUse := true;
  t := mkFunT(fi);
  t := mkPtr(t);
  e := [ek3, O, O, t, _NIL, 0];
@@ -3994,6 +4041,7 @@ _( (* header *)
   getT;
   _if modeL _then ГГ('ПВ;``К') _else ГГ('В;` `К');
   write('Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,');
+  write('РRNТF=74035,РUТС=74040,FРRNТ=74042,GЕТС=74055,FОРЕN=74064,FСLОS=74066,');
   write('Н;КД,К;');
   programme(v33, prog);
   P3330;

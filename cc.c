@@ -98,6 +98,7 @@ enum {
   bp = '10',
   bputc = '10ИА',
   istar = '*',
+  rtMk = '*R',
   auANY = 0,
   auINT = 1,
   auSETINT = 2,
@@ -354,6 +355,7 @@ int lookup;
 struct word cv;
 int sjUse;
 int ljUse;
+int rtUse;
 double rval;
 int ptrN;
 struct ident *ptrB[48];
@@ -512,7 +514,21 @@ void P3330(void)
     for (k = 0; k <= 3; k++)
       if (svU[i - 2][k])
         wZ(i, k);
-  putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,");
+  /* the СИ runtime (doc/runtime.md): the archive file СИАДС, runs of words */
+  /* (tools/mkrt.py), read into page 34 by СБОЙ's loader 76006 (77770 the */
+  /* archive's name from НАБЛ, 77771 the file's, 77772 the address, 77774 0: */
+  /* load), then copied into page 36 (through М11, М12, М15: М14 is Z1's */
+  /* link) by Э75, which stores a word as an instruction (a word stored by ЗЧ */
+  /* is a number, and dispak stops at its execution, АВОСТ 024, as the */
+  /* machine did); RI reads page 34 again. Not found: 76006's message, and */
+  /* back to ПУЛЬТ */
+  if (rtUse)
+    {
+      putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=3ПВZR,15ПВRI=,СЧ=1ЗЧLI,14ПИ16=ПБRО,");
+      { putstr("ZR:ИА57770=СЧ,ЗЧ77770=СЧZRN,ЗЧ77771=СЧZRA,ЗЧ77772=СЧ,"); putstr("ЗЧ77773=ЗЧ77774,11ПВ76006=,ПБZRF=,15ПА70000=,ZR1:15СЧ=У0ZR3,"); putstr("УИ11=СД130,УИ12=15СА1,ZR2:15СЧ=11Э075,11СА1=15СА1,12КЦZR2=ПБZR1,"); putstr("ZR3:3ПБ=,ZRF:1ПИ15=16ПВ76005,ПБ76002=,С;ZRN:1422404011030417,"); putstr("ZRA:70000,К;"); }
+    }
+  else
+    putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,");
 }
 unsigned getDate(void)
 {
@@ -1224,6 +1240,27 @@ void programme(unsigned *a21, struct ident **a22)
       idTable[v41] = v42;
       (*a42) = v42;
     }
+    void rtFun(unsigned name, unsigned lab, int n, struct ident *t)
+    {
+      struct ident *p;
+      p = (struct ident *)malloc(11);
+      i = mapai((name & '177'));
+      {
+        register struct ident *rp = p;
+        rp->nm = name;
+        rp->lev = '1';
+        rp->nxt = idTable[i];
+        rp->bas = 0;
+        rp->cl = cFun;
+        rp->sz = t;
+        rp->k = 0;
+        rp->lo = rtMk;
+        rp->hi = lab;
+        rp->args = n;
+        rp->chain = 0;
+      }
+      idTable[i] = p;
+    }
     void declStFun(unsigned name)
     {
       struct ident *p;
@@ -1276,6 +1313,7 @@ void programme(unsigned *a21, struct ident **a22)
     heapUse = F;
     sjUse = F;
     ljUse = F;
+    rtUse = F;
     pinN = 0;
     pinR = 0;
     pinB = 0;
@@ -1398,6 +1436,44 @@ void programme(unsigned *a21, struct ident **a22)
       rp->sz = 1;
       rp->k = kAlias;
     }
+    idTable[i] = p;
+    /* the СИ runtime's functions (siads.itm): file-level functions whose labels */
+    /* are its vector entries, with rtMk for lbl; FILE is an int, EOF -1 */
+    rtFun('printf', /*=A0*/ 'РRNТF', 1 + vaF, intType);
+    rtFun(/*=A1*/ 'fprint', /*=A0*/ 'FРRNТ', 2 + vaF, intType);
+    rtFun(/*=A1*/ 'fopen', /*=A0*/ 'FОРЕN', 2, ptrType);
+    rtFun(/*=A1*/ 'fclose', /*=A0*/ 'FСLОS', 1, intType);
+    rtFun(/*=A1*/ 'getc', /*=A0*/ 'GЕТС', 1, intType);
+    rtFun(/*=A1*/ 'fgetc', /*=A0*/ 'GЕТС', 1, intType);
+    rtFun(/*=A1*/ 'putc', /*=A0*/ 'РUТС', 2, intType);
+    rtFun(/*=A1*/ 'fputc', /*=A0*/ 'РUТС', 2, intType);
+    p = (struct ident *)malloc(7);
+    i = mapai((/*=A1*/ 'FILE' & '177'));
+    {
+      register struct ident *rp = p;
+      rp->nm = 'FILE';
+      rp->lev = 0;
+      rp->nxt = idTable[i];
+      rp->bas = intType;
+      rp->cl = cType;
+      rp->sz = 1;
+      rp->k = kAlias;
+    }
+    idTable[i] = p;
+    poolIdx = poolIdx + 1;
+    /* EOF: an enum constant */
+    pool[poolIdx - 1] = -1;
+    p = (struct ident *)malloc(6);
+    i = mapai(('EOF' & '177'));
+    {
+      register struct ident *rp = p;
+      rp->nm = 'EOF';
+      rp->lev = 0;
+      rp->nxt = idTable[i];
+      rp->bas = 0;
+      rp->cl = cConst;
+    }
+    p->eoff = mapia(poolIdx);
     idTable[i] = p;
   }
   unsigned withSp(unsigned a31)
@@ -5133,6 +5209,8 @@ void programme(unsigned *a21, struct ident **a22)
   {
     struct expr v31;
     int m;
+    if (a31->lbl == rtMk)
+      rtUse = 1;
     callArg(a31, &v31, &m);
     form2(fBCALL, &v31, a31->orignm);
     if (m > 0)
@@ -5178,6 +5256,8 @@ void programme(unsigned *a21, struct ident **a22)
         cnst(e, 0, intType);
         return;
       }
+    if (fi->lbl == rtMk)
+      rtUse = 1;
     t = mkFunT(fi);
     t = mkPtr(t);
     {
@@ -7585,6 +7665,7 @@ void programme(unsigned *a21, struct ident **a22)
     else
       ГГ('В;` `К');
     putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,");
+    putstr("РRNТF=74035,РUТС=74040,FРRNТ=74042,GЕТС=74055,FОРЕN=74064,FСLОS=74066,");
     putstr("Н;КД,К;");
     programme(&v33, &prog);
     P3330();

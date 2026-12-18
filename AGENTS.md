@@ -35,6 +35,15 @@ Write Git commit subjects in the past tense.
   the CRC-32 of p2c's text of the function (`tools/ccfix.py --crc NAME`),
   and ccfix stops when cc.pas has changed it.
 - `doc/todo.md`: the language features still to port from ccom.
+- `siads.itm`, `tools/mkrt.py`: СИАДС, the СИ variant of АДСИС
+  (doc/runtime.md): printf and files in ITM autocode, put in the place of
+  АДСИС's Pascal-only parts. mkrt.py translates it with the 2148 АИТМ,
+  checks that every word lies in a freed range, and writes build/siads.img,
+  the archive file СИАДС (runs of words), which a program that calls the
+  runtime copies into page 36 at its start. ITM autocode takes no spaces
+  in a statement; mkrt.py removes them, and `%` comments.
+- `tools/adscov.py COV... [--free RANGES]`: the words of page 36 that ran,
+  from dispak --coverage maps (how the freed ranges were found).
 - `tests/pascal/*.pas`, `tests/c/*.c` with `.expected`: program output
   between the last autocode page header and «ВСЕ СДЕЛАНО.».
 
@@ -275,6 +284,15 @@ Write Git commit subjects in the past tense.
   over each function's jumps and the levels each call can reach. On cc.c on
   2026-12-18: 394,754 calls; 1,184K weighted saved on returns, 758K spent
   on reloads (426K net; plain counts 192K net).
+- dispak tags each word as an instruction or a number: a word stored by
+  `ЗЧ` is a number, and executing it stops the program (АВОСТ 024). Э70
+  keeps the tags of a zone, and `Э75` stores A as an instruction (ПАСК
+  places code with it, and so does the СИАДС loader).
+- АДСИС's РR (74307) loses М12, М14 and М15 (it calls 74305 through М14
+  and prints through 76005 with М15), so a runtime routine that prints a
+  line must keep its own link. СБОЙ's archive loader 76006 reads the
+  catalog into page 34, the INPUT buffer; on a missing name it leaves a
+  message pointer in М1.
 - `tools/leaves.py LISTING [PROFILE] [-a]` lists the leaf functions (no
   call, held call or extracode in their own code: М16 still holds the
   return address) with params, frame words and, from a profile, calls. On

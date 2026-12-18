@@ -208,7 +208,8 @@ Requirements for that rewrite (December 2026):
   Pascal or a `#pragma`, whichever is cheaper to parse, supporting GOST,
   ITM and ISO/KOI-7.
 - `printf`, eventually, from a C-targeted АДСИС page, which should also
-  support overlays (LOAD/UNLOAD).
+  support overlays (LOAD/UNLOAD). The page is there, with printf and files
+  (СИАДС, doc/runtime.md, December 2026); overlays are not.
 
 ## Critical files
 

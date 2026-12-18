@@ -20,8 +20,10 @@ The source disks are hashed before and after each run.
       file instead, each of its lines must occur in the session output.
   tools/pult.py run SRC [--translator IMG] [--cc IMG] [--keep-log LOG] [-- options]
       Compile and run SRC. A .c file is compiled with `си нов`: the archive
-      also gets СИ (build/si.img, made by tools/mksi.py) and the compiler
-      СИТРАН (--cc, default build/cc.img). A .pas file is compiled with
+      also gets СИ (build/si.img, made by tools/mksi.py), the compiler
+      СИТРАН (--cc, default build/cc.img) and the runtime СИАДС
+      (build/siads.img, made by tools/mkrt.py), and an empty 2-zone file
+      ДАН for programs to write. A .pas file is compiled with
       `пас нов`; with --translator, IMG is first written over u40 0101- of a
       private copy of 2248, so `пас` runs that translator.
       Prints the program output (see extract()).
@@ -211,7 +213,8 @@ class Session:
             sys.exit(f"{src}: {r.stderr.decode(errors='replace')}")
         if len(r.stdout) > ARCHIVE_SRC_MAX * ZONE_BYTES:
             sys.exit(f"{src}: {len(r.stdout)} GOST bytes exceed {ARCHIVE_SRC_MAX:o} zones")
-        images = [(name, Path(f).read_bytes()) for name, f in files]
+        images = [(name, f if isinstance(f, bytes) else Path(f).read_bytes())
+                  for name, f in files]
         out = self.dispak("дай новарх,50,100,вася\nарх вася,50,100,100\nз нов(30)\n"
                           + "".join(f"з {name}({len(data) // ZONE_BYTES:o})\n"
                                     for name, data in images)
@@ -256,7 +259,8 @@ def build(args):
     src = Path(args.src)
     c = src.suffix == ".c"                   # cc.c is compiled by СИ with --cc
     with Session(None if c else args.translator) as s:
-        files = [("си", BUILD / "si.img"), ("ситран", Path(args.cc or BUILD / "cc.img"))] if c else []
+        files = [("си", BUILD / "si.img"), ("ситран", Path(args.cc or BUILD / "cc.img")),
+                 ("сиадс", BUILD / "siads.img")] if c else []
         n = s.put_source(src, files)
         cmd = "си" if c else "пас"
         out = s.dispak(f"арх вася,50,100\n{cmd} нов - па зонгп 500300 20\n" + "\n" * 8
@@ -302,7 +306,9 @@ def run_one(src, translator=None, options=(), timeout=60, log=None, cc=None):
     over the installed one."""
     c = Path(src).suffix == ".c"
     with Session(None if c else translator) as s:
-        files = [("си", BUILD / "si.img"), ("ситран", cc or BUILD / "cc.img")] if c else []
+        files = [("си", BUILD / "si.img"), ("ситран", cc or BUILD / "cc.img"),
+                 ("сиадс", BUILD / "siads.img"),
+                 ("дан", bytes(2 * ZONE_BYTES))] if c else []   # for fopen(..., "w")
         s.put_source(src, files)
         cmd = " ".join(["си нов" if c else "пас нов", *options])
         # empty lines answer the runtime's paging prompt «ИДТИ?»

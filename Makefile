@@ -3,7 +3,7 @@
 PULT = python3 tools/pult.py
 
 .PHONY: all baseline test checkdriver checkcapacity checkself clean
-all: build/cc.img build/si.img
+all: build/cc.img build/si.img build/siads.img
 
 build/cc.img: cc.pas tools/togost.c tools/pult.py
 	$(PULT) build cc.pas -o $@
@@ -15,12 +15,16 @@ build/cc.img: cc.pas tools/togost.c tools/pult.py
 build/si.img: tools/mksi.py
 	python3 tools/mksi.py -o $@
 
+# СИАДС: АДСИС with printf and files in place of its Pascal-only parts
+build/siads.img: siads.itm tools/mkrt.py
+	python3 tools/mkrt.py
+
 baseline:
 	mkdir -p build
 	git show pasauto-92d39cb:cc.pas > build/baseline.pas
 	$(PULT) build build/baseline.pas -o build/baseline.img --expect tests/baseline-diff.txt
 
-test: build/cc.img build/si.img
+test: build/cc.img build/si.img build/siads.img
 	$(PULT) test
 
 # `си` without СИТРАН, комп overrides, and building СИТРАН inside ПУЛЬТ
@@ -35,7 +39,7 @@ cc.c: cc.pas ccidioms.c tools/p2c.py tools/ccfix.py
 	python3 tools/p2c.py
 	python3 tools/ccfix.py
 
-build/cc-c.img: cc.c build/cc.img build/si.img
+build/cc-c.img: cc.c build/cc.img build/si.img build/siads.img
 	$(PULT) build cc.c --cc build/cc.img -o $@
 
 checkself: build/cc-c.img
