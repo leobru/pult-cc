@@ -1037,12 +1037,53 @@ class P2C:
             w = self.expr()[0]
         return e, ty, w, tok
 
+    def write_printf(self, args, ln):
+        """write(a, b, ...) of several arguments: one printf, the literals in
+        its format; x:0 is %d, a char %c, a string variable %s. СИАДС's
+        printf reads % and the conversion letters in GOST, so in an ITM
+        (a0) literal they are octal escapes, which СИ takes as written in
+        every encoding. Literals alone make one putstr."""
+        encs = {t0.enc for e, ty, w, t0 in args if t0.k == 'str'}
+        assert len(encs) <= 1, 'write with literals of both encodings'
+        enc = encs.pop() if encs else 1
+        conv = {'d': '%d', 'c': '%c', 's': '%s'} if enc else \
+               {'d': '\\126\\077', 'c': '\\126\\061', 's': '\\126\\110'}
+        pieces, rest = [], []                  # (text, is a literal's)
+        for e, ty, w, t0 in args:
+            if w is not None:
+                assert w.strip() == '0', 'write with a width other than 0'
+                pieces.append((conv['d'], False))
+                rest.append(e)
+            elif t0.k == 'str' and e == self.lit(t0)[0]:      # a literal
+                pre = f'\x00{t0.enc}'
+                pieces.append((self.lit(t0, 'str')[0][len(pre) + 1:-1], True))
+            else:
+                pieces.append((conv['s' if ty == 'str' else 'c'], False))
+                rest.append(e)
+        if ln:
+            pieces.append(('\\n', True))
+        if not rest:                    # chunks of at most 400 characters,
+            chunks = ['']               # for cc.c's lines under 512
+            for p, _ in pieces:         # (not inside an escape \ooo)
+                for t in re.findall(r'\\[0-7]{3}|\\.|.', p):
+                    if len(chunks[-1]) + len(t) > 400:
+                        chunks.append('')
+                    chunks[-1] += t
+            calls = [f'putstr(\x00{enc}"{c}")' for c in chunks]
+            return calls[0] if len(calls) == 1 else '{ ' + '; '.join(calls) + '; }'
+        # a % of a GOST literal is printf's own: %%; an ITM % is another code
+        fmt = ''.join(p.replace('%', '%%') if lit and enc else p for p, lit in pieces)
+        return f'printf(\x00{enc}"{fmt}", {", ".join(rest)})'
+
     def call_stmt(self):
         tok = self.next()
         nm = norm(tok.v)
         if nm in (norm('write'), norm('writeln')):
+            args = self.args()
+            if len(args) > 1:
+                return self.write_printf(args, nm == norm('writeln'))
             parts = []
-            for e, ty, w, t0 in self.args():
+            for e, ty, w, t0 in args:
                 if w is not None:
                     parts.append(f'printi({e})')
                 elif ty == 'str' or (ty is ALFA and e.lstrip().endswith("'") and len(t0.v) > 1):

@@ -199,6 +199,36 @@ def idioms(s):
     return s
 
 
+MAXLINE = 500
+
+
+def wrap(s):
+    """Lines of cc.c stay under 512 characters: a longer one is broken at
+    the last space outside a literal before MAXLINE, the rest indented 4
+    more (p2c's long conditions, as getT's keyword test)."""
+    out = []
+    for line in s.split('\n'):
+        while len(line) > MAXLINE:
+            cut, q = None, None
+            for k, c in enumerate(line[:MAXLINE]):
+                if q:
+                    if c == '\\':
+                        continue
+                    if c == q and line[k - 1] != '\\':
+                        q = None
+                elif c in '"\'':
+                    q = c
+                elif c == ' ' and line[:k].strip():
+                    cut = k
+            if cut is None:
+                break
+            ind = len(line) - len(line.lstrip()) + 4
+            out.append(line[:cut].rstrip())
+            line = ' ' * ind + line[cut:].lstrip()
+        out.append(line)
+    return '\n'.join(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -224,6 +254,7 @@ def main():
                 sys.exit(f'fix {k}: {n} matches for {old.pattern[:70]!r}')
     s = s.replace('/* cc.c: СИ in C, translated from cc.pas by tools/p2c.py and then by hand */',
                   '/* cc.c: СИ in C, made from cc.pas by tools/p2c.py and tools/ccfix.py */')
+    s = wrap(s)
     left = s.count('FIXME')
     Path(args.o).write_text(s)
     print(f'{args.o}: {s.count(chr(10))} lines, {left} FIXME left')

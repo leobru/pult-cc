@@ -433,11 +433,7 @@ void fatal(int i)
   if (i == 0)
     putstr(/*=A1*/ "ВСТРЕТИЛСЯ КОНЕЦ ФАЙЛА");
   else
-    {
-      putstr("ОБНАРУЖЕНО ");
-      printi(errcnt);
-      putstr(" ОШИБ.");
-    }
+    printf("ОБНАРУЖЕНО %d ОШИБ.", errcnt);
   putchar('\n');
   asm("ПБ76002=,");                      /* back to ПУЛЬТ */
 }
@@ -450,7 +446,7 @@ void wVyx(int i)
 void wZ(int i, int k)
 {
   int j;
-  { putchar('Z'); printi(i * 10 + k); putstr(":РА3=ВИ13,Z"); printi(i * 10 + k); putstr("U:17ПИ13=ВМ16,ВМ"); printi(i); }
+  printf("Z\126\077:РА3=ВИ13,Z\126\077U:17ПИ13=ВМ16,ВМ\126\077", i * 10 + k, i * 10 + k, i);
   for (j = 1; j <= k + 3; j++)
     {
       if ((j & 1))
@@ -458,13 +454,13 @@ void wZ(int i, int k)
       else
         putchar(',');
       if (j <= k)
-        { putstr("ВМ"); printi(i + j); }
+        printf("ВМ\126\077", i + j);
       else
         if (j == k + 1)
-          { putstr("13ЗЧ"); printi(k + 2); }
+          printf("13ЗЧ\126\077", k + 2);
         else
           if (j == k + 2)
-            { putstr("13ПИ"); printi(i); }
+            printf("13ПИ\126\077", i);
           else
             putstr("14ПБ");
     }
@@ -521,11 +517,11 @@ void P3330(void)
   /* link) by Э75, which stores a word as an instruction (a word stored by ЗЧ */
   /* is a number, and dispak stops at its execution, АВОСТ 024, as the */
   /* machine did); RI reads page 34 again. Not found: 76006's message, and */
-  /* back to ПУЛЬТ */
+  /* back to ПУЛЬТ. ZRN and ZRA are read through ИА: in a large program */
+  /* they lie past 07777, which a short address cannot reach */
   if (rtUse)
     {
-      putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=3ПВZR,15ПВRI=,СЧ=1ЗЧLI,14ПИ16=ПБRО,");
-      { putstr("ZR:ИА57770=СЧ,ЗЧ77770=СЧZRN,ЗЧ77771=СЧZRA,ЗЧ77772=СЧ,"); putstr("ЗЧ77773=ЗЧ77774,11ПВ76006=,ПБZRF=,15ПА70000=,ZR1:15СЧ=У0ZR3,"); putstr("УИ11=СД130,УИ12=15СА1,ZR2:15СЧ=11Э075,11СА1=15СА1,12КЦZR2=ПБZR1,"); putstr("ZR3:3ПБ=,ZRF:1ПИ15=16ПВ76005,ПБ76002=,С;ZRN:1422404011030417,"); putstr("ZRA:70000,К;"); }
+      putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=3ПВZR,15ПВRI=,СЧ=1ЗЧLI,14ПИ16=ПБRО,ZR:ИА57770=СЧ,ЗЧ77770=ИАZRN,СЧ=ЗЧ77771,ИАZRA=СЧ,ЗЧ77772=СЧ,ЗЧ77773=ЗЧ77774,11ПВ76006=,ПБZRF=,15ПА70000=,ZR1:15СЧ=У0ZR3,УИ11=СД130,УИ12=15СА1,ZR2:15СЧ=11Э075,11СА1=15СА1,12КЦZR2=ПБZR1,ZR3:3ПБ=,ZRF:1ПИ15=16ПВ76005,ПБ76002=,С;ZRN:1422404011030417,ZRA:70000,К;");
     }
   else
     putstr("Z1:РА3=СЧ5,УИ1=1ПИ17,1ПИ13=15ПВRI,СЧ=1ЗЧLI,14ПИ16=ПБRО,");
@@ -1863,7 +1859,8 @@ void programme(unsigned *a21, struct ident **a22)
       {
         getId();
         tokKind = tkWord;
-        if (((((((((((((((((((((((((tok == kint)) || ((tok == kchar))) || ((tok == kvoid))) || ((tok == kstruc))) || ((tok == ktyped))) || ((tok == kif))) || ((tok == kelse))) || ((tok == kwhile))) || ((tok == kdo))) || ((tok == kfor))) || ((tok == kret))) || ((tok == kbreak))) || ((tok == kcont))) || ((tok == kswit))) || ((tok == kcase))) || ((tok == kdefau))) || ((tok == ksizeo))) || ((tok == kenum))) || ((tok == kgoto))) || ((tok == kasm))) || ((tok == kunion))) || ((tok == kunsig))) || ((tok == kfloat))) || ((tok == kdoubl)))
+        if (((((((((((((((((((((((((tok == kint)) || ((tok == kchar))) || ((tok == kvoid))) || ((tok == kstruc))) || ((tok == ktyped))) || ((tok == kif))) || ((tok == kelse))) || ((tok == kwhile))) || ((tok == kdo))) || ((tok == kfor))) || ((tok == kret))) || ((tok == kbreak))) || ((tok == kcont))) || ((tok == kswit))) || ((tok == kcase))) || ((tok == kdefau))) || ((tok == ksizeo))) || ((tok == kenum))) || ((tok == kgoto))) || ((tok == kasm))) || ((tok == kunion))) || ((tok == kunsig))) ||
+            ((tok == kfloat))) || ((tok == kdoubl)))
           goto L3;
         tokKind = tkIdent;
         known = F;
@@ -7664,9 +7661,8 @@ void programme(unsigned *a21, struct ident **a22)
       ГГ(/*=A0*/ 'ПВ;``К');
     else
       ГГ('В;` `К');
-    putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,");
-    putstr("РRNТF=74035,РUТС=74040,FРRNТ=74042,GЕТС=74055,FОРЕN=74064,FСLОS=74066,");
-    putstr("Н;КД,К;");
+    { putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,С");
+        putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,РRNТF=74035,РUТС=74040,FРRNТ=74042,GЕТС=74055,FОРЕN=74064,FСLОS=74066,Н;КД,К;"); }
     programme(&v33, &prog);
     P3330();
     /* ВЫХ, ВЫХi: return from a C function of level 2, i with the result in A, */
@@ -7687,10 +7683,10 @@ void programme(unsigned *a21, struct ident **a22)
             for (k = m; k >= 1; k--)
               {
                 wVyx(i);
-                { putchar('S'); printi(k); putstr(":13ИК"); printi(k + 2); putchar('='); printi(i + k); putstr("ПА,"); }
+                printf("S\126\077:13ИК\126\077=\126\077ПА,", k, k + 2, i + k);
               }
             wVyx(i);
-            { putstr(":РА3=13ПИ17,13ИК2="); printi(i); putstr("ПА,13ИК=13ПА,17ИК1=ПБ,"); }
+            printf(":РА3=13ПИ17,13ИК2=\126\077ПА,13ИК=13ПА,17ИК1=ПБ,", i);
           }
         i = i + 1;
       }
@@ -7700,9 +7696,9 @@ void programme(unsigned *a21, struct ident **a22)
     /* back. SJ: A = jb, returns 0. LJ: A = jb, the value on the stack (0 */
     /* gives 1); it loads the registers through C, which leaves A alone */
     if (sjUse)
-      { putstr("SJ:УИ14=ВИ13,14ЗЧ=ВИ17,14ЗЧ1=ВИ16,14ЗЧ2=ВИ2,14ЗЧ3=ВИ3,"); putstr("14ЗЧ4=ВИ4,14ЗЧ5=ВИ5,14ЗЧ6=ВИ6,14ЗЧ7=ВИ7,14ЗЧ10=СЧ,РА3=16ПБ,"); }
+      putstr("SJ:УИ14=ВИ13,14ЗЧ=ВИ17,14ЗЧ1=ВИ16,14ЗЧ2=ВИ2,14ЗЧ3=ВИ3,14ЗЧ4=ВИ4,14ЗЧ5=ВИ5,14ЗЧ6=ВИ6,14ЗЧ7=ВИ7,14ЗЧ10=СЧ,РА3=16ПБ,");
     if (ljUse)
-      { putstr("LJ:УИ14=17СЧ,СР=У1LJ1,15ПА1=ВИ15,LJ1:14ИК=13ПА,14ИК1=17ПА,"); putstr("14ИК3=2ПА,14ИК4=3ПА,14ИК5=4ПА,14ИК6=5ПА,14ИК7=6ПА,14ИК10=7ПА,"); putstr("РА7=14ИК2,ПБ=,"); }
+      putstr("LJ:УИ14=17СЧ,СР=У1LJ1,15ПА1=ВИ15,LJ1:14ИК=13ПА,14ИК1=17ПА,14ИК3=2ПА,14ИК4=3ПА,14ИК5=4ПА,14ИК6=5ПА,14ИК7=6ПА,14ИК10=7ПА,РА7=14ИК2,ПБ=,");
     /* each function's entry and exit, now that the helpers are defined */
     if (fnN > 0)
       {
@@ -7714,14 +7710,14 @@ void programme(unsigned *a21, struct ident **a22)
             m = (fnF[i - 1]) % 4;
             /* the registers saved */
             ГГ(pfx('Z', fnL[i - 1]));
-            { putstr(":Z"); printi(k * 10 + m); }
+            printf(":Z\126\077", k * 10 + m);
             if ((fnF[i - 1]) % 8 >= 4)
               putchar('U');
             { ГГ(','); ГГ(pfx('X', fnL[i - 1])); }
             putchar(':');
             wVyx(k);
             if (m > 0)
-              { putchar('S'); printi(m); }
+              printf("S\126\077", m);
             putchar(icomma);
             i = i + 1;
           }
@@ -7756,8 +7752,7 @@ void programme(unsigned *a21, struct ident **a22)
     printOct(withSp(prog->nm));
     putchar(icomma);
     printOct(getDate());
-    putchar(icomma);
-    putstr("Н;5,Л;ДХ,Н;7,К;10ПВУРЕГ=");
+    printf("\126\061Н;5,Л;ДХ,Н;7,К;10ПВУРЕГ=", icomma);
     ГГ(utc);
     putSep();
     putstr("10СА-10=10ПБАД,");

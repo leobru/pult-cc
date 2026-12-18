@@ -8,7 +8,7 @@ in the current archive:
 |---|---|---|
 | СИ | 1 | the driver: a copy of ПАСК (2248:01050) with 9 words changed, build/si.img |
 | СИТРАН | 7 (December 2026; grows with cc.pas) | the C translator, the image of cc.pas, build/cc.img |
-| СИАДС | 1 | the СИ runtime, build/siads.img (doc/runtime.md); only programs that call printf or the file functions read it |
+| СИАДС | 1 | the СИ runtime, build/siads.img (doc/runtime.md); programs that call printf or the file functions read it, and so does a СИТРАН built from cc.c, which prints with printf |
 
 No system volume is changed, so `пас` and every other command stay as
 they are.
