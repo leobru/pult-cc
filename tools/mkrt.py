@@ -45,13 +45,14 @@ DISPAK = os.environ.get("DISPAK", "dispak")
 # What stays: СПЛ, СПТ (74666-74714) and 74654, which ПАСК calls; 75074
 # (real printing reads it); 75245-75250 (75255 prints 75250); 75317-75350
 # and the slots 74071, 74100: OWA (74102), which СБОЙ's dump calls, prints
-# through them, as WA does; 75416-75417 (boolean printing); 75673-75674;
-# 75273-75274 (G75273, the return of 75323); 75770-75777, where ПАСК keeps
-# a word (75777). tools/mkrt.py --refs
+# through them, as WA does; 75273-75274 (G75273, the return of 75323);
+# 75770-75777, where ПАСК keeps a word (75777). 75416-75417 (the boolean
+# texts) and 75673-75674 are free: only freed code read them.
+# tools/mkrt.py --refs
 FREE = [(0o74362, 0o74653), (0o74655, 0o74665), (0o74715, 0o75073),
         (0o75241, 0o75244), (0o75270, 0o75272), (0o75275, 0o75300),
         (0o75314, 0o75316),
-        (0o75400, 0o75415), (0o75650, 0o75672), (0o75675, 0o75767),
+        (0o75400, 0o75417), (0o75650, 0o75767),
         (0o75236, 0o75237)]                     # DISPOSE's lists
 # the vector slots of those entries, and of 74013 and 74015, which only
 # the typed files and RC call
@@ -147,12 +148,16 @@ def assemble(src):
         r = subprocess.run(["timeout", "120", DISPAK, str(job)], capture_output=True)
     out = r.stdout.decode("utf-8", errors="replace")
     errs = [l for l in out.splitlines() if "ОШИБКА" in l]
-    words = {}
+    words, twice = {}, []
     for line in out.splitlines():
         m = WORD.search(line)
         if m:
             g = m.groups()
+            if int(g[0], 8) in words:           # a block ran into the next
+                twice.append(g[0])
             words[int(g[0], 8)] = half(*g[1:4]) << 24 | half(*g[4:7])
+    if twice:
+        sys.exit("mkrt: words placed twice: " + " ".join(twice))
     end = re.findall(r"^ *(\d{5}): \d\d 074", out, re.M)
     if errs or not end or end[-1] != "00100":
         sys.exit("mkrt: АИТМ failed\n" + "\n".join(errs) + "\n" + out[-3000:])

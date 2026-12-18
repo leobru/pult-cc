@@ -421,7 +421,7 @@ globals are words 013 and up of this frame (the start-up clears from
 | М3, М4 | the display for levels 3 and 4; register pointers of a function of a lower level | kept: a callee of their level saves them as its display (word 2), one of a lower level as register pointers (words 3..5) |
 | М5..М7 | register pointers (`register struct T *p`, register parameters) and `asm`: a function of level L uses M(L+1)..M(L+3); functions nest at most to level 4, so М5..М7 are never display registers | kept: a callee that sets them saves them in words 3..5 (`Zik`), and `ВЫХiSk` restores them |
 | М10 | the program's start-up (`10 ПВ УРЕГ`) and the base register of pasauto's base-relative code, which СИ does not offer; compiled C code does not use it | kept: nobody changes it |
-| М11 | not used by compiled C code (the Pascal back end's record constructor kept its target here) | kept |
+| М11 | not used by compiled C code (the Pascal back end's record constructor kept its target here) | lost: АДСИС's integer and real writers set it (`printi`, printf's `%d` and `%e`) |
 | М12 | scratch: the source of a struct copy (`12 ИА 15 СЧ …`), the minus length for `ГТ` when printing a string, the size for `malloc` (АДСИС's `АL`) | lost |
 | М13 | the current function's frame; АДСИС's routines use it too | kept: `ВЫХ` restores it from word 0 |
 | М14 | the link of the entry helpers (`14 ПВ Z…`) and of the byte helpers `ЛБ` and `ЗБ`; the target of a call through a computed pointer; the address `malloc` stores into | lost |
@@ -443,8 +443,12 @@ A program may call `printf`, `fprintf`, `fopen`, `fclose`, `getc`,
 They are not built-ins: they are file-level functions of СИАДС, the СИ
 variant of АДСИС (doc/runtime.md), which the program loads at its start
 from the archive file СИАДС.
-- `printf(fmt, ...)` and `fprintf(f, fmt, ...)`: `%d`, `%o` (the whole
-  word), `%c`, `%s` and `%%`, with a width and the flags `-` and `0`.
+- `printf(fmt, ...)` and `fprintf(f, fmt, ...)`, after pas2c's printf:
+  `%d`, `%o` (the whole word), `%c`, `%s`, `%e` and `%f` (both
+  exponential) and `%%`. A width may be `*`; a precision is used by `%e`
+  and `%f`; `l` and `h` are skipped; a 0 before the width zero-fills
+  `%o`. There is no `-` flag. An unknown conversion is printed with its
+  `%`.
 - `fopen(name, mode)`: `name` is an archive file of the current archive
   (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
   file's beginning and stays within its zones. Up to 3 files are open at

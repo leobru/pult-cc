@@ -6,7 +6,7 @@ int main()
     FILE *f, *g;
     int c, n, lines, sum;
     f = fopen("дан", "w");
-    fprintf(f, "first %d %s\n", 12, "line");
+    fprintf(f, "first %d %s%4d\n", 12, "line", 7);
     for (n = 0; n < 7000; n++) {
         putc('0' + n % 10, f);
         if (n % 70 == 69) putc('\n', f);

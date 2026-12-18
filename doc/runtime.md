@@ -30,9 +30,10 @@ Two checks found the ranges below.
   - СБОЙ 77617: the GOST→ITM table;
   - ПАСК 01031: a constant after a jump.
   
-  The other two are АДСИС's byte output by flag (75306, 75310), whose file
-  branch jumps to 74715. Only a Pascal write to a typed file sets that
-  flag.
+  The other two are АДСИС's byte output to a TEXT file (75306, 75310),
+  which jumps to 74715, PF's entry. printf uses it on purpose: its `%d`
+  and `%e` go through АДСИС's file writers, and the runtime's shim now
+  sits at 74715 (see "printf").
 
 | range | was |
 |---|---|
@@ -41,11 +42,14 @@ Two checks found the ranges below.
 | 75241-75244 | OV, the index error (СИ never checks bounds) |
 | 75270-75272, 75275-75300, 75314-75316 | width printing of characters, alfa and booleans |
 | 75400-75415 | RC, the exit through the frames |
+| 75416-75417 | the texts `  TRUE` and ` FALSE` of boolean printing (freed above) |
 | 75650-75672 | REAL comparisons with a tolerance (СР, АВ, ОВ; СИ compares reals itself) |
+| 75673-75674 | two words that nothing kept refers to |
 | 75675-75767 | BIND (Ф), RSR, the sets |
 | 75236-75237 | DISPOSE's lists |
 
-That makes 414 words; the runtime uses 397 of them. The vector slots of the
+That makes 418 words, and the runtime uses all of them; mkrt.py also
+stops if a block runs into the next one. The vector slots of the
 entries given up jump to АДСИС's error entry 74010. What stays, and why:
 - **СПЛ/СПТ (74666-74714) and 74654:** ПАСК calls them.
 - **75074:** real printing reads it.
@@ -54,8 +58,6 @@ entries given up jump to АДСИС's error entry 74010. What stays, and why:
   which СБОЙ's crash dump calls, sets М14 to OWS and prints through it; WA
   does the same through WS.
 - **75273-75274:** the return of that printer (75323).
-- **75416-75417:** boolean printing reads them.
-- **75673-75674.**
 - **The tail 75770-75777:** ПАСК reads and writes 75777. The other words
   are a small zone loader left in the image, which jumps to 7. While the
   start-up still copied through М14, Z1 returned to 75770, and that loader
@@ -107,8 +109,10 @@ cc.pas). Their labels are vector entries, which the header defines:
   link words reserved, the first pushed and the second in A; `printf`'s
   extras below the frame, first just below.
 - An entry pops what the caller pushed for the named parameters, returns
-  through М16 in integer mode with the result in A, and keeps М1-М11 and
-  М13. М12, М14, М15 and М16 are lost, as after any C call.
+  through М16 in integer mode with the result in A, and keeps М1-М10 and
+  М13. М11 is lost too: printf's `%d` and `%e` call АДСИС's WI and WR,
+  which set it, as СИ's `printi` (OWI) always did; compiled C does not
+  use it. М12, М14, М15 and М16 are lost, as after any C call.
 - Like АДСИС, the runtime works in cells of its own page and is not
   reentrant.
 
@@ -117,17 +121,49 @@ names is an error (ОПИС=1), as for a function defined twice.
 
 ## printf
 
-- `%d`, `%o`, `%c`, `%s` and `%%`, with a width and the flags `-` (left)
-  and `0` (zeros after the sign).
-- Any other character after `%` is printed as itself.
-- `%d` makes digits from the right, each by a real division by 10
-  (АДСИС's R and TR); a remainder of 10 or more corrects the quotient.
-- `%o` prints the whole word, so −1 is `37777777777777`.
-- `%s` reads bytes up to 0377, with a copy of the program's `ЛБ` (the
-  reciprocal of 6). The format and the strings must be GOST, the default
-  encoding.
-- A line end prints the line with `РR`. РR loses М12, М14 and М15, so the
-  runtime keeps its link М14 across it.
+After pas2c's printf (pas2c-metamorph/libc/printf.madlen): the format is
+read once, and the conversions that АДСИС can do are handed to it, as
+pas2c hands them to its C/W* writers.
+- **Syntax:** `%`, then digits for a width, or `*` for the next
+  argument; `.` and digits (or `*`) for a precision. `l`, `L`, `h` and
+  `H` are skipped, since every argument is one word. A 0 before any width
+  digit is the fill flag, which only `%o` reads. There is no `-` flag.
+- **`%d`** pushes the width and calls WI (74075), АДСИС's integer writer
+  to a TEXT file, with М15 at a descriptor of the runtime's own (ФДЕ). WI
+  puts each byte in ФДЕ's buffer word and jumps to 74715, where the shim
+  hands the byte to the runtime's character output: OUTPUT, or the FILE
+  of fprintf. So the same routine serves both. WI pads with blanks on the
+  left, and a field too narrow is widened.
+- **`%e`, `%f`** push the width (14 if none) and the precision (4 if
+  none), and call WR (74076) the same way. АДСИС prints reals only in
+  the exponential form, so `%f` prints as `%e`.
+- **`%o`** counts its digits first, as pas2c does: with bit 1 set (zero
+  has a digit), `ВН` gives n, the place of the highest bit, and
+  (51 − n)/3 by a multiply with the reciprocal of 3. Then blanks (or
+  zeros after a 0) up to the width, then the digits from the left. −1 is
+  `37777777777777`.
+- **`%c`** pads with blanks to the width.
+- **`%s`** with a width counts the string first. Strings end at 0377.
+- **`%%`** prints `%`. Any other character after `%` prints `%` and that
+  character, and uses no argument.
+- printf returns 0.
+
+**Bytes.** pas2c's printf divides a byte address by 6 (C/LDAR) for every
+byte. СИАДС divides once, when a string starts (`ДКУ`: q = p·(1/6), the
+byte k = p − 6q, and the word q is shifted left by 8k). `ДНБ` then gives
+the next byte: one shift into Y, and a new word every six bytes. The
+format and `%s` each have such a cursor, and so does `fopen` for its
+mode and name.
+
+A line end prints the line with `РR`. РR loses М12, М14 and М15, so the
+runtime keeps its link М14 across it.
+
+**Cost.** Compiling cc.c with the C-built translator (stopped before
+АИТМ, as tools/profile.py suggests) makes 265 printf calls with 1471
+format bytes and 294 `%d`. Against the printf of 34c5971, page 36 ran
+4,975,040 instructions instead of 4,979,023 (−3,983; −2,517 weighted).
+printf's own code fell from 100,376 to 67,789, but INTEGER (the real
+division per digit) grew by 21,703, and the shim costs 5,093.
 
 ## Files
 
@@ -163,9 +199,12 @@ names is an error (ОПИС=1), as for a function defined twice.
 
 ## Checks
 
-- tests/c/48_printf covers every conversion, flag and width, 0, 2^40−1
-  and its negative, `%o` of −1, and an unknown conversion.
-- tests/c/47_files writes the archive file ДАН past its first zone and
+- tests/c/48_printf covers every conversion with and without a width:
+  `*`, `l`, `h`, a precision, `%08o`, 0, 2^40−1 and its negative, `%o` of
+  −1, a field too narrow, and an unknown conversion. It also checks that
+  register pointers (М5..М7) live across `%d` and `%e`.
+- tests/c/47_files writes the archive file ДАН past its first zone
+  (`fprintf` with `%d` and a width goes through WI and the shim) and
   reads it back, reads its own source НОВ, and opens a missing name.
   tools/pult.py makes ДАН (2 zones) for every C run.
 - tests/c/49_copy copies НОВ into ДАН twenty times with `getc` and `putc`

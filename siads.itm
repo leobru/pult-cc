@@ -39,153 +39,182 @@
 Н;74103,К;РА3=ПБЖОШ,                  % was OWB
 %
 % ---- printf ----
+% After pas2c's printf.madlen (pas2c-metamorph/libc): flags and a width,
+% * from the next argument, .precision, L and H ignored; %d and %e/%f
+% handed to АДСИС's writers (OWI, OWR, or WI, WR for a file); %o counts
+% its digits first; an unknown %x prints % and goes on at x.
 Н;74362,К;
-% byte at the byte address A, as the program's ЛБ: q = A/6 by the
-% reciprocal, the byte is word q >> (40 - 8(A - 6q)) & 0377; link М14
-ДЛБ:РА3=17ЗЧ,
-АУДИН6=17ЗЧ,
-СД77=17АС-1,
-СД77=17ОВ-2,
-СД75=ОВБ40,
-17ЗЧ=17ИК-2,
-СЧ=17ИК-1,
-СД100=ЛУБ377,
-17СА-3=14ПБ,
+% The byte cursor. pas2c's C/LDAR divides by 6 with the reciprocal for
+% every byte; here a string is divided once. ДКУ sets the cursor at the
+% byte address A; ДНБ gives the next byte. ЧКА is the next word's address,
+% ЧКС the word with the next byte at bits 48-41, ЧКН the bytes left in it.
+% Link М14.
+ДКУ:РА3=ЗЧЧТМ,
+АУДИН6=ЗЧЧКА,                         % q = p/6
+СД77=АСЧКА,                           % 3q
+СД77=ОВЧТМ,                           % k = p - 6q
+ЗЧЧТМ=СД75,                           % 8k
+ОВ=ЗЧЧКС,                             % -8k
+ИКЧКА=СЧ,                             % the word q
+ИКЧКС=СД100,                          % byte k to the top
+ЗЧЧКС=СЧБ6,
+АВЧТМ=ЗЧЧКН,
+СЧЧКА=АСЕД,
+ЗЧЧКА=14ПБ,
+ДНБ:СЧЧКН=У1ДН1,
+ИКЧКА=СЧ,                             % the next word
+ЗЧЧКС=СЧЧКА,
+РА3=АСЕД,
+ЗЧЧКА=СЧБ6,
+ДН1:РА3=АВЕД,
+ЗЧЧКН=СЧЧКС,
+СД70=ЗЧЧКС,
+МР=14ПБ,                              % the byte shifted out
+% the next argument, the first just below the frame; link М14
+ДАР:СЧЧАП=УИ15,
+РА3=АВЕД,
+ЗЧЧАП=15СЧ,
+14ПБ=,
 % fprintf(f, fmt, ...): f pushed over the 6 link words, the extras below
-ЕФП:ЗЧЧФМ=17СЧ-1,
+ЕФП:ЗЧЧТМ=17СЧ-1,
 ЗЧЧДС=ВИ17,
 АВБ10=ЗЧЧАП,
-17СА-7=ПБДФМ,
+17СА-7=ПБДФ1,
 % printf(fmt, ...): the first extra is below the stack top
-ЕПЧ:ЗЧЧФМ=ВИ17,
+ЕПЧ:ЗЧЧТМ=ВИ17,
 АВЕД=ЗЧЧАП,
 СЧ=ЗЧЧДС,                             % to OUTPUT
 % the format: characters to ДВС, % conversions
-ДФМ:ВИ16=ЗЧЧВЗ,
-ДЦ:СЧЧФМ=14ПВДЛБ,
-ЗЧЧСИ=СЧЧФМ,
-АСЕД=ЗЧЧФМ,
-СЧЧСИ=СРБ377,
+ДФ1:ВИ16=ЗЧЧВЗ,
+СЧЧТМ=14ПВДКУ,
+ДЦ:14ПВДНБ=,
+ЗЧЧСИ=СРБ377,
 У0ДКН=СЧЧСИ,
 СРБ126=У0ДПР,                         % %
 СЧЧСИ=14ПВДВС,
 ПБДЦ=,
 ДКН:СЧЧВЗ=УИ16,
 СЧ=16ПБ,                              % returns 0
-% %[-][0][width]c: flags, width; no sign, an empty buffer
-ДПР:СЧ=ЗЧЧФЛ,
-ЗЧЧНУ=ЗЧЧШИ,
-ЗЧЧЗН=ЗЧЧДЛ,
-ДП1:СЧЧФМ=14ПВДЛБ,
-ЗЧЧСИ=СЧЧФМ,
-АСЕД=ЗЧЧФМ,
-СЧЧСИ=СРБ13,
-У1ДП2=СЧЕД,                           % -: left-justified
-ЗЧЧФЛ=ПБДП1,
-ДП2:СЧЧСИ=У1ДП3,
-СЧЧШИ=У1ДП4,                          % 0 in a width
-СЧЕД=ЗЧЧНУ,                           % 0 first: zeros in front
+% after %: no width, no fill flag, the precision 4 (. makes it 0), the
+% digits going to the width (ЧЦЛ: the cell they go to)
+ДПР:СЧ=ЗЧЧШИ,
+ЗЧЧНУ=СЧБ4,
+ЗЧЧПР=15ПАЧШИ,
+ВИ15=ЗЧЧЦЛ,
+ДП1:14ПВДНБ=,
+ЗЧЧСИ=СРБ31,                          % *: the next argument
+У1ДП2=14ПВДАР,
+ИКЧЦЛ=ЗЧ,
 ПБДП1=,
-ДП3:РА3=СЧЧСИ,
-АВБ12=У0ДП5,                          % not a digit: the conversion
-ДП4:РА3=СЧЧШИ,
-СД77=ЗЧЧТМ,
-СД76=АСЧТМ,
-АСЧСИ=ЗЧЧШИ,                          % width*10 + digit
+ДП2:СЧЧСИ=СРБ16,                      % .: the precision follows
+У1ДП3=15ПАЧПР,
+ВИ15=ЗЧЧЦЛ,
+СЧ=ЗЧЧПР,
 ПБДП1=,
-ДП5:СЧЧСИ=СРБ77,
+ДП3:СЧЧСИ=СРБ104,                     % L: ignored
+У0ДП1=СЧЧСИ,
+СРБ55=У0ДП1,                          % H: ignored
+СЧЧСИ=У1ДП4,
+ИКЧЦЛ=СЧ,                             % 0: the fill flag, if the number
+У1ДП5=СЧЕД,                           % is still 0, else a digit
+ЗЧЧНУ=ПБДП1,
+ДП4:РА3=СЧЧСИ,
+АВБ12=У0ДП6,                          % not a digit: the conversion
+ДП5:РА3=ИКЧЦЛ,
+СЧ=СД77,
+ЗЧЧТМ=СД76,
+АСЧТМ=АСЧСИ,                          % the number*10 + the digit
+ИКЧЦЛ=ЗЧ,
+ПБДП1=,
+ДП6:СЧЧСИ=СРБ77,
 У0ДДЕ=СЧЧСИ,                          % d
 СРБ56=У0ДОК,                          % o
 СЧЧСИ=СРБ61,
 У0ДХР=СЧЧСИ,                          % c
 СРБ110=У0ДСТ,                         % s
-СЧЧСИ=14ПВДВС,                        % anything else, %% too: itself
+СЧЧСИ=СРБ45,
+У0ДЕ=СЧЧСИ,                           % e
+СРБ100=У0ДЕ,                          % f: as e (АДСИС prints reals so)
+СЧЧСИ=СРБ126,
+У0ДПЦ=СЧБ126,                         % %%: one %
+14ПВДВС=,                             % else a % first,
+ДПЦ:СЧЧСИ=14ПВДВС,                    % then the character itself
 ПБДЦ=,
-% %c: the character into the buffer
-ДХР:СЧЧАП=УИ15,
-АВЕД=ЗЧЧАП,
-15СЧ=ЗЧБУФ,
-СЧЕД=ЗЧЧДЛ,
-ПБДВД=,
-% %d: digits from the right, each by a real division by 10
-ДДЕ:СЧЧАП=УИ15,
-АВЕД=ЗЧЧАП,
-15СЧ=ЗЧЧЧС,
-АС=У0ДД1,                             % additive: the sign
-ОВ=ЗЧЧЧС,
-СЧЕД=ЗЧЧЗН,
-ДД1:СЧЧЧС=16ПВЖР,
-АДД10=16ПВЖТР,                        % q = x/10
-ЗЧЧЧА=СД77,
-ЗЧЧТМ=СД76,
-АСЧТМ=ОВЧЧС,                          % x - 10q
-ЗЧЧЦФ=АВБ12,
-У1ДД2=ЗЧЧЦФ,                          % 10 or more: q was one short
-СЧЧЧА=АСЕД,
-ЗЧЧЧА=,
-ДД2:СЧЧЦФ=ИКЧДЛ,
-ЗЧБУФ=СЧЧДЛ,
-АСЕД=ЗЧЧДЛ,
-СЧЧЧА=ЗЧЧЧС,
-У1ДД1=ПБДВД,
-% %o: the whole word, 3 bits a digit
-ДОК:СЧЧАП=УИ15,
-АВЕД=ЗЧЧАП,
-15СЧ=,
-ДО1:ЗЧЧЧС=ЛУБ7,
-ИКЧДЛ=ЗЧБУФ,
-РА3=СЧЧДЛ,
-АСЕД=ЗЧЧДЛ,
-СЧЧЧС=СД103,
-ЛС=У1ДО1,
-ПБДВД=,
-% %s: the length first, for the padding in front
-ДСТ:СЧЧАП=УИ15,
-АВЕД=ЗЧЧАП,
-15СЧ=ЗЧЧСТ,
-ДС1:РА3=СЧЧСТ,
-АСЧДЛ=14ПВДЛБ,
+% %d: the width pushed, the value in A, to WI, АДСИС's writer to a TEXT
+% file, with ФДЕ for the file: its bytes come to the shim at 74715, which
+% gives them to ДВС, to OUTPUT or the FILE
+ДДЕ:14ПВДАР=,
+ЗЧЧЧС=СЧЧШИ,
+17ЗЧ=15ПАФДЕ,
+СЧЧЧС=16ПВ74075,
+ПБДЦ=,
+% %e, %f: width (14 if none) and precision pushed, to WR, the same way
+ДЕ:14ПВДАР=,
+ЗЧЧЧС=СЧЧШИ,
+У1ДЕ2=СЧБ16,
+ДЕ2:17ЗЧ=СЧЧПР,
+17ЗЧ=15ПАФДЕ,
+СЧЧЧС=16ПВ74076,
+ПБДЦ=,
+% %c: blanks to the width, the character
+ДХР:14ПВДАР=,
+ЗЧЧЧС=СЧЧШИ,
+РА3=АВЕД,
+ЗЧЧПД=СЧБ17,
+ЗЧЧЗС=15ПВДЗП,
+СЧЧЧС=14ПВДВС,
+ПБДЦ=,
+% %s: through a cursor of its own (the format's kept in ЧПА..ЧПН); with a
+% width the string is counted first, for the blanks in front
+ДСТ:14ПВДАР=,
+ЗЧЧСТ=СЧЧКА,
+ЗЧЧПА=СЧЧКС,
+ЗЧЧПС=СЧЧКН,
+ЗЧЧПН=СЧЧШИ,
+У0ДС3=СЧ,
+ЗЧЧИН=СЧЧСТ,
+14ПВДКУ=,
+ДС1:14ПВДНБ=,
 СРБ377=У0ДС2,
-РА3=СЧЧДЛ,
-АСЕД=ЗЧЧДЛ,
-ПБДС1=,
-ДС2:РА3=СЧЧШИ,
-АВЧДЛ=ЗЧЧПД,
-СЧЧФЛ=У1ДС3,
-СЧБ17=ЗЧЧЗС,
-15ПВДЗП=,
-ДС3:СЧ=ЗЧЧИН,
-ДС4:РА3=СЧЧИН,
-АВЧДЛ=У0ДВ7,
-СЧЧСТ=АСЧИН,
-14ПВДЛБ=,
-14ПВДВС=,
 РА3=СЧЧИН,
 АСЕД=ЗЧЧИН,
-ПБДС4=,
-% the buffer, last character first (ЧДЛ of them), a - in front if ЧЗН,
-% padded to ЧШИ with spaces in front, zeros after the sign, or spaces after
-ДВД:РА3=СЧЧШИ,
-АВЧДЛ=АВЧЗН,
-ЗЧЧПД=СЧЧФЛ,
-У1ДВ3=СЧЧНУ,
-У1ДВ3=СЧБ17,
-ЗЧЧЗС=15ПВДЗП,
-ДВ3:СЧЧЗН=У0ДВ4,
-СЧБ13=14ПВДВС,
-ДВ4:СЧЧНУ=У0ДВ5,
-СЧЧФЛ=У1ДВ5,
-СЧ=ЗЧЧЗС,
-15ПВДЗП=,
-ДВ5:РА3=СЧЧДЛ,
-ДВ6:АВЕД=У1ДВ7,
-ЗЧЧИН=ИКЧИН,
-СЧБУФ=14ПВДВС,
-РА3=СЧЧИН,
-ПБДВ6=,
-ДВ7:СЧЧФЛ=У0ДЦ,
+ПБДС1=,
+ДС2:РА3=СЧЧШИ,
+АВЧИН=ЗЧЧПД,
 СЧБ17=ЗЧЧЗС,
 15ПВДЗП=,
+ДС3:СЧЧСТ=14ПВДКУ,
+ДС4:14ПВДНБ=,
+ЗЧЧСИ=СРБ377,
+У0ДС5=СЧЧСИ,
+14ПВДВС=,
+ПБДС4=,
+ДС5:СЧЧПА=ЗЧЧКА,
+СЧЧПС=ЗЧЧКС,
+СЧЧПН=ЗЧЧКН,
+ПБДЦ=,
+% %o, as pas2c's: bit 1 set (a zero has a digit), ВН gives n, the place
+% of the highest bit, and (51 - n)/3 by the reciprocal is the digits;
+% blanks, or zeros after a leading 0, to the width; then the digits from
+% the left, x >> 3i & 7
+ДОК:14ПВДАР=,
+ЗЧЧЧС=ЛСЕД,
+ВН=ОВБ63,
+АУДИН3=ЗЧЧИН,
+РА3=СЧЧШИ,
+АВЧИН=ЗЧЧПД,
+СЧБ17=ЗЧЧЗС,
+СЧЧНУ=У0ДО1,
+СЧ=ЗЧЧЗС,
+ДО1:15ПВДЗП=,
+РА3=СЧЧИН,
+АВЕД=ЗЧЧИН,
+СД77=АСЧИН,                           % 3(digits - 1)
+ДО2:ЗЧЧИН=СЧЧЧС,
+ИКЧИН=СД100,
+ЛУБ7=14ПВДВС,
+РА3=СЧЧИН,
+АВБ3=У0ДО2,
 ПБДЦ=,
 % ЧПД times the character ЧЗС; link М15
 ДЗП:РА3=СЧЧПД,
@@ -226,7 +255,9 @@
 Э070ЧДК=,
 СЧЧЗГ=УИ16,
 16ПБ=,
-С;БУФ:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+% the cursors (printf's and a string's), the shim's cells, and ФДЕ: the
+% Pascal descriptor of an unpacked TEXT whose buffer word is ЧФБ
+С;ЧПА:0,ЧПС:0,ЧПН:0,
 %
 % ---- files ----
 % A FILE is 6 words of the table ФТ: 0 the descriptor of its current zone
@@ -236,6 +267,17 @@
 % written. Page 33 (ПАСК's, which АДСИС reads back at the end) holds the
 % zone of one file, ЧВЛ.
 Н;74715,К;
+% PF's place. АДСИС's writers to a TEXT file (WI, WR: printf's %d, %e)
+% store each byte through the descriptor in М15 (СИМФЛ, 75304) and jump
+% here; with ФДЕ for the descriptor the byte is in ЧФБ. It goes to ДВС
+% (OUTPUT or the FILE ЧДС); back through М16 (which a file's Э70
+% loses), М12 kept
+ФШМ:ВИ16=ЗЧЧШВ,
+ВИ12=ЗЧЧ12,
+СЧЧФБ=14ПВДВС,
+СЧЧ12=УИ12,
+СЧЧШВ=УИ16,
+16ПБ=,
 % getc(f)
 ЕЧТ:ЗЧЧТФ=ВИ16,
 ЗЧЧВЗ=ИКЧТФ,
@@ -343,6 +385,7 @@
 ЗЧЧВЛ=,
 ФК6:СЧЧВЗ=УИ16,
 СЧ=16ПБ,
+С;ЧШВ:0,Ч12:0,ЧФБ:0,                  % the shim's
 %
 % fopen(name, mode): mode r or w; the name, at most 6 characters, is
 % looked up in the archive by СБОЙ's loader 76006 (only the descriptor:
@@ -352,23 +395,23 @@
 ЕОТ:ЗЧЧТМ=ВИ16,
 ЗЧЧВЗ=17СЧ-1,
 ЗЧЧСТ=17СА-7,
-СЧЧТМ=14ПВДЛБ,
-ЗЧЧСИ=СРБ107,
-У1ФО1=СЧЕД,                           % r
-ЗЧЧНУ=ПБФО2,
-ФО1:СЧЧСИ=СРБ113,
-У1ФОН=СЧБ2,                           % w
-ЗЧЧНУ=,
+СЧЧТМ=14ПВДКУ,
+14ПВДНБ=,
+СРБ107=У1ФО1,                         % r
+СЧЕД=ЗЧЧНУ,
+ПБФО2=,
+ФО1:СРБ14=У1ФОН,                      % w: r ^ 014
+СЧБ2=ЗЧЧНУ,
 ФО2:15ПАФТ=12ПА77776,                 % a free FILE, of 3
 ФО3:15СЧ4=У0ФО4,
 15СА6=12КЦФО3,
 ПБФОН=,
 ФО4:ВИ15=ЗЧЧТФ,
+СЧЧСТ=14ПВДКУ,
 СЧ=ЗЧЧЧС,
 ЗЧЧИН=ЗЧЧФЛ,
 ФО5:СЧЧФЛ=У1ФО6,                      % the name, spaces after its end
-РА3=СЧЧСТ,
-АСЧИН=14ПВДЛБ,
+14ПВДНБ=,
 ЗЧЧСИ=СРБ377,
 У1ФО7=СЧЕД,
 ЗЧЧФЛ=,
@@ -412,14 +455,17 @@
 % ---- data, in the smaller freed ranges ----
 % (fopen's cells are printf's: ЧЧС the name, ЧФЛ the end seen, ЧНУ the
 % mode, ЧШИ and ЧЗН М1 and М11 over 76006; ЧВЗ the return of every entry)
-Н;75650,С;ФТ:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,ЧДК:0,
-Н;75400,С;ДИН6:4002525252525253,БНЧ:7767777777777777,Б66:66000,
-Б40:50,Б56:56,Б61:61,Б107:107,Б110:110,Б113:113,Б126:126,
-ЧФМ:0,ЧАП:0,ЧДС:0,ЧВЗ:0,
-Н;74655,С;ЧСИ:0,ЧФЛ:0,ЧНУ:0,ЧШИ:0,ЧТМ:0,ЧЧС:0,ЧЧА:0,ЧЦФ:0,ЧДЛ:0,
-Н;75241,С;ЧЗН:0,ЧПД:0,ЧЗС:0,ЧИН:0,
-Н;75270,С;ЧСТ:0,ЧВС:0,Ч14:0,
-Н;75275,С;ЧТФ:0,ЧВЛ:0,ЧЗГ:0,
+Н;75650,С;ФТ:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,ЧДК:0,ФДЕ:0,
+Л;ДЧФБ,
+Н;75400,С;ДИН6:4002525252525253,ДИН3:4005252525252526,БНЧ:7767777777777777,
+Б66:66000,Б14:14,Б16:16,Б31:31,Б45:45,Б55:55,Б56:56,Б61:61,Б63:63,
+Б104:104,Б107:107,ЧКА:0,ЧКС:0,
+Н;74655,С;Б100:100,Б110:110,Б126:126,ЧАП:0,ЧДС:0,ЧВЗ:0,ЧСИ:0,ЧНУ:0,ЧШИ:0,
+Н;75241,С;ЧПР:0,ЧЦЛ:0,ЧТМ:0,ЧКН:0,
+Н;75270,С;ЧЧС:0,ЧИН:0,ЧПД:0,
+Н;75275,С;ЧТФ:0,ЧВЛ:0,ЧЗГ:0,ЧЗС:0,
+Н;75314,С;ЧСТ:0,ЧВС:0,Ч14:0,
+Н;75236,С;ЧФЛ:0,ЧЗН:0,
 Н;НАЧ,
 Е;
 !
