@@ -269,6 +269,12 @@ Write Git commit subjects in the past tense.
   (2026-12-17). Removing 53 constants nothing used (Pascal keywords and
   form codes of the old front end) made room; look for such names first
   (a name that occurs once, outside comments, strings and code()).
+- `tools/reload.py LISTING PROFILE [-p]` measures reloading displays in
+  the caller after calls (Pascal's way: frame word 2 the static link,
+  ВЫХi without `13 ИК 2; i ПА`) against restoring Mi in ВЫХi, by liveness
+  over each function's jumps and the levels each call can reach. On cc.c on
+  2026-12-18: 394,754 calls; 1,184K weighted saved on returns, 758K spent
+  on reloads (426K net; plain counts 192K net).
 - `tools/leaves.py LISTING [PROFILE] [-a]` lists the leaf functions (no
   call, held call or extracode in their own code: М16 still holds the
   return address) with params, frame words and, from a profile, calls. On

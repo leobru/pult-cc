@@ -58,6 +58,7 @@ def parse(listing):
         if line.startswith('В;'):
             name = line[:m.start()][60:].split() if m else []
             f = Fn(name[0] if name else f'?{n}', n)
+            f.level = len(stack) + 1    # СИ's body 1, file-level functions 2
             if stack:
                 stack[-1].nested = True
             stack.append(f)
