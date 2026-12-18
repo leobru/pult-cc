@@ -49,7 +49,6 @@ BUILTINS = {norm(w) for w in ('putchar printi puts putstr ГГ rewrite release e
                               'malloc mark tnl МАРГА МАРЯГА mapia mapai main').split()}
 
 HELPERS = '''/* Pascal-autocode built-ins without a СИ counterpart */
-int isletr(int c) { return c >= 040 && c <= 0114; }
 int iabs(int x) { if (x < 0) return -x; return x; }
 /* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
 unsigned pck(int *v) { unsigned w; int k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
@@ -1132,9 +1131,12 @@ class P2C:
         if tk.k == 'kw' and tk.v == 'in':
             self.next()
             nb = self.next()
-            if nb.k == 'id' and norm(nb.v) == norm('letter'):
-                return f'isletr({a})', BOOL
-            return f'isletr({a}) /* FIXME _in {nb.v} */', BOOL
+            # the letter range, inline: 103,303 calls of a helper compiling
+            # cc.c (tools/leaves.py), each costing more than its test
+            if nb.k == 'id' and norm(nb.v) == norm('letter') and \
+                    re.fullmatch(r'\w+', a):
+                return f'({a} >= 040 && {a} <= 0114)', BOOL
+            raise SystemExit(f'_in {nb.v} of {a}: not translated')
         return a, at
 
     def simple(self):

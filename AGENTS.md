@@ -245,7 +245,10 @@ Write Git commit subjects in the past tense.
 - `tools/leaves.py LISTING [PROFILE] [-a]` lists the leaf functions (no
   call, held call or extracode in their own code: М16 still holds the
   return address) with params, frame words and, from a profile, calls. On
-  cc.c on 2026-12-17: 20 leaves, 139,892 calls, 103,303 of them isLetr.
+  cc.c on 2026-12-17: 20 leaves, 139,892 calls, 103,303 of them isLetr,
+  p2c's helper for `_in letter`; p2c now writes that test inline (for a
+  plain variable), which took the self-compiled compile of cc.c from
+  34.49M instructions to 31.83M (the Pascal-built one: 28.86M).
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper

@@ -315,7 +315,6 @@ struct inst {
 };
 int ich, och;                 /* input@, output@ */
 /* Pascal-autocode built-ins without a СИ counterpart */
-int isletr(int c) { return c >= 040 && c <= 0114; }
 int iabs(int x) { if (x < 0) return -x; return x; }
 /* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
 unsigned pck(int *v) { unsigned w; int k; w = 0; for (k = 0; k < 6; k++) w = (w << 8) | v[k]; return w; }
@@ -1628,7 +1627,7 @@ void programme(unsigned *a21, struct ident **a22)
       int i;
       t = O;
       i = 1;
-      while ((isletr(ich)) || ((ich < 10)))
+      while ((((ich >= 040 && ich <= 0114))) || ((ich < 10)))
         {
           if (i < 7)
             {
@@ -1721,7 +1720,7 @@ void programme(unsigned *a21, struct ident **a22)
         goto L2;
       }
     nLex = nLex + 1;
-    if (isletr(ich))
+    if ((ich >= 040 && ich <= 0114))
       {
         getId();
         tokKind = tkWord;
