@@ -66,25 +66,20 @@ what СИ does now, and how it would go.
     /` are the 41-bit integer operations. Needs helpers in the run-time;
     low priority.
 
-## 3. Layout and bit fields
+## 3. Layout
 
-15. **More bit fields** (Bit fields): narrow ordinary members (an `int:N`
-    typedef) pack; arrays of narrow elements pack several a word
-    (`int:24 halves[2050]`); enum and record members with widths;
-    `__lsb struct` fills a word from bit 0; first fit. СИ: fields from the
-    high end, of int, unsigned, char and 15-bit pointers.
-16. **`char` members sharing words, `char` rows byte by byte, `sizeof` and
+15. **`char` members sharing words, `char` rows byte by byte, `sizeof` and
     `offsetof` in bytes** (Structure layout). СИ: a scalar `char` member
     takes a word, `sizeof` counts words. It changes every size: decide
     before doing it. `offsetof` alone is cheap.
 
 ## 4. Machine access
 
-17. **`asm` with an operand** (Machine instructions): `asm(0100000 : x)`
+16. **`asm` with an operand** (Machine instructions): `asm(0100000 : x)`
     forms the instruction from a number and a variable, the compiler giving
     its register and address; the `__besm6_*` intrinsics. СИ:
     `asm("text")`, which cannot name a local.
-18. **Register pointers as ccom has them** (Calls and frames, "A register
+17. **Register pointers as ccom has them** (Calls and frames, "A register
     pointer lives in one place for its whole block"). СИ keeps a `register`
     struct pointer in М5..М7 and uses the register only for `p->f`.
     - Done 2026-12-17: `p = e`, `p op= e`, `++`/`--` set the register too
@@ -114,5 +109,9 @@ what СИ does now, and how it would go.
 - `Bits(...)`, `# n "file"` line markers, `<stdarg.h>`: they need a
   preprocessor, which СИ does not have. With varargs, `va_start` and
   `va_arg` are `&last + 1` and `*p++`, or built-ins.
+- ccom's bit-field extensions (Bit fields): widths on ordinary members
+  (an `int:N` typedef), packed arrays of narrow elements
+  (`int:24 halves[2050]`), enum and record members with widths,
+  `__lsb struct`, first-fit packing. They are not standard C.
 - The IR, the two passes and the `.Lglob` modules: ccom's structure, not
   its language.
