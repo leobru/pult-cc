@@ -197,19 +197,20 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   label in turn (АСР with the difference from the label before, then У0).
 - `register` declarations at the head of a block, as pas2c:
   `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
-  М5, М6 or М7 until the block ends, so `p->f` is one instruction; its
-  frame word is also kept up to date. `p = e`, `p op= e`, `++` and `--`
+  a register until the block ends, so `p->f` is one instruction; its
+  frame word is also kept up to date. A function of level L uses
+  M(L+1), M(L+2) and M(L+3), in order: М3..М5 at file level, М7 at most
+  at level 4. `p = e`, `p op= e`, `++` and `--`
   store the frame word and then set the register from A (`УИ r`), as
   ccom's `p = e`. A pin survives calls, as in ccom, whose entry saves its
-  pin registers: a function that pins (or has `asm`) enters through ZiS
-  and returns through ВЫХiS, which keep the caller's М5..М7 in bits 16..30
-  of the frame's three link words (whose low 15 bits alone ВЫХ reads).
-  Each function enters through `Z<label>` and returns to `X<label>`, names
-  that an `Э;` line after the helpers defines as Zi or ZiS (ZiT, ZiU: the
-  second word, after the inline start of a function of two or more
-  parameters) and ВЫХi or ВЫХiS, once the whole program is known: AITM
-  lets an `Э;` name be used before its line, but not name what comes after
-  it. A parameter may be one too, `f(register struct T *p)`, as in ccom:
+  pin registers: a function that pins k registers at most at once (3
+  with `asm`) enters through ZiSk and returns through ВЫХiSk, which save
+  the caller's values in frame words 3..2+k and give them back (see
+  "Calls and frames"). Each function enters through `Z<label>` and
+  returns to `X<label>`, names that an `Э;` line after the helpers
+  defines, once the whole program is known: AITM lets an `Э;` name be
+  used before its line, but not name what comes after it. A parameter
+  may be one too, `f(register struct T *p)`, as in ccom:
   the register is loaded from the parameter after the prologue.
   `p->f`, `(*p).f` and `*p` all use the register, and so do the tests
   `p`, `!p`, `p != 0`, `p == 0` (also with `0` on the left) as
@@ -217,8 +218,11 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   (ПИО/ПИНО) jumps on the register itself, leaving A alone. Three such pointers at
   a time, the formals first; any other
   `register` declaration is an ordinary variable. The names end with the
-  block. М5..М7 are free because functions nest only to level 4: a display
-  register above a function's own level may be a deeper caller's.
+  block. A register above a function's own level may be a deeper
+  caller's display or pin, or the display a nested function sets; as
+  every function gives back the registers it sets, that does no harm.
+  Functions nest only to level 4, so that M(L+3) is at most М7. A nested
+  function reaches its parent's register pointer through its frame word.
   АДСИС gives back the registers it uses.
 - `goto name;` and labeled statements `name: statement`, anywhere in the
   function. Label names are separate from other names. A label is
@@ -229,7 +233,9 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   without spaces. It starts in a left half and must end a word (`…=,` or
   `…,`); the AU mode is unknown afterwards. Globals are at `1` plus their
   offset (the first at 013), parameters and locals at `2` plus theirs
-  (the parameters from 3).
+  (the parameters from 6). A function with `asm` saves M(L+1)..M(L+3)
+  (М3..М5 at file level), so its text may change those; any other
+  register it changes it must give back.
 - Expression statements: `=`, `op=`, `++`/`--` (prefix or postfix), calls,
   and operator expressions such as `p && f();` or `c ? f() : g();` (the
   operands of `?:` may then be void calls). A statement `s = t;` copies a
@@ -275,19 +281,21 @@ while it runs and ML holds as long as it is active (the display):
 
 | Word | Holds |
 |---|---|
-| 0 | the caller's М13 (bits 1..15); the caller's М5 in bits 16..30 if the function saves registers |
-| 1 | the return address (the caller's М16); the caller's М6 in bits 16..30 |
-| 2 | the caller's ML; the caller's М7 in bits 16..30 |
-| 3 .. 3+n−1 | the n parameters, the first at 3 |
+| 0 | the caller's М13 |
+| 1 | the return address (the caller's М16) |
+| 2 | the caller's ML |
+| 3 .. 5 | the caller's M(L+1) .. M(L+3), as many as the function saves (k); the rest unused |
+| 6 .. 6+n−1 | the n parameters, the first at 6 |
 | then | locals, then temporaries; a block's words are reused after it, and the frame takes the deepest block |
 
-`ВЫХ` reads words 0..2 with `ИК`, which takes the low 15 bits only, so
-the saved registers above them do no harm.
+Words 3..5 are in every frame, because a caller cannot know how many
+registers the callee saves: the callee may not be compiled yet, or be
+called through a pointer. They cost stack, not instructions.
 
 **The call.**
 - With no parameter, the caller has nothing to set. With one, the
-  argument is left in A. With two or more, the caller reserves the three
-  link words (`17 СА 3`) and pushes the arguments in order: each one
+  argument is left in A. With two or more, the caller reserves the link
+  words and the saved registers' (`17 СА 6`) and pushes the arguments in order: each one
   after the first pushes the one before, and the last stays in A. Each
   argument is converted to its parameter's type first.
 - The call is `16 ПВ f`: the return address goes to М16. A statement that
@@ -301,13 +309,13 @@ the saved registers above them do no harm.
 
 **The entry.** The function starts with its parameters, then a call of its
 entry helper through М14:
-- one parameter: `17 ЗЧ 3` puts A, the argument, in word 3 of the frame
+- one parameter: `17 ЗЧ 6` puts A, the argument, in word 6 of the frame
   to be;
-- two or more: `ВМ 13; 17 СА −(3+n); РА3` pushes the last argument, puts
+- two or more: `ВМ 13; 17 СА −(6+n); РА3` pushes the last argument, puts
   the caller's М13 in A and moves М17 down to the frame's base;
 - then `14 ПВ Z<f>`. `Z<f>` is a name that the `Э;` line at the end of
   the program defines as one of the helpers below, once it is known
-  whether the function saves registers.
+  how many registers the function saves.
 
 `Zi` (level i) is `РА3; ВИ13`, then `ZiT`:
 `17ПИ13; ВМ16; ВМi; 13ЗЧ2; 13ПИi; 14ПБ`.
@@ -319,18 +327,22 @@ entry helper through М14:
   `13ЗЧ2` stores it in word 2. М17 is then the base + 2.
 - `13ПИi`: Mi is the new frame, for functions nested in this one.
 
-A function that uses register pointers, or has `asm`, enters through
-`ZiS` (`ZiU` with two or more parameters) instead. That is `Zi` going on
-into `ZSV`, which ORs М5, М6 and М7, shifted left by 15, into words 0, 1
-and 2.
+A function that holds k register pointers at most at once (k = 3 if it
+has `asm`) enters through `ZiSk` (`ZiUk` with two or more parameters)
+instead, as ccom's entry pushes its registers with `its`. The `ВМ` chain
+goes on, one `ВМ` a register:
+`17ПИ13; ВМ16; ВМi; ВМ(i+1); …; ВМ(i+k); 13ЗЧ(2+k); 13ПИi; 14ПБ`, so
+the caller's Mi goes into word 2 and M(i+1)..M(i+k) into words 3..2+k.
+М17 is then the base + 2 + k. A copy is written for each level and k in
+use.
 
 Back in the function, `17 СА lbl` reserves the rest of the frame (`lbl`,
-defined at the function's end, is the frame size − 2). Then each
+defined at the function's end, is the frame size − 2 − k). Then each
 register parameter is loaded into its register (`L СЧ off; УИ r`).
 
 **The return.** The result, if any, is left in A, and the function jumps
-to `X<f>`, which the `Э;` line defines as `ВЫХi`, or as `ВЫХiS` for a
-function that saves registers. `ВЫХi` is
+to `X<f>`, which the `Э;` line defines as `ВЫХi`, or as `ВЫХiSk` for a
+function that saves k registers. `ВЫХi` is
 `РА3; 13ПИ17; 13ИК2; iПА; 13ИК; 13ПА; 17ИК1; ПБ`:
 - integer mode;
 - М17 := the frame's base, which pops the frame, the arguments included:
@@ -339,15 +351,18 @@ function that saves registers. `ВЫХi` is
 - it jumps to the address in word 1, read through М17, since М13 has
   changed.
 
-A is never touched, so the result survives. `ВЫХiS` first calls `ZRS`,
-which pushes A, unpacks М5..М7 from bits 16..30 of words 0..2 and pops
-A.
+A is never touched, so the result survives. Before `ВЫХi` stand
+`ВЫХiS3: 13ИК5; (i+3)ПА`, `ВЫХiS2: 13ИК4; (i+2)ПА` and
+`ВЫХiS1: 13ИК3; (i+1)ПА`, from the largest k in use at that level down:
+`ВЫХiSk` falls through them into `ВЫХi`, restoring
+M(i+k)..M(i+1) with two instructions each, A untouched.
 
 The level-1 block is not a C function. It enters through `Z1`, which sets
 М1, М13 and М17 to the first word after the program (`ДХ`, kept in word
 5) and initializes АДСИС (`RI`). It then clears the globals, calls
-`main`, prints a pending line (`РR`) and ends with АДСИС's `Е`. The globals are words 012 and up of this frame,
-addressed through М1.
+`main`, prints a pending line (`РR`) and ends with АДСИС's `Е`. The
+globals are words 013 and up of this frame (the start-up clears from
+012), addressed through М1.
 
 **Registers**, after a call returns:
 
@@ -356,10 +371,10 @@ addressed through М1.
 | A | the last argument on the way in, the result on the way out; any value in between | lost, except for the result |
 | Y, R (mode) | Y is scratch; a function returns in integer mode (`РА3`) | lost; integer mode |
 | C | the address addend (`ИА`, `ИК`) | lost |
-| М1 | the level-1 frame: the globals, at 012 and up | kept: it never changes after `Z1` |
+| М1 | the level-1 frame: the globals, at 013 and up | kept: it never changes after `Z1` |
 | М2 | the display for level 2: the frame of the active file-level function | kept: `Z2` saves it in word 2, `ВЫХ` restores it |
-| М3, М4 | the display for levels 3 and 4 | kept, as М2 |
-| М5..М7 | register pointers (`register struct T *p`, register parameters) and `asm`; functions are nested at most to level 4, so these are never display registers | kept: `ZiS` saves them in words 0..2, `ВЫХiS` restores them |
+| М3, М4 | the display for levels 3 and 4; register pointers of a function of a lower level | kept: a callee of their level saves them as its display (word 2), one of a lower level as register pointers (words 3..5) |
+| М5..М7 | register pointers (`register struct T *p`, register parameters) and `asm`: a function of level L uses M(L+1)..M(L+3); functions nest at most to level 4, so М5..М7 are never display registers | kept: a callee that sets them saves them in words 3..5 (`ZiSk`), and `ВЫХiSk` restores them |
 | М10 | the program's start-up (`10 ПВ УРЕГ`) and the base register of pasauto's base-relative code, which СИ does not offer; compiled C code does not use it | kept: nobody changes it |
 | М11 | not used by compiled C code (the Pascal back end's record constructor kept its target here) | kept |
 | М12 | scratch: the source of a struct copy (`12 ИА 15 СЧ …`), the minus length for `ГТ` when printing a string, the size for `malloc` (АДСИС's `АL`) | lost |

@@ -14,10 +14,12 @@ neither calls (16 ПВ, a held call's 16 ПА, an indirect call: all of them
 put the return address in М16, where the leaf's own still is) nor runs an
 extracode (which sets М16 too). The entry `14 ПВ Z…` and the byte helpers
 ЛБ/ЗБ (14/15 ПВ) do not count. Also shown: params (from the prologue: 17 ЗЧ
-is one, ВМ 13; 17 СА -(3+n) is n), frame words beyond the three links
-(params, locals and temporaries: the value of the 17 СА label, less one),
-whether it has nested functions or uses М5..М7, the calls (the count of the
-entry word's left half) and the instructions run in its own code.
+is one, ВМ 13; 17 СА -(6+n) is n), frame words beyond the three links and
+the three words for saved registers (params, locals and temporaries: the
+value of the 17 СА label, plus the k registers its entry ZiSk saves, less
+four), whether it has nested functions, the registers it saves (`saves k`,
+from the Э; table), the calls (the count of the entry word's left half) and
+the instructions run in its own code.
 With -a, every function is listed, a non-leaf marked by what it calls.
 """
 import re
@@ -25,6 +27,7 @@ import sys
 
 WORD = re.compile(r'(\d{5})  (\d\d) (\d{2,3}) (\d{4,5}) (\d\d) (\d{2,3}) (\d{4,5})\s*$')
 EQU = re.compile(r'(\S+?):(-?\d+)')
+ZEQ = re.compile(r'(Z\S+?):Z\d(?:[SU](\d)|T)?[,К]')
 
 
 class Fn:
@@ -33,7 +36,7 @@ class Fn:
         self.words = []             # (addr, left, right), left = (reg, op, f2, a)
         self.nested = False
         self.calls = set()
-        self.regs = False
+        self.saves = 0
         self.params = 0
         self.frame_lab = None
 
@@ -46,8 +49,11 @@ def parse(listing):
     fns, stack, equ = [], [], {}
     for n, line in enumerate(open(listing, encoding='utf-8', errors='replace')):
         if line.startswith('Э;') or line.lstrip().startswith('Э;'):
-            for k, v in EQU.findall(line.split('Э;', 1)[1]):
+            text = line.split('Э;', 1)[1]
+            for k, v in EQU.findall(text):
                 equ[k] = v
+        for k, v in ZEQ.findall(line):  # the entry table: one name a line
+            equ[k] = 'S' + (v or '0')
         m = WORD.search(line)
         if line.startswith('В;'):
             name = line[:m.start()][60:].split() if m else []
@@ -79,21 +85,24 @@ def analyse(f, equ):
             f.calls.add('extracode')
         elif f2 and op == 0o31 and reg not in (0o14, 0o15):
             f.calls.add(f'{reg:o} ПВ')
-        if reg in (5, 6, 7):            # display registers are М2..М4
-            f.regs = True
     if halves:
         reg, op, f2, a = halves[0]
         if not f2 and op == 0 and reg == 0o17:              # 17 ЗЧ 3
             f.params = 1
         elif not f2 and op == 0o43 and a == 0o13:           # ВМ 13; 17 СА -(3+n)
-            f.params = 0o100000 - halves[1][3] - 3
+            f.params = 0o100000 - halves[1][3] - 6
+    for _, _, _, text in f.words:
+        m = re.search(r'14 ПВ   (Z\S+?),', text)
+        if m and equ.get(m.group(1), '').startswith('S'):
+            f.saves = int(equ[m.group(1)][1:])
+            break
     for _, _, _, text in f.words:
         m = re.search(r'17 СА   ([^\s=,]+)', text)
         if m and not re.match(r'-?\d', m.group(1)):
             f.frame_lab = m.group(1)
             break
     v = equ.get(f.frame_lab)
-    f.frame = int(v, 8) - 1 if v is not None else None
+    f.frame = int(v, 8) + f.saves - 4 if v is not None else None
 
 
 def main():
@@ -116,7 +125,8 @@ def main():
         entry = f.words[0][0] if f.words else None
         calls = prof.get(entry, (0, 0))[0]
         own = sum(sum(prof.get(w[0], (0, 0))) for w in f.words)
-        flags = ','.join(x for x, c in (('nested', f.nested), ('М5-7', f.regs)) if c)
+        flags = ','.join(x for x, c in (('nested', f.nested),
+                                         (f'saves {f.saves}', f.saves)) if c)
         if f.calls:
             flags = ','.join(filter(None, [flags, '+'.join(sorted(f.calls))]))
         rows.append((calls, f.name, f.params, f.frame, len(f.words), own, flags))

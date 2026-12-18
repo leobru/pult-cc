@@ -1,14 +1,14 @@
-/* a function that pins М5..М7 saves the caller's values on entry (ZiS,
-   bits 16..30 of its frame's link words) and restores them on return
-   (ВЫХiS), as ccom's entry saves its pin registers: the caller's pins
-   survive calls without reloads */
+/* a function that pins k registers saves the caller's values on entry
+   (ZiSk, frame words 3..2+k) and restores them on return (ВЫХiSk), as
+   ccom's entry saves its pin registers: the caller's pins survive calls
+   without reloads */
 struct s { int a; struct s *nx; };
 struct s x, y, z, w;
-int g(int v) {                                 /* pins М5, М6: one argument */
+int g(int v) {                                 /* pins М3, М4: one argument */
   _( register struct s *q = &y; register struct s *r = &z;
      return q->a * 10 + r->a + v; _)
 }
-int h(int u, int v) {                          /* two arguments: ZiU */
+int h(int u, int v) {                          /* two arguments: ZiU1 */
   _( register struct s *q = &w; return q->a + u + v; _)
 }
 int deep(struct s *n, int d) {                 /* recursion, a pin at each depth */

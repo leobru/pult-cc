@@ -1,5 +1,5 @@
 /* register formals, as ccom's: a pointer to a struct declared register
-   among the parameters is loaded into М5..М7 after the prologue */
+   among the parameters is loaded into M(level+1).. after the prologue */
 struct s { int a; int b; struct s *nx; };
 struct s x, y, z;
 int one(register struct s *p) { return p->a * 10 + (*p).b; }

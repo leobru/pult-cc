@@ -42,8 +42,9 @@ byte store is not comparable.
    A; every call was followed by `13 ПИ 2; 17 СЧ 3`. Like pas2c's `C/E`,
    the helper `ВЫХ` now pops the frame and restores M2 with ПИ/ИК/ПА only,
    so the result stays in A and nothing follows a call. The frame word
-   that held the result is gone: parameters start at slot 3, after the
-   old M13, the return address and the static link.
+   that held the result is gone: parameters started at slot 3, after the
+   old M13, the return address and the static link (at 6 since words 3..5
+   keep saved registers, doc/language.md "Calls and frames").
 4a. **Conditions as values** (done). `x = a < b` used to give `У0 L1;
    СЧ one; ПБ L2; L1: СЧ zero; L2:`. As in pas2c's COND2INT (work.p2c,
    `3*macro` in the object-buffer writer), the jump on false now lands

@@ -81,7 +81,7 @@ what СИ does now, and how it would go.
     `asm("text")`, which cannot name a local.
 17. **Register pointers as ccom has them** (Calls and frames, "A register
     pointer lives in one place for its whole block"). СИ keeps a `register`
-    struct pointer in М5..М7 and uses the register only for `p->f`.
+    struct pointer in M(L+1)..M(L+3) and uses the register only for `p->f`.
     - Done 2026-12-17: `p = e`, `p op= e`, `++`/`--` set the register too
       (`УИ r` after the store; tests/c/36_regptr), where `p->f` used to read
       the stale register. ccom's `p++` is one `СА` on the register; СИ
@@ -103,7 +103,9 @@ what СИ does now, and how it would go.
       М14 before each use.
     - Done 2026-12-17: as ccom, a pin survives calls (ZiS/ВЫХiS save and
       restore М5..М7 in functions that pin or have asm; tests/c/37_regsave),
-      so nothing is reloaded after a call.
+      so nothing is reloaded after a call. Since 2026-12-18 a function of
+      level L pins from M(L+1), and its entry saves exactly the k it uses
+      in frame words 3..5, one ВМ each (ZiSk/ВЫХiSk; tests/c/41_regdepth).
 
 ## Not to port
 

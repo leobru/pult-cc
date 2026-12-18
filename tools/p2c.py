@@ -904,7 +904,7 @@ class P2C:
         rec = self.rec_of(ty)
         # with p@ (or a var parameter, (*p)): pin p as pas2c's `register`,
         # which binds the record once, as Pascal's with does, when it is used
-        # four times or more (a pin survives calls: the callee saves М5..М7)
+        # four times or more (a pin survives calls: the callee saves the registers it pins)
         m = re.fullmatch(r'\(\*(\w+)\)', target) or re.fullmatch(r'(\w+)\[0\]', target)
         if m and rec is not None and rec.sname:
             save = self.i
@@ -974,7 +974,7 @@ class P2C:
                 tag = v
             out.append(f'{ind}  {self.member(lhs, f)} = {v};')
         # through a pointer, pin it as pas2c's `register` does, for four
-        # fields or more (a pin survives calls: the callee saves М5..М7)
+        # fields or more (a pin survives calls: the callee saves the registers it pins)
         m = re.fullmatch(r'\(\*(\w+)\)', lhs) or re.fullmatch(r'(\w+)\[0\]', lhs)
         if m and rec.sname and len(out) >= 4:
             ptr = m.group(1)

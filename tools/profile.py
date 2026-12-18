@@ -22,7 +22,7 @@ from collections import Counter
 
 WORD = re.compile(r'(\d{5})  \d\d \d{2,3} \d{4,5} \d\d \d{2,3} \d{4,5}\s*$')
 LABEL = re.compile(r'^\s*(?:(?:В; )?К;)?[ *]*([^\s:=,;]+):\s')
-HELPER = re.compile(r'^(Z\d\w*|ZSV|ZRS|ВЫХ\w*|ЛБ|ЗБ|SJ|LJ|АД|Х)$')   # code of their own
+HELPER = re.compile(r'^(Z\d\w*|ВЫХ\w*|ЛБ|ЗБ|SJ|LJ|АД|Х)$')   # code of their own
 
 
 def owners(listing):

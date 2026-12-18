@@ -116,13 +116,19 @@ Write Git commit subjects in the past tense.
   АДСИС gives back every register it uses: ПЕЧАТЬ_INTEGER 75442 saves М3
   on the stack, and М5, М6, М10 appear only on the paths that end the
   program (74117, 74124). tests/pascal/nestwrite.pas checks it from nested
-  routines. СБОЙ's print entry 76005 saves all. A display register above a
-  function's level can still be a deeper caller's; with functions nested
-  only to level 4 (СИ's own depth), М5..М7 are free (`register` pins).
-  A function that pins them or has `asm` saves the caller's М5..М7 in
-  bits 16..30 of its frame's link words (ZiS/ZiU, ВЫХiS); every function
-  enters through Z<label> and returns to X<label>, which the `Э;` line
-  after the helpers at the end defines (fnL/fnF). An `Э;` name may be used
+  routines. СБОЙ's print entry 76005 saves all. A function of level L
+  pins M(L+1)..M(L+3) (functions nest to level 4, СИ's own depth, so
+  М7 at most); a register above its level may be a deeper caller's
+  display or pin, or the display a nested function sets, so a function
+  that pins k at once (3 with `asm`) saves the caller's in frame words
+  3..2+k, one `ВМ` each, going on from the link words' pushes (ZiSk/ZiUk),
+  and gives them back by ИК/ПА before ВЫХi (ВЫХiSk, a chain per level).
+  Words 3..5 are in every frame and parameters start at 6: a caller cannot
+  know the callee's k. The count is known only at the function's end, so
+  every function enters through Z<label> and returns to X<label>, which
+  the `Э;` line after the helpers at the end defines (fnL/fnF). A nested
+  function's pins go after its parent's in pinV (pinB), which they used to
+  overwrite. An `Э;` name may be used
   before its line, but its value must already be defined (ОШИБКА 07).
   p2c pins a constructor's or a `with`'s pointer at four uses (calls cost
   a pin nothing now), and declares `register` a var parameter of a record
@@ -225,7 +231,10 @@ Write Git commit subjects in the past tense.
   ccfix now writes it in asm with cv stored past the end as a sentinel, so
   that `5 КЦ` steps the address with no count: 4 instructions an entry
   (33.89M in all; putConst 0.99M against the Pascal build's 1.21M). The asm
-  reads i at frame word 3:5, so putConst's parameters must stay as they are.
+  reads i at frame word 3:10, so putConst's parameters must stay as they are.
+  On 2026-12-18, with ZSV/ZRS (26 instructions a call) replaced by one ВМ
+  and one ИК/ПА pair a register (3 to 9), the self-compiled compiler took
+  29.57M against the Pascal-built one's 29.07M (31.83M before).
   dispak's --profile is on its branch `profile` (205e9f1).
 - Scopes, as ccom's blockStatement/exitScope/lookDef: a block takes a heap
   mark (`setup`), and at its brace `trim` drops the names made since then
@@ -254,4 +263,5 @@ Write Git commit subjects in the past tense.
 - C functions return their result in A and leave through `ВЫХ`, a helper
   emitted into every program (pas2c's `C/E` convention). АДСИС's `Е` loads
   the caller's frame through A, so the level-1 body still ends with `Е`.
-  Parameters start at frame slot 3, after the three link words.
+  Parameters start at frame slot 6, after the three link words and the
+  three words for saved registers (doc/language.md, "Calls and frames").

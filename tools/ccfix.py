@@ -7,9 +7,10 @@ that cc.c can be made again whenever cc.pas changes.
 
 Every replacement must match exactly once; a change in the draft that
 breaks one stops the script. Frame slots in asm text: a C function has no
-result slot, so parameters start at 3; rsl, the converter's result
-variable, is the first local (in a function without parameters it lands in
-slot 3, where Pascal kept the result). An asm block that computes a
+result slot, and words 3..5 keep the registers its entry saves, so
+parameters start at 6; rsl, the converter's result variable, is the first
+local (in a function without parameters it lands in slot 6, where Pascal
+had it in slot 3). Slots are octal in the asm text. An asm block that computes a
 function's value ends with ПБ ВЫХ, which returns with it in A.
 """
 import argparse
@@ -23,11 +24,11 @@ FIXES = [
     # fatal: back to ПУЛЬТ
     ('''  asm("ПБ76002=,"); /* FIXME code(): registers */''',
      '''  asm("ПБ76002=,");                      /* back to ПУЛЬТ */'''),
-    # getDate: rsl is slot 3, k 4, l 5, as in Pascal
+    # getDate: rsl is slot 6, k 7, l 8 (Pascal: 3, 4, 5)
     ('''  asm("Э050114=,2СБ4=2РБ5,СД120=2ЗЧ4,МР=СД70,2ЗЧ5=МР,2СМ5=СД140,17ЛС=2СМ4,СД60=17ЛС,"); /* FIXME code(): registers */
   rsl = 0; /* FIXME A := ; */''',
-     '''  /* the date from Э050 114 into l; rsl is slot 3, k 4, l 5, as in Pascal */
-  asm("Э050114=,2СБ4=2РБ5,СД120=2ЗЧ4,МР=СД70,2ЗЧ5=МР,2СМ5=СД140,17ЛС=2СМ4,СД60=17ЛС,ПБВЫХ=,");'''),
+     '''  /* the date from Э050 114 into l; rsl is slot 6, k 7, l 8 (Pascal: 3, 4, 5) */
+  asm("Э050114=,2СБ7=2РБ10,СД120=2ЗЧ7,МР=СД70,2ЗЧ10=МР,2СМ10=СД140,17ЛС=2СМ7,СД60=17ЛС,ПБВЫХ=,");'''),
     # shw: the C shifts do it
     (re.compile(r'int shw\(int w, int k\)\n\{\n.*?\n\}\n', re.S), ''),
     ('''void printOct(unsigned v)
@@ -51,15 +52,15 @@ FIXES = [
     asm("PA3=3АД7,3АC5=ЦС13,"); /* FIXME code(): registers */
     rsl = 0; /* FIXME A := ; */''',
      '''    v32 = 1.0;
-    /* i is slot 3, rsl 4, v31 5, v32 6, v33 7 (Pascal: result 3, i 4) */
-    asm("3СЧ6=РА3,3АД7=3АС5,ЦС13=ПБВЫХ3,");'''),
+    /* i is slot 6, rsl 7, v31 8, v32 9, v33 10 (Pascal: result 3, i 4) */
+    asm("3СЧ11=РА3,3АД12=3АС10,ЦС13=ПБВЫХ3,");'''),
     ('''    asm("=15ПА15,ВИ15=СД/4/,MP=3ИК3,ЛС="); /* FIXME code(): registers */
     (*a32) = 0; /* FIXME A := ; */''',
      '''    (*a32) = (*a31) | 06400000000000000;  /* 015 shifted out through Y */'''),
     # putConst: the same word already in the pool, found by an asm loop as
     # the Pascal code(), but with cv stored past the end as a sentinel, so
     # that the loop needs no count: 5 КЦ steps М5 and jumps back (М5, an
-    # address, is never 0); cv is compared from i (frame word 3:5, after
+    # address, is never 0); cv is compared from i (frame word 3:10, after
     # offset and force), and an assignment leaves its value in A for the
     # asm after it. i gets the address М5 stopped at: the sentinel's means
     # a new word, which is already in place
@@ -83,7 +84,7 @@ FIXES = [
         i = poolStart;
         asm("УИ5=,");
         i = cv.i;
-        asm("ПОИСК:3СЧ5=5СР,У0НАШЛИ=5КЦПОИСК,НАШЛИ:ВИ5=3ЗЧ5,");
+        asm("ПОИСК:3СЧ10=5СР,У0НАШЛИ=5КЦПОИСК,НАШЛИ:ВИ5=3ЗЧ10,");
         i = i - poolAddr;
         if (i <= poolIdx) {
           (*offset) = mapia(i);
