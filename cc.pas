@@ -86,6 +86,7 @@ _var
    errcnt, maxerr, nLex, lineNum, hash, ival, poolIdx,
    strLen, poolStart, poolAddr, modeK, reqAU, curAU:int;
    XTA, tok, level, curOff, curLab, basReg, brkLab, contLab:alfa;
+   contU:bool;                                  % a continue has jumped to contLab
    endl, seqGOST, seqITM, prev, asgOp: char;
    tokKind:tkind;
    lookup:int; cv:word;
@@ -457,7 +458,8 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
      stA := O;                                  % not after an ИА/ИК, nor to the stack
      _if (K@.m # '17') & (pv # O) & (pv # UTC) & (pv # WTC) _then _(
        stM := K@.m; stA := K@.a;
-       stLog := (pv = XTA) | (pv = xts) | (pv = aax) | (pv = aex)
+       stLog := (pv = XTA) | (pv = xts) | (pv = aax) | (pv = aex) | (pv = aox)
+         | (pv = asn) | (pv = ita)
      _)
    _)
  _);
@@ -692,7 +694,7 @@ _( (* init *)
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
  ptrN := 0; holdA := O; prevOp := O; fnN := 0; curFn := 0; pinMx := 0; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; pinN := 0; pinR := 0; pinB := 0;
- basReg := O; brkLab := O; contLab := O;
+ basReg := O; brkLab := O; contLab := O; contU := false;
  XTA := xxta;
  endl := chr(175B);
  modeK := 100;
@@ -3209,7 +3211,12 @@ _var e1, e2:expr; op:char; _(
    _if e1.ty # _NIL _then _( toInt(e1); load(e1) _);
    dump(e1.in);
  _) _else _if e1.ek = ek3 _then _(              % x++, a call, (a && f())
-   _if e1.ty = boolType _then load(e1);         % places a condition's labels
+   _if e1.ty = boolType _then load(e1)          % places a condition's labels
+   _else _if e1.in # _NIL _then
+   _if ((e1.in@.op = ADD) | (e1.in@.op = SUB)) & (e1.in@.m = O) _then
+   _if e1.in@.nxt # _NIL _then
+   _if (e1.in@.nxt@.op = ATX) | (e1.in@.nxt@.op = 'УИ') _then
+     e1.in := e1.in@.nxt;                       % x++: its old value is not wanted
    dumpH(e1.in)
  _) _else prErr(sOPER, 2);
 _);
@@ -3263,12 +3270,13 @@ _var e1, e2:expr; l1, l2, l3, sb, sd, cw, dl:alfa; m:pInst; i, k, lo, hi, j:int;
  _);
 (* L 4 *) _proced cond(_var lab:alfa);         % ( e ): to a new label lab if false
  _( condE; TNL(lab); condJump(e1, lab) _);
-(* L 4 *) _proced body(b, c:alfa);             % a loop body
-_var sb, sc:alfa; _(
- sb := brkLab; sc := contLab;
- brkLab := b; contLab := c;
+(* L 4 *) _proced body(b, c:alfa; _var u:bool);  % a loop body; u: c is used
+_var sb, sc:alfa; su:bool; _(
+ sb := brkLab; sc := contLab; su := contU;
+ brkLab := b; contLab := c; contU := false;
  stmt;
- brkLab := sb; contLab := sc;
+ u := contU;
+ brkLab := sb; contLab := sc; contU := su;
  _);
 _( (* stmt *)
  _if (tokKind # tkWord) | ((tok # kbreak) & (tok # kcont) & (tok # goto) & (tok # kret))
@@ -3376,7 +3384,7 @@ _( (* stmt *)
      l3 := O;
      _if tokKind = tkWord _then _(
        _if tok = kbreak _then l3 := brkLab
-       _else _if tok = kcont _then l3 := contLab
+       _else _if tok = kcont _then _( l3 := contLab; contU := true _)
        _else _if (tok = kret) & (level # '1') & ~modeX _then _(  % return; (no value)
          skipB;
          _if input@ = semi _then l3 := exitL
@@ -3414,7 +3422,7 @@ _( (* stmt *)
      setAUInt;
      L13566(l1);
      setup(m); cond(l2); rollup(m);
-     body(l2, l1);
+     body(l2, l1, ds);
      setAUInt;
      cmd(cGOTO, l1);
      cmd(cLAB, l2);
@@ -3426,8 +3434,8 @@ _( (* stmt *)
      setAUInt;
      L13566(l1);
      TNL(l2); TNL(l3);
-     body(l2, l3);
-     cmd(cLAB, l3);
+     body(l2, l3, ds);
+     _if ds _then cmd(cLAB, l3);                % the continue label, if used
      _if (tokKind = tkWord) & (tok = while) _then getT _else prErr(sOPER, 3);
      setAUInt;
      setup(m);
@@ -3445,6 +3453,7 @@ _( (* stmt *)
    _);
    _if tok = for _then _(
      % init; l1: cond (to l2 if false); to l3; sb: step; to l1; l3: body; to sb; l2:
+     % with no step, as while: l1: cond; body (continue: to l1); to l1; l2:
      getT;
      need(oparen);
      setAUInt;
@@ -3461,18 +3470,25 @@ _( (* stmt *)
        rollup(m);
      _);
      need(semi);
-     TNL(l3);
-     cmd(cGOTO, l3);
-     TNL(sb);
-     cmd(cLAB, sb);
-     _if (tokKind # tk0) | (prev # cparen) _then _( setup(m); simple; rollup(m) _);
-     setAUInt;
-     cmd(cGOTO, l1);
-     need(cparen);
-     cmd(cLAB, l3);
-     body(l2, sb);
-     setAUInt;
-     cmd(cGOTO, sb);
+     _if (tokKind = tk0) & (prev = cparen) _then _(  % no step: as while
+       need(cparen);
+       body(l2, l1, ds);
+       setAUInt;
+       cmd(cGOTO, l1);
+     _) _else _(
+       TNL(l3);
+       cmd(cGOTO, l3);
+       TNL(sb);
+       cmd(cLAB, sb);
+       setup(m); simple; rollup(m);
+       setAUInt;
+       cmd(cGOTO, l1);
+       need(cparen);
+       cmd(cLAB, l3);
+       body(l2, sb, ds);
+       setAUInt;
+       cmd(cGOTO, sb);
+     _);
      cmd(cLAB, l2);
      curAU := 1;
      exit
@@ -3494,7 +3510,7 @@ _( (* stmt *)
      exit
    _);
    _if (tok = kbreak) | (tok = kcont) _then _(
-     _if tok = kbreak _then l1 := brkLab _else l1 := contLab;
+     _if tok = kbreak _then l1 := brkLab _else _( l1 := contLab; contU := true _);
      _if l1 = O _then prErr(sOPER, 5) _else cmd(cGOTO, l1);
      getT;
      need(semi);

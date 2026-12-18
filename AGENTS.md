@@ -223,6 +223,10 @@ Write Git commit subjects in the past tense.
   which ЗЧ keeps (tests/c/34_reload). On cc.c on 2026-12-16 the peepholes
   saved 307 words of 9808 (tests/c/33_branchinv checks every combination
   of ||, && and !).
+  `x++;` as a statement drops the correction that gives the old value; a
+  `for` with no step is compiled as `while`, and a do-while places its
+  `continue` label only if a `continue` uses it (`contU`), so that the
+  load before its condition can be dropped (tests/c/43_forstep).
 - `tools/profile.py LISTING PROFILE [LISTING2 PROFILE2]` (or `-r NAME`,
   one routine's words with their counts) attributes a
   dispak instruction profile to routines (two pairs: compared by name).

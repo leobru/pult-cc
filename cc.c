@@ -340,6 +340,7 @@ unsigned curLab;
 unsigned basReg;
 unsigned brkLab;
 unsigned contLab;
+int contU;
 int endl;
 int seqGOST;
 int seqITM;
@@ -863,7 +864,7 @@ void programme(unsigned *a21, struct ident **a22)
                     {
                       stM = K->m;
                       stA = K->a;
-                      stLog = ((((pv == XTA)) || ((pv == xts))) || ((pv == aax))) || ((pv == aex));
+                      stLog = (((((((pv == XTA)) || ((pv == xts))) || ((pv == aax))) || ((pv == aex))) || ((pv == aox))) || ((pv == asn))) || ((pv == ita));
                     }
                 }
             }
@@ -1274,6 +1275,7 @@ void programme(unsigned *a21, struct ident **a22)
     basReg = O;
     brkLab = O;
     contLab = O;
+    contU = 0;
     XTA = xxta;
     endl = 0175;
     modeK = 100;
@@ -6247,7 +6249,13 @@ void programme(unsigned *a21, struct ident **a22)
                 /* x++, a call, (a && f()) */
                 if (e1.ty == boolType)
                   load(&e1);
-                /* places a condition's labels */
+                else
+                  if (e1.in != 0)
+                    if (((((e1.in->op == add)) || ((e1.in->op == sub)))) && ((e1.in->m == O)))
+                      if (e1.in->nxt != 0)
+                        if (((e1.in->nxt->op == atx)) || ((e1.in->nxt->op == 'УИ')))
+                          e1.in = e1.in->nxt;
+                /* x++: its old value is not wanted */
                 dumpH(e1.in);
               }
             else
@@ -6332,17 +6340,22 @@ void programme(unsigned *a21, struct ident **a22)
       (*lab) = tnl();
       condJump(&e1, (*lab));
     }
-    void body(unsigned b, unsigned c)
+    void body(unsigned b, unsigned c, int *u)
     {
       unsigned sb;
       unsigned sc;
+      int su;
       sb = brkLab;
       sc = contLab;
+      su = contU;
       brkLab = b;
       contLab = c;
+      contU = 0;
       stmt();
+      (*u) = contU;
       brkLab = sb;
       contLab = sc;
+      contU = su;
     }
     /* stmt */
     if (((tokKind != tkWord)) || ((((((tok != kbreak)) && ((tok != kcont))) && ((tok != kgoto))) && ((tok != kret)))))
@@ -6528,7 +6541,10 @@ void programme(unsigned *a21, struct ident **a22)
                   l3 = brkLab;
                 else
                   if (tok == kcont)
-                    l3 = contLab;
+                    {
+                      l3 = contLab;
+                      contU = 1;
+                    }
                   else
                     if ((((tok == kret)) && ((level != '1'))) && (!modeX))
                       {
@@ -6586,7 +6602,7 @@ void programme(unsigned *a21, struct ident **a22)
             m = mark();
             cond(&l2);
             release(m);
-            body(l2, l1);
+            body(l2, l1, &ds);
             setAUInt();
             cmd(cGOTO, l1);
             cmd(cLAB, l2);
@@ -6600,8 +6616,10 @@ void programme(unsigned *a21, struct ident **a22)
             L13566(&l1);
             l2 = tnl();
             l3 = tnl();
-            body(l2, l3);
-            cmd(cLAB, l3);
+            body(l2, l3, &ds);
+            if (ds)
+              cmd(cLAB, l3);
+            /* the continue label, if used */
             if (((tokKind == tkWord)) && ((tok == kwhile)))
               getT();
             else
@@ -6623,6 +6641,7 @@ void programme(unsigned *a21, struct ident **a22)
         if (tok == kfor)
           {
             /* init; l1: cond (to l2 if false); to l3; sb: step; to l1; l3: body; to sb; l2: */
+            /* with no step, as while: l1: cond; body (continue: to l1); to l1; l2: */
             getT();
             need(oparen);
             setAUInt();
@@ -6645,23 +6664,31 @@ void programme(unsigned *a21, struct ident **a22)
                 release(m);
               }
             need(semi);
-            l3 = tnl();
-            cmd(cGOTO, l3);
-            sb = tnl();
-            cmd(cLAB, sb);
-            if (((tokKind != tk0)) || ((prev != cparen)))
+            if (((tokKind == tk0)) && ((prev == cparen)))
               {
+                /* no step: as while */
+                need(cparen);
+                body(l2, l1, &ds);
+                setAUInt();
+                cmd(cGOTO, l1);
+              }
+            else
+              {
+                l3 = tnl();
+                cmd(cGOTO, l3);
+                sb = tnl();
+                cmd(cLAB, sb);
                 m = mark();
                 simple();
                 release(m);
+                setAUInt();
+                cmd(cGOTO, l1);
+                need(cparen);
+                cmd(cLAB, l3);
+                body(l2, sb, &ds);
+                setAUInt();
+                cmd(cGOTO, sb);
               }
-            setAUInt();
-            cmd(cGOTO, l1);
-            need(cparen);
-            cmd(cLAB, l3);
-            body(l2, sb);
-            setAUInt();
-            cmd(cGOTO, sb);
             cmd(cLAB, l2);
             curAU = 1;
             return;
@@ -6691,7 +6718,10 @@ void programme(unsigned *a21, struct ident **a22)
             if (tok == kbreak)
               l1 = brkLab;
             else
-              l1 = contLab;
+              {
+                l1 = contLab;
+                contU = 1;
+              }
             if (l1 == O)
               prErr(sOPER, 5);
             else
@@ -7349,23 +7379,24 @@ void programme(unsigned *a21, struct ident **a22)
     int k;
     int m;
     /* the constant pool from *an to *ak: octal words, no leading zeros, each
-       with a comma; the leading zero digits are skipped first, then each
-       digit is the word's top three bits (>> on a word fills with zeros) */
+       with a comma; the digits are taken from the right into d until the word
+       is 0 (>> on a word fills with zeros), then put from the left */
     void dumpConst(int *an, int *ak)
     {
-      int *p, k;
-      unsigned w;                           /* << on a word must keep all bits */
+      int *p, k, d[16];
+      unsigned w;
       for (p = an; ; p++) {
         w = *p;
-        for (k = 15; k && !(w >> 45); k--)
-          w <<= 3;
-        for (;;) {
-          putchar(w >> 45);
-          if (!k)
-            break;
-          w <<= 3;
+        k = 0;
+        do {                                /* from the right */
+          d[k] = w & 7;
+          k++;
+          w >>= 3;
+        } while (w);
+        do {                                /* put from the left */
           k--;
-        }
+          putchar(d[k]);
+        } while (k);
         putchar(icomma);
         if (p == ak)
           break;

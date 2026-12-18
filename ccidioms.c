@@ -24,23 +24,24 @@ void putSep(void)
 
 /*= dumpConst 15f3101b */
 /* the constant pool from *an to *ak: octal words, no leading zeros, each
-   with a comma; the leading zero digits are skipped first, then each
-   digit is the word's top three bits (>> on a word fills with zeros) */
+   with a comma; the digits are taken from the right into d until the word
+   is 0 (>> on a word fills with zeros), then put from the left */
 void dumpConst(int *an, int *ak)
 {
-  int *p, k;
-  unsigned w;                           /* << on a word must keep all bits */
+  int *p, k, d[16];
+  unsigned w;
   for (p = an; ; p++) {
     w = *p;
-    for (k = 15; k && !(w >> 45); k--)
-      w <<= 3;
-    for (;;) {
-      putchar(w >> 45);
-      if (!k)
-        break;
-      w <<= 3;
+    k = 0;
+    do {                                /* from the right */
+      d[k] = w & 7;
+      k++;
+      w >>= 3;
+    } while (w);
+    do {                                /* put from the left */
       k--;
-    }
+      putchar(d[k]);
+    } while (k);
     putchar(icomma);
     if (p == ak)
       break;
