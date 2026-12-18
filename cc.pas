@@ -2,14 +2,10 @@
 _label 27721;
 _const spaces='      ';sp=' ';
 asg='≡200';                     % The character escape symbol is a la CDC 6600
-c4096=4096;T=true;F=false;O='0';
+T=true;F=false;O='0';
 all1=7777777777777777T;            % every bit of the word, as pas2c's all1 = ~0
-branch='branch';back='back';kexit='exit';select='select';not='not';and='and';or='or';
-label='label';type='type';with = 'with';downto='downto';for='for';repeat='repeat';
-until='until';while='while';do='do';to='to';go='go';if='if';then='then';else='else';
-goto='goto';begin='begin';in='in';kdiv='div';mod='mod';extern='extern';const='const';
-var='var';functi='functi';proced='proced';nil='nil';record='record';case='case';
-of='of';end='end';array='array';file='file';set='set';
+label='label';for='for';while='while';do='do';if='if';else='else';goto='goto';
+in='in';case='case';end='end';
 % C keywords, truncated to 6 characters like every identifier
 kregis='regist';kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
@@ -21,12 +17,11 @@ eofc='≡172';dquote='≡134';escc='≡125';excl='≡133';amp='≡121';bar='≡1
 caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';chA='A';chK='K';
 qmark='≡136';
 (*=a0*)
-icomma=',';icolon=':';ieq='=';e050='Э050';asn='СД';vm='ВМ';yta='МР';xts='СМ';
-mv='МВ';utm='СА';pi='ПИ';aox='ЛС';wtc='ИК';ntr='РА';mul='АУ';div='АД';add='АС';
+icomma=',';icolon=':';ieq='=';asn='СД';vm='ВМ';yta='МР';xts='СМ';
+mv='МВ';utm='СА';aox='ЛС';wtc='ИК';mul='АУ';div='АД';add='АС';
 rsub='ОВ';xxta='СЧ';utc='ИА';sub='АВ';vtm='ПА';ita='ВИ';uj='ПБ';u1a='У1';uza='У0';avx='ИЗ';
 aex='СР';vjm='ПВ';atx='ЗЧ';aax='ЛУ';z64='Z64';bp='10';bputc='10ИА';istar='*';
-(*=a1*)zz='z';c127=127;i6=6400000000000006C;c100=100;
-auANY=0;auINT=1;auSETINT=2;auFL=3;auSETFL=4;
+(*=a1*)auANY=0;auINT=1;auSETINT=2;auFL=3;auSETFL=4;
 _type
 bitset=_set _of 0..47;
 letter = 'a'..'z';
@@ -230,7 +225,7 @@ _);
 (*=c- L 2*)_procedure programme(_var a21:alfa; _var a22:idptr);
 _const (*=a1*)block='БЛОК';
 arrow='@';dot='.';oparen='(';colon=':';semi=';';lt='<';gt='>';
-star='*';slash='/';minus='-'; plus='+';eq='=';neq='#';qu='''';chE='E';
+star='*';slash='/';minus='-'; plus='+';eq='=';qu='''';chE='E';
 comma=',';cparen=')'; obrack='[';cbrack=']';
 % error sections
 sLEX='ЛЕКС';sSIN='СИНТ';sOPIS='ОПИС';sVYR='ВЫР';sOPER='ОПЕР';sVYZ='ВЫЗОВ';(*=a0*)
@@ -247,17 +242,14 @@ iso12='≡123≡125≡126≡127≡132≡136';iso13='≡016≡017≡174≡046≡0
 iso14='≡032≡134≡045≡044≡077≡055';iso15='≡137≡041≡042≡005≡077≡047';
 one='13';zero='12';e48=4T;imod='MOD';
 % for form1
-fLD=3;fTRUNC=4;fNEG=6;fSUB=7;fZERO=8;fLDSTK=10;fLEA=11;fUVTM15=12;fVTM11=13;
-fAU23=15;fORZ64=16;fIMUL=17;fTOREAL=18;fPSH=19;fMOD2=20;fADD1=21;fSUB1=22;
-fCHKPARM=24;fWTC=25;fEMPTY=26;
-fXTS=27;
+fLD=3;fTRUNC=4;fNEG=6;fAU23=15;fORZ64=16;fIMUL=17;fTOREAL=18;fPSH=19;
 % for form2
 fLAB=0;fGOTO=1;fU1A=2;fUZA=3;fCMD=4;fBCALL=5;fVTM15=7;fBVTM15=8;fSTKOP=9;
 fPUSH=10;fCALL=11;fFIXRT=12;fST11=14;fVJM14=15;fSETREG=16;fEQ=17;fMATH=19;
 fMVSTK=20;fOVFL=22;fCALL1=23;
 c2iM='ЛЧ';                                      % the m of a c2int instruction
 % for cmd
-cLAB=0;cGOTO=1;call14=8;cLEA=11;call16=12;cCOPY=14;
+cLAB=0;cGOTO=1;call16=12;cCOPY=14;
 _var obj1, obj2: idptr; e1, e2:expr;
 v26, v27, v28, v2B, v2V, v2T:alfa;
 v2D:int;
@@ -1458,8 +1450,10 @@ _);
 _var p:pInst; _(
  flipJ := false;
  p := e.in;
- _if p # _NIL _then _if ((p@.op = uza) | (p@.op = u1a)) & (p@.a = e.off) _then _(
-   _if p@.op = uza _then p@.op := u1a _else p@.op := uza;
+ _if p # _NIL _then
+ _if ((p@.op = uza) | (p@.op = u1a) | (p@.op = 'И0') | (p@.op = 'И1')) & (p@.a = e.off) _then _(
+   _if p@.op = uza _then p@.op := u1a _else _if p@.op = u1a _then p@.op := uza
+   _else _if p@.op = 'И0' _then p@.op := 'И1' _else p@.op := 'И0';
    p@.a := lab;
    flipJ := true
  _)
@@ -1822,8 +1816,8 @@ _var v31:alfa; v32:int; v33:expr; _(
     a32.off := a33.off;
    _) _else _(
     TNL(v31);
-    form2(fGOTO, a33, v31);
-    form2(fLAB, a33, a33.off);
+    _if ~flipJ(a33, v31) _then _( form2(fGOTO, a33, v31); form2(fLAB, a33, a33.off) _)
+    _else _if labUsed(a33.in, a33.off) _then form2(fLAB, a33, a33.off);
     _if a32.ek = ek1 _then form1(fLD, a32);
     form2(v32, a32, v31);
     a32.off := v31;
@@ -1959,6 +1953,20 @@ _var r:alfa; _(
  r := pinReg(e);
  _if r # O _then emit(l, auANY, O, 'УИ', r)
 _);
+% A pinned pointer as a condition, true when not null: its register is
+% tested itself, r И0 to the false label (ПИО, as ccom's if (p)), with A and
+% the AU mode left as they are; an ek3 condition, which ! inverts
+(* L 3 *) _function pinCnd(_var e, p:expr):bool;
+_var r, l:alfa; q:expr; _(
+ r := pinReg(p);
+ pinCnd := r # O;
+ _if r # O _then _(
+   TNL(l);
+   q.in := _NIL;
+   emit(q, auANY, r, 'И0', l);
+   e := [ek3, l, O, boolType, q.in, 0];
+ _)
+_);
 (* L 3 *) _proced cnst(_var e:expr; v:int; t:idptr);
  _(
  cv.i := v;
@@ -2078,6 +2086,16 @@ _var r, e2b:expr; x:word; n:int; _(
  _);
 (* L 3 *) _proced rel(op:char; _var e, r:expr);  % comparison: a condition in e
 _var oc, v32:int; v34, rl:bool; v35:alfa; _(
+ _if (op = oNE) | (op = oEQ) _then _(            % p != 0, 0 == p: the register
+   _if r.ek = ekCONST _then _if getConst(r.off) = 0 _then _if pinCnd(e, e) _then _(
+     _if op = oEQ _then e.inv := 1;
+     exit
+   _);
+   _if e.ek = ekCONST _then _if getConst(e.off) = 0 _then _if pinCnd(e, r) _then _(
+     _if op = oEQ _then e.inv := 1;
+     exit
+   _)
+ _);
  rl := (e.ty = realType) | (r.ty = realType);
  _if rl _then _( toReal(e); toReal(r) _);
  _if op = oNE _then oc := 0 _else _if op = oEQ _then oc := 1
@@ -2098,6 +2116,7 @@ _);
 (* L 3 *) _proced toCond(_var e:expr);           % a char is false at 0377
 _var r:expr; n:int; x:word; _(
  _if e.ty = boolType _then exit;
+ _if pinCnd(e, e) _then exit;
  _if e.ty = realType _then _( x.r := 0.0; cnst(r, x.i, realType); rel(oNE, e, r); exit _);
  toInt(e);
  _if e.ty = charType _then n := 255 _else n := 0;

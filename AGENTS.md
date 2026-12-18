@@ -237,6 +237,11 @@ Write Git commit subjects in the past tense.
   are `programme`'s locals, one set per function level. funDef leaves the
   `;` or `,` after a prototype to decl (`protoD`), which goes on with the
   next declarator as ccom's declRun.
+- The installed translator keeps every name in scope on its heap: with
+  cc.pas grown, adding one routine gave ОШ.SУS=0 at a `putIarg` in stmt
+  (2026-12-17). Removing 53 constants nothing used (Pascal keywords and
+  form codes of the old front end) made room; look for such names first
+  (a name that occurs once, outside comments, strings and code()).
 - In emitted autocode text a word with only a left instruction is written
   `ОП=,` (`14ПБ=,`); `14ПБ,` alone is АИТМ error 54.
 - C functions return their result in A and leave through `ВЫХ`, a helper

@@ -86,8 +86,11 @@ what СИ does now, and how it would go.
       (`УИ r` after the store; tests/c/36_regptr), where `p->f` used to read
       the stale register. ccom's `p++` is one `СА` on the register; СИ
       stores the frame word as well, which calls reload from.
-    - A bare `p` as a value is `ВИ r`; `if (p)`, `!p`, `p != 0` test the
-      register itself (`ПИО`/`ПИНО`), also as operands of `&&`, `||`, `?:`.
+    - Done 2026-12-17: `if (p)`, `!p`, `p != 0`, `p == 0` test the register
+      itself (`r И0`/`r И1`, ПИО/ПИНО), also as operands of `&&`, `||`,
+      `?:` (tests/c/40_regcond). A bare `p` as a value stays a load of its
+      frame word, as cheap as ccom's `ВИ r`, since СИ keeps that word
+      current.
     - `*p` and `p[c]` are the register and c; `p[i]` is `ИК i; r СЧ`.
     - Any word pointer (`int *` too), not only struct pointers; not
       `char *`, `void *` or a function pointer.

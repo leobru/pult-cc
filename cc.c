@@ -5,50 +5,20 @@ enum {
   spaces = '      ',
   sp = ' ',
   asg = '\200',
-  c4096 = 4096,
   T = 1,
   F = 0,
   O = '0',
   all1 = 07777777777777777,
-  branch = 'branch',
-  back = 'back',
-  kexit = 'exit',
-  select = 'select',
-  not = 'not',
-  and = 'and',
-  or = 'or',
   label = 'label',
-  type = 'type',
-  with = 'with',
-  downto = 'downto',
   kfor = 'for',
-  repeat = 'repeat',
-  until = 'until',
   kwhile = 'while',
   kdo = 'do',
-  to = 'to',
-  go = 'go',
   kif = 'if',
-  then = 'then',
   kelse = 'else',
   kgoto = 'goto',
-  begin = 'begin',
   in = 'in',
-  kdiv = 'div',
-  mod = 'mod',
-  extern = 'extern',
-  const = 'const',
-  var = 'var',
-  functi = 'functi',
-  proced = 'proced',
-  nil = 'nil',
-  record = 'record',
   kcase = 'case',
-  of = 'of',
   end = 'end',
-  array = 'array',
-  file = 'file',
-  set = 'set',
   kregis = 'regist',
   kint = 'int',
   kchar = 'char',
@@ -98,17 +68,14 @@ enum {
   icomma = /*=A0*/ ',',
   icolon = ':',
   ieq = '=',
-  e050 = 'Э050',
   asn = 'СД',
   vm = 'ВМ',
   yta = 'МР',
   xts = 'СМ',
   mv = 'МВ',
   utm = 'СА',
-  pi = 'ПИ',
   aox = 'ЛС',
   wtc = 'ИК',
-  ntr = 'РА',
   mul = 'АУ',
   div = 'АД',
   add = 'АС',
@@ -130,10 +97,6 @@ enum {
   bp = '10',
   bputc = '10ИА',
   istar = '*',
-  zz = /*=A1*/ 'z',
-  c127 = 127,
-  i6 = 06400000000000006,
-  c100 = 100,
   auANY = 0,
   auINT = 1,
   auSETINT = 2,
@@ -167,7 +130,7 @@ enum {
   tkReal = 5,
   tkChar = 6,
   tkField = 7,
-  block = 'БЛОК',
+  block = /*=A1*/ 'БЛОК',
   arrow = '@',
   dot = '.',
   oparen = '(',
@@ -180,7 +143,6 @@ enum {
   minus = '-',
   plus = '+',
   eq = '=',
-  neq = '#',
   qu = '\'',
   chE = 'E',
   comma = ',',
@@ -216,24 +178,11 @@ enum {
   fLD = 3,
   fTRUNC = 4,
   fNEG = 6,
-  fSUB = 7,
-  fZERO = 8,
-  fLDSTK = 10,
-  fLEA = 11,
-  fUVTM15 = 12,
-  fVTM11 = 13,
   fAU23 = 15,
   fORZ64 = 16,
   fIMUL = 17,
   fTOREAL = 18,
   fPSH = 19,
-  fMOD2 = 20,
-  fADD1 = 21,
-  fSUB1 = 22,
-  fCHKPARM = 24,
-  fWTC = 25,
-  fEMPTY = 26,
-  fXTS = 27,
   fLAB = 0,
   fGOTO = 1,
   fU1A = 2,
@@ -257,8 +206,6 @@ enum {
   c2iM = 'ЛЧ',
   cLAB = 0,
   cGOTO = 1,
-  call14 = 8,
-  cLEA = 11,
   call16 = 12,
   cCOPY = 14,
   mask = '070000',
@@ -2796,12 +2743,18 @@ void programme(unsigned *a21, struct ident **a22)
     rsl = 0;
     p = (*e).in;
     if (p != 0)
-      if (((((p->op == uza)) || ((p->op == u1a)))) && ((p->a == (*e).off)))
+      if (((((((p->op == uza)) || ((p->op == u1a))) || ((p->op == 'И0'))) || ((p->op == 'И1')))) && ((p->a == (*e).off)))
         {
           if (p->op == uza)
             p->op = u1a;
           else
-            p->op = uza;
+            if (p->op == u1a)
+              p->op = uza;
+            else
+              if (p->op == 'И0')
+                p->op = 'И1';
+              else
+                p->op = 'И0';
           p->a = lab;
           rsl = 1;
         }
@@ -3711,8 +3664,14 @@ void programme(unsigned *a21, struct ident **a22)
           else
             {
               v31 = tnl();
-              form2(fGOTO, a33, v31);
-              form2(fLAB, a33, (*a33).off);
+              if (!(flipJ(a33, v31)))
+                {
+                  form2(fGOTO, a33, v31);
+                  form2(fLAB, a33, (*a33).off);
+                }
+              else
+                if (labUsed((*a33).in, (*a33).off))
+                  form2(fLAB, a33, (*a33).off);
               if ((*a32).ek == ek1)
                 form1(fLD, a32);
               form2(v32, a32, v31);
@@ -3930,6 +3889,31 @@ void programme(unsigned *a21, struct ident **a22)
     if (r != O)
       emit(l, auANY, O, 'УИ', r);
   }
+  int pinCnd(struct expr *e, struct expr *p)
+  {
+    int rsl;
+    unsigned r;
+    unsigned l;
+    struct expr q;
+    r = pinReg(p);
+    rsl = r != O;
+    if (r != O)
+      {
+        l = tnl();
+        q.in = 0;
+        emit(&q, auANY, r, 'И0', l);
+        {
+          register struct expr *rp = e;
+          rp->ek = ek3;
+          rp->off = l;
+          rp->reg = O;
+          rp->ty = boolType;
+          rp->in = q.in;
+          rp->inv = 0;
+        }
+      }
+    return rsl;
+  }
   void cnst(struct expr *e, int v, struct ident *t)
   {
     cv.i = v;
@@ -4140,6 +4124,26 @@ void programme(unsigned *a21, struct ident **a22)
     int v34;
     int rl;
     unsigned v35;
+    if (((op == oneЖ1)) || ((op == oEQ)))
+      {
+        /* p != 0, 0 == p: the register */
+        if ((*r).ek == ekCONST)
+          if (getConst((*r).off) == 0)
+            if (pinCnd(e, e))
+              {
+                if (op == oEQ)
+                  (*e).inv = 1;
+                return;
+              }
+        if ((*e).ek == ekCONST)
+          if (getConst((*e).off) == 0)
+            if (pinCnd(e, r))
+              {
+                if (op == oEQ)
+                  (*e).inv = 1;
+                return;
+              }
+      }
     rl = (((*e).ty == realType)) || (((*r).ty == realType));
     if (rl)
       {
@@ -4209,6 +4213,8 @@ void programme(unsigned *a21, struct ident **a22)
     int n;
     struct word x;
     if ((*e).ty == boolType)
+      return;
+    if (pinCnd(e, e))
       return;
     if ((*e).ty == realType)
       {
