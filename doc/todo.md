@@ -10,14 +10,10 @@ what СИ does now, and how it would go.
 
 ## 1. Common C that СИ rejects
 
-1. **Varargs `...`** (Calls and frames). ccom: the caller passes the
-   argument count (`14 vtm -n`); the arguments stay where they were pushed,
-   `&last + 1` is the first extra one. СИ: `...` lexes as three dots, and a
-   call must give the exact count (ВЫЗОВ=1). Plan: `...` in getT's pair
-   case (as ccom's `..` case); a flag in the function record; a call to a
-   variadic function loads `14 ПА -(3+n)`, and its entry adjusts M17 by
-   М14 (`14 ИА; 17 СА`) instead of the constant; a function nested in a
-   variadic one is an error, as in ccom.
+1. **Varargs `...`** (Calls and frames): done on 2026-12-18, but not as
+   ccom does it (the extras below the callee's frame, popped by the
+   caller; doc/language.md, "Varargs"), since СИ's locals follow the
+   parameters.
 2. **Braced initializers** for arrays and structs, nested braces and
    addresses included (Structure layout: initMembers, orInitWord). СИ:
    scalars and `char s[] = "..."` only. Plan: constant globals as Э; data

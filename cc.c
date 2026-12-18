@@ -37,8 +37,8 @@ enum {
   kunsig = 'unsign',
   kfloat = 'float',
   kdoubl = 'double',
-  obrace = '\241',
-  cbrace = '\242',
+  obrace = '\160',
+  cbrace = '\161',
   oEQ = '\243',
   oNE = '\244',
   oANDL = '\245',
@@ -103,6 +103,7 @@ enum {
   auSETINT = 2,
   auFL = 3,
   auSETFL = 4,
+  vaF = 64,
   cType = 0,
   cConst = 1,
   cVar = 2,
@@ -569,6 +570,7 @@ void programme(unsigned *a21, struct ident **a22)
   void binop(int op, struct expr *e, struct expr *r);
   void mkSig(struct ident *rt, struct ident **s);
   void toInt(struct expr *e);
+  void incdec(struct expr *e, int inc, int post);
   void unary(struct expr *e);
   void decl(void);
   int inverse(int i)
@@ -942,6 +944,7 @@ void programme(unsigned *a21, struct ident **a22)
   {
     unsigned v31;
     struct ident *v32;
+    int na;
     if (a31 == 1)
       {
         /* the exit sets РА3 itself */
@@ -987,8 +990,12 @@ void programme(unsigned *a21, struct ident **a22)
         a31 = 6;
         /* [0..2] links, [3..5] saved registers, then the parameters */
         v31 = a31;
-        if (v32->args > 1)
-          v31 = mapia(-(a31 + v32->args));
+        na = v32->args;
+        /* the named ones, if it has ... */
+        if (na >= vaF)
+          na = na - vaF;
+        if (na > 1)
+          v31 = mapia(-(a31 + na));
         /* the level-1 body takes no parameters and enters through Z1; a C function */
         /* through Z<label>, which the end makes Zik or, once its arguments have */
         /* set the frame, ZikU, the second word of Zik */
@@ -1001,13 +1008,13 @@ void programme(unsigned *a21, struct ident **a22)
             fnL[fnN - 1] = v32->orignm;
             a31 = mapai(level);
             fnF[fnN - 1] = a31 * 8;
-            if (v32->args == 1)
+            if (na == 1)
               {
                 { ГГ('17ЗЧ'); ГГ(v31); }
                 putSep();
               }
             else
-              if (v32->args > 1)
+              if (na > 1)
                 {
                   fnF[fnN - 1] = fnF[fnN - 1] + 4;
                   ГГ('ВМ13');
@@ -1196,6 +1203,7 @@ void programme(unsigned *a21, struct ident **a22)
   {
     int i;
     int j;
+    struct ident *p;
     void preDecl(unsigned a41, struct ident **a42)
     {
       int v41;
@@ -1370,6 +1378,27 @@ void programme(unsigned *a21, struct ident **a22)
     declStFun('longjm');
     /* 18, a statement: LJ */
     declStFun('printr');
+    /* 19, a statement: ОWR */
+    declStFun('va_sta');
+    /* 20, va_start(ap, last), a statement */
+    declStFun('va_arg');
+    /* 21, va_arg(ap, T), a value */
+    declStFun('va_end');
+    /* 22, a statement that does nothing */
+    p = (struct ident *)malloc(7);
+    /* va_list: a pointer */
+    i = mapai(('va_lis' & '177'));
+    {
+      register struct ident *rp = p;
+      rp->nm = 'va_lis';
+      rp->lev = 0;
+      rp->nxt = idTable[i];
+      rp->bas = ptrType;
+      rp->cl = cType;
+      rp->sz = 1;
+      rp->k = kAlias;
+    }
+    idTable[i] = p;
   }
   unsigned withSp(unsigned a31)
   {
@@ -1619,22 +1648,46 @@ void programme(unsigned *a21, struct ident **a22)
     {
       prErr(sLEX, n);
     }
+    /* a name: letters, digits and _, the first 6 kept; a _ before ( or ) is
+       not the name's but the start of _( or _), whose code it leaves as the
+       next character. _ (0132) is above the letters (040-0114), and what
+       usually ends a name (space, ( ) = ;) below them, so only an end above
+       0114 costs the test for _; a letter takes the two tests of the Pascal
+       loop, and the goto spares it a jump */
     void getId(void)
     {
-      unsigned t;
-      int i;
-      t = O;
-      i = 1;
-      while ((((ich >= 040 && ich <= 0114))) || ((ich < 10)))
-        {
-          if (i < 7)
-            {
-              i = i + 1;
-              t = (t << 8) | ich;
-              /* t := (t << 8) | input@ */
-            }
+      unsigned t = O;
+      int i = 1;
+      for (;;) {
+        if (ich >= 040) {
+          if (ich <= 0114)
+            goto add;
+          if (ich != undsc)
+            break;
           ich = getchar();
+          if (ich == oparen) {
+            ich = obrace;
+            break;
+          }
+          if (ich == cparen) {
+            ich = cbrace;
+            break;
+          }
+          if (i < 7) {
+            i++;
+            t = (t << 8) | undsc;
+          }
+          continue;
         }
+        if (ich >= 10)
+          break;
+      add:
+        if (i < 7) {
+          i++;
+          t = (t << 8) | ich;
+        }
+        ich = getchar();
+      }
       tok = t;
     }
     void skipCm(void)
@@ -4847,7 +4900,7 @@ void programme(unsigned *a21, struct ident **a22)
   int isVal(int n)
   {
     int rsl;
-    rsl = ((((n >= 8)) && ((n <= 15)))) || ((n == 17));
+    rsl = (((((n >= 8)) && ((n <= 15)))) || ((n == 17))) || ((n == 21));
     return rsl;
   }
   void bValue(struct ident *fi, register struct expr *e)
@@ -4855,6 +4908,7 @@ void programme(unsigned *a21, struct ident **a22)
     int n;
     unsigned t;
     struct inst *c;
+    struct ident *ct;
     void put1(unsigned m, unsigned op, unsigned a, int au)
     {
       mkInst(&c);
@@ -4871,6 +4925,30 @@ void programme(unsigned *a21, struct ident **a22)
     n = fi->bas;
     getT();
     need(oparen);
+    if (n == 21)
+      {
+        /* va_arg(ap, T): *ap--, as T */
+        doExpr(e);
+        need(comma);
+        if (!isSpec())
+          prErr(sOPIS, 7);
+        spec(&ct);
+        while (((tokKind == tk0)) && ((prev == star)))
+          {
+            ct = mkPtr(ct);
+            getT();
+          }
+        if (ct->sz != 1)
+          prErr(sOPIS, 9);
+        incdec(e, 0, 1);
+        (*e).ty = mkPtr(intType);
+        deref(e);
+        (*e).ty = ct;
+        load(e);
+        /* a value, also as a statement */
+        need(cparen);
+        return;
+      }
     if (((n == 9)) || ((n >= 12)))
       {
         doExpr(e);
@@ -4948,20 +5026,33 @@ void programme(unsigned *a21, struct ident **a22)
     (*e).inv = 0;
     need(cparen);
   }
-  void callArg(struct ident *a31, register struct expr *v31)
+  void callArg(struct ident *a31, register struct expr *v31, int *m)
   {
     unsigned v37;
     int l3v11z;
     int v3E;
+    int na;
     struct inst *a32;
     struct inst *l3v18z;
+    struct inst *ex;
     int more;
+    int va;
     struct ident *p;
     l3v11z = 6;
     /* the links and the saved registers */
     p = a31->alist;
     /* the parameters, through bas */
-    if (a31->args >= 2)
+    na = a31->args;
+    if (na >= vaF)
+      {
+        na = na - vaF;
+        va = 1;
+      }
+    else
+      va = 0;
+    (*m) = 0;
+    ex = 0;
+    if (na >= 2)
       {
         (*v31).in = 0;
         v37 = mapia(l3v11z);
@@ -4976,6 +5067,15 @@ void programme(unsigned *a21, struct ident **a22)
       do {
         v3E = v3E + 1;
         doExpr(v31);
+        if (va && ((v3E > na)))
+          {
+            /* an extra: its value, pushed */
+            load(v31);
+            form1(fPSH, v31);
+            append((*v31).in, &ex);
+            (*m) = (*m) + 1;
+            goto L1;
+          }
         if (p != 0)
           {
             conv(p->vty, v31);
@@ -4994,14 +5094,23 @@ void programme(unsigned *a21, struct ident **a22)
           }
         append(a32, &(*v31).in);
         a32 = (*v31).in;
+       L1:
         more = ((tokKind == tk0)) && ((prev == comma));
         if (more)
           getT();
       } while (!(!more));
     need(cparen);
-    if (v3E != a31->args)
+    if (v3E - (*m) != na)
       prErr(sVYZ, 1);
+    if (ex != 0)
+      append(ex, &a32);
     (*v31).in = a32;
+  }
+  void popArg(int m, struct expr *v31)
+  {
+    unsigned v37;
+    v37 = mapia(-m);
+    emit(v31, auANY, '17', utm, v37);
   }
   void callEnd(struct ident *a31, struct expr *v31, struct expr *ret)
   {
@@ -5023,24 +5132,28 @@ void programme(unsigned *a21, struct ident **a22)
   void actCall(struct ident *a31, struct expr *ret)
   {
     struct expr v31;
-    callArg(a31, &v31);
+    int m;
+    callArg(a31, &v31, &m);
     form2(fBCALL, &v31, a31->orignm);
+    if (m > 0)
+      popArg(m, &v31);
     callEnd(a31, &v31, ret);
   }
   void indCal(register struct expr *e)
   {
     struct expr v31;
     struct ident *sig;
+    int m;
     sig = (*e).ty->bas->bas;
     if ((((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg != O))) && (((*e).reg != '17')))
       {
-        callArg(sig, &v31);
+        callArg(sig, &v31, &m);
         emit(&v31, auANY, (*e).reg, wtc, (*e).off);
       }
     else
       {
         load(e);
-        callArg(sig, &v31);
+        callArg(sig, &v31, &m);
         if (sig->args > 0)
           form1(fPSH, &v31);
         append(v31.in, &(*e).in);
@@ -5052,6 +5165,8 @@ void programme(unsigned *a21, struct ident **a22)
         emit(&v31, auANY, '14', utc, O);
       }
     form2(fCALL, &v31, O);
+    if (m > 0)
+      popArg(m, &v31);
     callEnd(sig, &v31, e);
   }
   void funAdr(struct ident *fi, struct expr *e)
@@ -6061,117 +6176,143 @@ void programme(unsigned *a21, struct ident **a22)
           putAlign('16ПВRО');
         }
       else
-        if (n == 7)
+        if (((n == 20)) || ((n == 22)))
           {
-            /* exit(): to the end of main */
-            if (exitLab == O)
-              exitLab = tnl();
-            putInsn('1ПИ13');
-            cmd(cGOTO, exitLab);
+            /* va_start(ap, last), va_end(ap) */
+            doExpr(&e);
+            if (n == 20)
+              {
+                /* ap = the word below last's frame */
+                need(comma);
+                doExpr(&z);
+                if (((((z.ek != ek1)) || ((z.in != 0))) || ((z.reg == O))) || ((z.reg == '1')))
+                  prErr(sVYZ, 3);
+                {
+                  w.ek = ek3;
+                  w.off = O;
+                  w.reg = O;
+                  w.ty = intType;
+                  w.in = 0;
+                  w.inv = 0;
+                }
+                emit(&w, auANY, O, ita, z.reg);
+                cnst(&z, 1, intType);
+                binop(minus, &w, &z);
+                assign(&e, &w);
+              }
           }
         else
-          {
-            doExpr(&e);
-            if (n != 19)
-              toInt(&e);
-            if (n == 4)
-              {
-                /* ГГ(w): w without its leading zero bytes */
-                L12635(&e);
-                hold('14', 'ГГ');
-              }
-            else
-              if (n == 16)
+          if (n == 7)
+            {
+              /* exit(): to the end of main */
+              if (exitLab == O)
+                exitLab = tnl();
+              putInsn('1ПИ13');
+              cmd(cGOTO, exitLab);
+            }
+          else
+            {
+              doExpr(&e);
+              if (n != 19)
+                toInt(&e);
+              if (n == 4)
                 {
-                  /* tnlset(c): tnl's labels start with c */
+                  /* ГГ(w): w without its leading zero bytes */
                   L12635(&e);
-                  hold('16', 'SL');
+                  hold('14', 'ГГ');
                 }
               else
-                if (n == 19)
+                if (n == 16)
                   {
-                    /* printr(x[, d]): width 0, d digits */
-                    toReal(&e);
-                    if (((tokKind == tk0)) && ((prev == comma)))
-                      {
-                        getT();
-                        doExpr(&w);
-                        toInt(&w);
-                      }
-                    else
-                      cnst(&w, 4, intType);
-                    cnst(&z, 0, intType);
-                    L12635(&z);
-                    putInsn('17ЗЧ');
-                    L12635(&w);
-                    putInsn('17ЗЧ');
+                    /* tnlset(c): tnl's labels start with c */
                     L12635(&e);
-                    hold('16', 'ОWR');
+                    hold('16', 'SL');
                   }
                 else
-                  if (n == 18)
+                  if (n == 19)
                     {
-                      /* longjmp(jb, v): v, then jb in A */
-                      need(comma);
-                      doExpr(&w);
-                      toInt(&w);
+                      /* printr(x[, d]): width 0, d digits */
+                      toReal(&e);
+                      if (((tokKind == tk0)) && ((prev == comma)))
+                        {
+                          getT();
+                          doExpr(&w);
+                          toInt(&w);
+                        }
+                      else
+                        cnst(&w, 4, intType);
+                      cnst(&z, 0, intType);
+                      L12635(&z);
+                      putInsn('17ЗЧ');
                       L12635(&w);
                       putInsn('17ЗЧ');
                       L12635(&e);
-                      putAlign('16ПВLJ');
-                      ljUse = 1;
+                      hold('16', 'ОWR');
                     }
                   else
-                    if (n == 6)
+                    if (n == 18)
                       {
-                        /* release(m): the heap back to mark m */
+                        /* longjmp(jb, v): v, then jb in A */
+                        need(comma);
+                        doExpr(&w);
+                        toInt(&w);
+                        L12635(&w);
+                        putInsn('17ЗЧ');
                         L12635(&e);
-                        putIarg(wtc, '75231');
-                        putInsn(atx);
+                        putAlign('16ПВLJ');
+                        ljUse = 1;
                       }
                     else
-                      if (n == 1)
+                      if (n == 6)
                         {
-                          /* printi */
-                          cnst(&w, 0, intType);
-                          L12635(&w);
-                          putInsn('17ЗЧ');
+                          /* release(m): the heap back to mark m */
                           L12635(&e);
-                          hold('16', 'ОWI');
+                          putIarg(wtc, '75231');
+                          putInsn(atx);
                         }
                       else
-                        {
-                          /* putchar: '\n' prints the line */
-                          if (e.ek == ekCONST)
-                            n = getConst(e.off);
-                          else
-                            n = -1;
-                          L12635(&e);
-                          if (n == 125)
-                            hold('16', 'РR');
-                          else
-                            if (n >= 0)
-                              {
-                                putInsn('1ЗЧ10');
-                                hold('16', 'РО');
-                              }
+                        if (n == 1)
+                          {
+                            /* printi */
+                            cnst(&w, 0, intType);
+                            L12635(&w);
+                            putInsn('17ЗЧ');
+                            L12635(&e);
+                            hold('16', 'ОWI');
+                          }
+                        else
+                          {
+                            /* putchar: '\n' prints the line */
+                            if (e.ek == ekCONST)
+                              n = getConst(e.off);
                             else
-                              {
-                                /* 10(М1) gets '\n' too: РR ignores it */
-                                l = tnl();
-                                m = tnl();
-                                putInsn('1ЗЧ10');
-                                cnst(&w, 125, intType);
-                                putIarg(aex, w.off);
-                                putIarg('У0', l);
-                                hold('16', 'РО');
-                                cmd(cGOTO, m);
-                                cmd(cLAB, l);
-                                putAlign('16ПВРR');
-                                cmd(cLAB, m);
-                              }
-                        }
-          }
+                              n = -1;
+                            L12635(&e);
+                            if (n == 125)
+                              hold('16', 'РR');
+                            else
+                              if (n >= 0)
+                                {
+                                  putInsn('1ЗЧ10');
+                                  hold('16', 'РО');
+                                }
+                              else
+                                {
+                                  /* 10(М1) gets '\n' too: РR ignores it */
+                                  l = tnl();
+                                  m = tnl();
+                                  putInsn('1ЗЧ10');
+                                  cnst(&w, 125, intType);
+                                  putIarg(aex, w.off);
+                                  putIarg('У0', l);
+                                  hold('16', 'РО');
+                                  cmd(cGOTO, m);
+                                  cmd(cLAB, l);
+                                  putAlign('16ПВРR');
+                                  cmd(cLAB, m);
+                                }
+                          }
+            }
     curAU = 1;
     need(cparen);
   }
@@ -6928,6 +7069,19 @@ void programme(unsigned *a21, struct ident **a22)
         return;
       }
     do {
+      if (((tokKind == tk0)) && ((prev == dot)))
+        {
+          /* ..., after a named one: three */
+          if (p->args == 0)
+            prErr(sOPIS, 8);
+          /* tokens, so that getT is not */
+          p->args = p->args + vaF;
+          getT();
+          need(dot);
+          need(dot);
+          goto L1;
+          /* slowed */
+        }
       reg = ((tokKind == tkIdent)) && ((tok == kregis));
       if (reg)
         getT();
@@ -6974,6 +7128,7 @@ void programme(unsigned *a21, struct ident **a22)
       if (more)
         getT();
     } while (!(!more));
+   L1:
     need(cparen);
     if (last != 0)
       last->bas = p;
@@ -7008,6 +7163,16 @@ void programme(unsigned *a21, struct ident **a22)
         return;
       }
     do {
+      if (((tokKind == tk0)) && ((prev == dot)))
+        {
+          if ((*s)->args == 0)
+            prErr(sOPIS, 8);
+          (*s)->args = (*s)->args + vaF;
+          getT();
+          need(dot);
+          need(dot);
+          goto L1;
+        }
       if (!isSpec())
         prErr(sOPIS, 7);
       spec(&pt);
@@ -7044,6 +7209,7 @@ void programme(unsigned *a21, struct ident **a22)
       if (more)
         getT();
     } while (!(!more));
+   L1:
     need(cparen);
   }
   void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)

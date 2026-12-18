@@ -47,3 +47,47 @@ void dumpConst(int *an, int *ak)
       break;
   }
 }
+
+/*= getId 53b2f3a3 */
+/* a name: letters, digits and _, the first 6 kept; a _ before ( or ) is
+   not the name's but the start of _( or _), whose code it leaves as the
+   next character. _ (0132) is above the letters (040-0114), and what
+   usually ends a name (space, ( ) = ;) below them, so only an end above
+   0114 costs the test for _; a letter takes the two tests of the Pascal
+   loop, and the goto spares it a jump */
+void getId(void)
+{
+  unsigned t = O;
+  int i = 1;
+  for (;;) {
+    if (ich >= 040) {
+      if (ich <= 0114)
+        goto add;
+      if (ich != undsc)
+        break;
+      ich = getchar();
+      if (ich == oparen) {
+        ich = obrace;
+        break;
+      }
+      if (ich == cparen) {
+        ich = cbrace;
+        break;
+      }
+      if (i < 7) {
+        i++;
+        t = (t << 8) | undsc;
+      }
+      continue;
+    }
+    if (ich >= 10)
+      break;
+  add:
+    if (i < 7) {
+      i++;
+      t = (t << 8) | ich;
+    }
+    ich = getchar();
+  }
+  tok = t;
+}

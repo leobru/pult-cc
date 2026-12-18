@@ -5,12 +5,15 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 
 ## Lexical
 
-- Identifiers: a letter, then letters and digits. All GOST letters are
+- Identifiers: a letter, then letters, digits and `_`. All GOST letters are
   allowed, Cyrillic and Latin. GOST has one case, and Latin/Cyrillic
   look-alikes share codes, so `Foo`, `FOO` and `FОО` are one name.
   Identifiers are silently truncated to 6 characters; so are keywords
   (`typedef` is `typede`, `continue` is `contin`, `default` is `defaul`).
-- Blocks are written `_(` and `_)`; there are no `{` `}` in GOST.
+- Blocks are written `_(` and `_)`; there are no `{` `}` in GOST. A `_`
+  right before `(` or `)` therefore always starts a brace: `do_(` is `do`
+  and `_(`, and a name cannot end in `_` there (`f(x_)` reads `x` and
+  `_)`).
 - Comments: `/* ... */`. Pseudo-comments set options:
   - `/*=L*/` at the start requests the autocode listing.
   - `/*=Kn*/` makes a heap of n K words (as Pascal-autocode's K option);
@@ -326,6 +329,30 @@ called through a pointer. They cost stack, not instructions.
   `УИ 14`). Only a file-level function has an address, so the callee
   never needs a display set by the caller.
 - The caller sets no display register: the callee's entry does.
+
+**Varargs.** A function declared with `...` after one named parameter or
+more (`int f(int n, ...)`, also in a function pointer's type) is entered and
+left like any other: its frame and its named parameters are where they would
+be without the `...`. The m arguments past the named ones (the extras) go
+below the frame:
+- The caller pushes the extras first, the last one first, each as the
+  word it is (no conversion); then it passes the named ones as above.
+  The first extra is therefore the word just below the callee's frame,
+  the second the one below that, and so on.
+- After the call the caller pops them, `17 СА −m`, which leaves A, the
+  result, alone. Such a call is never held: the pop comes after it.
+- `va_list ap;` is a pointer. `va_start(ap, last)`, where `last` is a
+  parameter of the variadic function (named from it or from a function
+  nested in it), sets `ap` to the word below the frame of `last`'s
+  function: the base register of its level, minus 1. `va_arg(ap, T)` is
+  the word at `ap`, as a `T` of one word, and steps `ap` down (`*ap--`).
+  `va_end(ap)` does nothing.
+
+This is not ccom's way: ccom leaves the extras above the named arguments,
+passes the count in r14, and reaches the arguments through r6. In СИ the
+parameters lie above the frame base, with the locals right after them, so
+extras there would be where the callee's locals go. Below the frame they
+need no count and no change to the entry.
 
 **The entry.** The function starts with its parameters, then a call of its
 entry helper through М14:

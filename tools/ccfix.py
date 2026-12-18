@@ -110,8 +110,7 @@ FIXES = [
      '''  }'''),
     ('''    asm("16ПВСТХТ=,"); /* FIXME code(): registers */''',
      '''    asm("16ПВСТХТ=,");                    /* АДСИС: the source context */'''),
-    ('''              asm("4СЧ3=СД/-10/,1ЛС7=4ЗЧ3,"); /* FIXME code(): registers */''',
-     '''              t = (t << 8) | ich;'''),
+    # getId: ccidioms.c
     # folding: C operators do what the sets and shw did
     ('''                    x.i = a;
                     y.i = b;

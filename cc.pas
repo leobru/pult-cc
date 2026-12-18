@@ -11,7 +11,8 @@ kregis='regist';kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typ
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
 kenum='enum';kasm='asm';kunion='union';kunsig='unsign';kfloat='float';kdoubl='double';
 % token codes kept in prev for the multi-character operators and the braces
-obrace='≡241';cbrace='≡242';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
+% (the braces below asg, which skipB passes: getId leaves them as input@)
+obrace='≡160';cbrace='≡161';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
 eofc='≡172';dquote='≡134';escc='≡125';excl='≡133';amp='≡121';bar='≡120';
 caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';chA='A';chK='K';chP='P';
@@ -22,6 +23,7 @@ mv='МВ';utm='СА';aox='ЛС';wtc='ИК';mul='АУ';div='АД';add='АС';
 rsub='ОВ';xxta='СЧ';utc='ИА';sub='АВ';vtm='ПА';ita='ВИ';uj='ПБ';u1a='У1';uza='У0';avx='ИЗ';
 aex='СР';vjm='ПВ';atx='ЗЧ';aax='ЛУ';z64='Z64';bp='10';bputc='10ИА';istar='*';
 (*=a1*)auANY=0;auINT=1;auSETINT=2;auFL=3;auSETFL=4;
+vaF=64;                                         % args of a function with ...: the named ones + vaF
 _type
 bitset=_set _of 0..47;
 letter = 'a'..'z';
@@ -510,7 +512,7 @@ _);
  _else exitL := pfx('X', fnL[curFn])            % ВЫХi or ВЫХiSk, chosen at the end
  _);
 (* L 3 *) _proced L4225(a31:int);
-_var v31:alfa; v32:idptr; (*=c+*) _(
+_var v31:alfa; v32:idptr; na:int; (*=c+*) _(
  _if a31 = 1 _then _(                           % the exit sets РА3 itself
    curAU := 1;
    _if ~modeX _then _( cmd(cGOTO, exitL); exit _);
@@ -542,7 +544,9 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
  _);
  a31 := 6;                                    % [0..2] links, [3..5] saved registers, then the parameters
  v31 := ;
- _if v32@.args > 1 _then mapia(-(a31+v32@.args), v31);
+ na := v32@.args;                             % the named ones, if it has ...
+ _if na >= vaF _then na := na-vaF;
+ _if na > 1 _then mapia(-(a31+na), v31);
 
  % the level-1 body takes no parameters and enters through Z1; a C function
  % through Z<label>, which the end makes Zik or, once its arguments have
@@ -554,8 +558,8 @@ _var v31:alfa; v32:idptr; (*=c+*) _(
    fnL[fnN] := v32@.orignm;
    mapai(level, a31);
    fnF[fnN] := a31*8;
-   _if v32@.args = 1 _then _( ГГ('17ЗЧ', v31); putSep _)
-   _else _if v32@.args > 1 _then _(
+   _if na = 1 _then _( ГГ('17ЗЧ', v31); putSep _)
+   _else _if na > 1 _then _(
      fnF[fnN] := fnF[fnN]+4;
      ГГ('ВМ13'); putSep; ГГ('17СА', v31); putSep; ГГ('РА3'); putSep
    _);
@@ -663,7 +667,7 @@ _);
  _end
  _);
 (*=c- L 3 *)_proced init;
-_var i, j:int;
+_var i, j:int; p:idptr;
 (*=c+*)
 (* L 4 *) _proced preDecl(a41:alfa; _var a42:idptr);
 _var v41:int; v42:idptr; _(
@@ -763,6 +767,13 @@ _( (* init *)
  declStFun('setjmp');  % 17, a value: SJ
  declStFun('longjm');  % 18, a statement: LJ
  declStFun('printr');  % 19, a statement: ОWR
+ declStFun('va_sta');  % 20, va_start(ap, last), a statement
+ declStFun('va_arg');  % 21, va_arg(ap, T), a value
+ declStFun('va_end');  % 22, a statement that does nothing
+ new(p; k);                                     % va_list: a pointer
+ (*=c-*)mapai('va_lis' & '177', i);(*=c+*)
+ p@ := ['va_lis', 0, idTable[i], ptrType, cType, 1, kAlias];
+ idTable[i] := p;
  (*=a0*)
 _);
 (*=c- L 3 *) _function withSp(a31:alfa):alfa;
@@ -890,16 +901,35 @@ i, k, lk:int; c:char; w:alfa; first:bool;
  _(
  prErr(sLEX, n);
  _);
+ % a name: letters, digits and _; a _ before ( or ) is not the name's but
+ % the start of _( or _), whose code it leaves as the next character
  (* L 4 *) _proced getId;
+_label 1;
 _var t:alfa; i:int; _(
  t := O;
  i := 1;
+1:
   _while (input@ _in letter) | (ord(input@) < 10) _do _(
  _if i < 7 _then _(
     i := i+1;
     code(4СЧ3=СД/-10/,1ЛС7=4ЗЧ3,) (* t := (t << 8) | input@ *)
  _);
  get(input);
+ _);
+ _if input@ = undsc _then _(
+   get(input);
+   _if input@ = oparen _then input@ := obrace
+   _else _if input@ = cparen _then input@ := cbrace
+   _else _(
+     _if i < 7 _then _(
+       i := i+1;
+       c := input@;
+       input@ := undsc;
+       code(4СЧ3=СД/-10/,1ЛС7=4ЗЧ3,);
+       input@ := c
+     _);
+     _goto 1
+   _)
  _);
  tok := t;
 _);
@@ -2480,9 +2510,10 @@ _);
 % MAPГА, MAPЯГА, mapia, mapai.
 % Built-ins that give a value (the others are statements)
 (* L 3 *) _function isVal(n:int):bool;
- _( isVal := ((n >= 8) & (n <= 15)) | (n = 17) _);
+ _( isVal := ((n >= 8) & (n <= 15)) | (n = 17) | (n = 21) _);
+(* L 3 *) _proced incdec(_var e:expr; inc, post:bool);+
 (* L 3 *) _proced bValue(fi:idptr; _var e:expr);
-_var n:int; t:alfa; c:pInst;
+_var n:int; t:alfa; c:pInst; ct:idptr;
 (* L 4 *) _proced put1(m, op, a:alfa; au:int);
  _(
  mkInst(c);
@@ -2493,6 +2524,21 @@ _(
  n := ord(fi@.bas);
  getT;
  need(oparen);
+ _if n = 21 _then _(                            % va_arg(ap, T): *ap--, as T
+   doExpr(e);
+   need(comma);
+   _if ~isSpec _then prErr(sOPIS, 7);
+   spec(ct);
+   _while (tokKind = tk0) & (prev = star) _do _( ct := mkPtr(ct); getT _);
+   _if ct@.sz # 1 _then prErr(sOPIS, 9);
+   incdec(e, false, true);
+   e.ty := mkPtr(intType);
+   deref(e);
+   e.ty := ct;
+   load(e);                                     % a value, also as a statement
+   need(cparen);
+   exit
+ _);
  _if (n = 9) | (n >= 12) _then _( doExpr(e); toInt(e); load(e) _)
  _else e := [ek3, O, O, intType, _NIL, 0];
  _case n _of
@@ -2529,13 +2575,21 @@ _(
 _);
 % a call of the user function a31; the token is (
 % the arguments of a call to a31 (a function or a signature record), the
-% token is (: their list in v31.in, the last argument left in A
-(* L 3 *) _proced callArg(a31:idptr; _var v31:expr);
-_var v37:alfa; l3v11z, v3E:int; a32, l3v18z:pInst; more:bool; p:idptr;
+% token is (: their list in v31.in, the last argument left in A. The
+% arguments past the named ones of a function with ... (m of them) are
+% pushed first, the last of them first, so that the first lies in the word
+% below the callee's frame (va_start); the caller pops them after the call
+(* L 3 *) _proced callArg(a31:idptr; _var v31:expr; _var m:int);
+_label 1;
+_var v37:alfa; l3v11z, v3E, na:int; a32, l3v18z, ex:pInst; more, va:bool; p:idptr;
 _(
   l3v11z := 6;                                  % the links and the saved registers
   p := a31@.alist;                              % the parameters, through bas
-  _if a31@.args >= 2 _then _(
+  na := a31@.args;
+  _if na >= vaF _then _( na := na-vaF; va := true _) _else va := false;
+  m := 0;
+  ex := _NIL;
+  _if na >= 2 _then _(
     v31.in := _NIL;
     mapia(l3v11z, v37);
     form2(fMVSTK, v31, v37);
@@ -2547,6 +2601,13 @@ _(
   _repeat
     v3E := v3E+1;
     doExpr(v31);
+    _if va & (v3E > na) _then _(                 % an extra: its value, pushed
+      load(v31);
+      form1(fPSH, v31);
+      append(v31.in, ex);
+      m := m+1;
+      _goto 1
+    _);
     _if p # _NIL _then _( conv(p@.vty, v31); p := p@.bas _) _else toInt(v31);
     load(v31);
     _if v3E # 1 _then _(
@@ -2558,12 +2619,20 @@ _(
     _);
     append(a32, v31.in);
     a32 := v31.in;
+1:
     more := (tokKind = tk0) & (prev = comma);
     _if more _then getT;
   _until ~more;
   need(cparen);
-  _if v3E # a31@.args _then prErr(sVYZ, 1);
+  _if v3E - m # na _then prErr(sVYZ, 1);
+  _if ex # _NIL _then append(ex, a32);
   v31.in := a32;
+_);
+% after a call with m > 0 extras: they are popped, A kept
+(* L 3 *) _proced popArg(m:int; _var v31:expr);
+_var v37:alfa; _(
+  mapia(-m, v37);
+  emit(v31, auANY, '17', UTM, v37)
 _);
 % after the call: our pinned registers back, the result in A
 (* L 3 *) _proced callEnd(a31:idptr; _var v31, ret:expr);
@@ -2576,23 +2645,24 @@ _);
   ret := [ek3, O, O, a31@.vty, v31.in, 0];
 _);
 (* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
-_var v31:expr; _(
- callArg(a31, v31);
+_var v31:expr; m:int; _(
+ callArg(a31, v31, m);
  form2(fBCALL, v31, a31@.orignm);
+ _if m > 0 _then popArg(m, v31);
  callEnd(a31, v31, ret);
 _);
 % a call through e, a pointer to a function, as pas2c: a pointer word is
 % reached by ИК, which leaves A, the last argument, alone; any other is
 % loaded after the arguments and goes into М14, A pushed around it
 (* L 3 *) _proced indCal(_var e:expr);
-_var v31:expr; sig:idptr; _(
+_var v31:expr; sig:idptr; m:int; _(
  sig := e.ty@.bas@.bas;
  _if (e.ek = ek1) & (e.in = _NIL) & (e.reg # O) & (e.reg # '17') _then _(
-   callArg(sig, v31);
+   callArg(sig, v31, m);
    emit(v31, auANY, e.reg, WTC, e.off);
  _) _else _(
    load(e);
-   callArg(sig, v31);
+   callArg(sig, v31, m);
    _if sig@.args > 0 _then form1(fPSH, v31);
    append(v31.in, e.in);                        % the arguments, then the pointer
    v31.in := e.in;
@@ -2601,6 +2671,7 @@ _var v31:expr; sig:idptr; _(
    emit(v31, auANY, '14', UTC, O);
  _);
  form2(fCALL, v31, O);
+ _if m > 0 _then popArg(m, v31);
  callEnd(sig, v31, e);
 _);
 % a function named without ( is its entry address, as pas2c's designator;
@@ -2782,7 +2853,7 @@ _var a, lv:expr; t:alfa; _(
  append(a.in, lv.in);
  e1 := lv;
 _);
-(* L 3 *) _proced incdec(_var e:expr; inc, post:bool);
+(* L 3 *) _proced incdec(* _var e:expr; inc, post:bool *)+
 _var k, a:int; c:expr; opn, pr:alfa; x:word; _(
  _if e.ty = realType _then _(                   % x += 1.0, then the old value
    x.r := 1.0;
@@ -3112,6 +3183,18 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
    _if n = 2 _then hold('16', 'РR');
  _) _else _if n = 5 _then _(                    % rewrite(): drop the output
    putAlign('16ПВRО');
+ _) _else _if (n = 20) | (n = 22) _then _(       % va_start(ap, last), va_end(ap)
+   doExpr(e);
+   _if n = 20 _then _(                          % ap = the word below last's frame
+     need(comma);
+     doExpr(z);
+     _if (z.ek # ek1) | (z.in # _NIL) | (z.reg = O) | (z.reg = '1') _then prErr(sVYZ, 3);
+     w := [ek3, O, O, intType, _NIL, 0];
+     emit(w, auANY, O, ITA, z.reg);
+     cnst(z, 1, intType);
+     binop(minus, w, z);
+     assign(e, w);
+   _)
  _) _else _if n = 7 _then _(                    % exit(): to the end of main
    _if exitLab = O _then TNL(exitLab);
    putInsn('1ПИ13');
@@ -3635,6 +3718,7 @@ _( (* stmt *)
  _else _( prErr(sSIN, ord(semi)); skipSt _);
 _);
 (* L 3 *) _proced params(p:idptr; _var off:alfa);
+_label 1;
 _var v, last, pt, old:idptr; nm:alfa; h:int; more, reg:bool;
 _(
  p@.alist := _NIL;
@@ -3644,6 +3728,10 @@ _(
  getT;
  _if (tokKind = tk0) & (prev = cparen) _then _( getT; exit _);
  _repeat
+   _if (tokKind = tk0) & (prev = dot) _then _(   % ..., after a named one: three
+     _if p@.args = 0 _then prErr(sOPIS, 8);      % tokens, so that getT is not
+     p@.args := p@.args+vaF; getT; need(dot); need(dot); _goto 1   % slowed
+   _);
    reg := (tokKind = tkIdent) & (tok = kregis);
    _if reg _then getT;
    _if ~isSpec _then prErr(sOPIS, 7);
@@ -3669,12 +3757,14 @@ _(
    _);
    _if more _then getT;
  _until ~more;
+1:
  need(cparen);
  _if last # _NIL _then last@.bas := p;
 _);
 % a function type's ( types ): a signature record like a function's own
 % (fty, alist chained through bas, args); the names are not entered
 (* L 3 *) _proced mkSig(* rt:idptr; _var s:idptr *)+
+_label 1;
 _var v, last, pt, old:idptr; nm:alfa; h:int; more:bool; _(
  new(s; args);
  s@ := [O, level, _NIL, _NIL, cFun, rt, _NIL, O, O, 0];
@@ -3682,6 +3772,10 @@ _var v, last, pt, old:idptr; nm:alfa; h:int; more:bool; _(
  getT;
  _if (tokKind = tk0) & (prev = cparen) _then _( getT; exit _);
  _repeat
+   _if (tokKind = tk0) & (prev = dot) _then _(
+     _if s@.args = 0 _then prErr(sOPIS, 8);
+     s@.args := s@.args+vaF; getT; need(dot); need(dot); _goto 1
+   _);
    _if ~isSpec _then prErr(sOPIS, 7);
    spec(pt);
    declr(pt, nm, pt, h, old);
@@ -3699,6 +3793,7 @@ _var v, last, pt, old:idptr; nm:alfa; h:int; more:bool; _(
    _);
    _if more _then getT;
  _until ~more;
+1:
  need(cparen);
 _);
 % a function, the token is (: a prototype or a definition
