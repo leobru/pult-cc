@@ -70,11 +70,6 @@
 ЗЧЧКН=СЧЧКС,
 СД70=ЗЧЧКС,
 МР=14ПБ,                              % the byte shifted out
-% the next argument, the first just below the frame; link М14
-ДАР:СЧЧАП=УИ15,
-РА3=АВЕД,
-ЗЧЧАП=15СЧ,
-14ПБ=,
 % fprintf(f, fmt, ...): f pushed over the 6 link words, the extras below
 ЕФП:ЗЧЧТМ=17СЧ-1,
 ЗЧЧДС=ВИ17,
@@ -140,22 +135,25 @@
 14ПВДВС=,                             % else a % first,
 ДПЦ:СЧЧСИ=14ПВДВС,                    % then the character itself
 ПБДЦ=,
-% %d: the width pushed, the value in A, to WI, АДСИС's writer to a TEXT
-% file, with ФДЕ for the file: its bytes come to the shim at 74715, which
-% gives them to ДВС, to OUTPUT or the FILE
+% %d: the width pushed, the value in A, to INTEGER (75442)
 ДДЕ:14ПВДАР=,
 ЗЧЧЧС=СЧЧШИ,
-17ЗЧ=15ПАФДЕ,
-СЧЧЧС=16ПВ74075,
-ПБДЦ=,
-% %e, %f: width (14 if none) and precision pushed, to WR, the same way
+17ЗЧ=14ПА75442,
+% to АДСИС's writer at М14, INTEGER or REAL, as OWI and OWR enter them for
+% OUTPUT (М11 0), or as WI and WR for a FILE: М11 1, and М15 at ФДЕ, a
+% Pascal descriptor whose bytes come to the shim at 74715, which gives
+% them to ДВС; the writer returns to ДЦ
+ДВЧ:16ПАДЦ=15ПАФДЕ,
+11ПА=СЧЧДС,
+У0ДВ1=11ПА1,
+ДВ1:СЧЧЧС=14ПБ,
+% %e, %f: width (14 if none) and precision pushed, to REAL (75474)
 ДЕ:14ПВДАР=,
 ЗЧЧЧС=СЧЧШИ,
 У1ДЕ2=СЧБ16,
 ДЕ2:17ЗЧ=СЧЧПР,
-17ЗЧ=15ПАФДЕ,
-СЧЧЧС=16ПВ74076,
-ПБДЦ=,
+17ЗЧ=14ПА75474,
+ПБДВЧ=,
 % %c: blanks to the width, the character
 ДХР:14ПВДАР=,
 ЗЧЧЧС=СЧЧШИ,
@@ -451,6 +449,60 @@
 ЗЧЧДК=Э070ЧДК,
 ФОН:СЧЧВЗ=УИ16,
 СЧ=16ПБ,                              % NULL
+%
+% ---- INTEGER, АДСИС's integer writer (OWI, WI; REAL for its exponent) ----
+% In the place of АДСИС's 75424-75472, which made each digit by a real
+% division by 10 (about 100 instructions a number). The entry is 75442 as
+% before: A the value, the width below the stack top (popped), М11 0 for
+% OUTPUT or 1 for the TEXT at М15; link М16; М11 lost (it counts the
+% characters out), as before, and the rest kept. q = x*ceil(2^40/10)
+% / 2^40 is x/10 or one more (the error is below 1 for x < 2^40), so a
+% negative remainder takes one back. The digits go on the stack, the last
+% first, then a - if negative; each character goes to 75302 (OUTPUT) or
+% 75304 (TEXT) through М16. The cells are printf's, which it does not use
+% while it waits in WI or WR.
+Н;75442,К;
+ЮЦЕ:РА3=ЗЧЧНУ,                         % x, kept for its sign
+ВИ16=ЗЧЧЦЛ,
+17СЧ=ЗЧЧИН,                           % the width
+ВИ11=СД77,
+ЗЧЧПД=ВИ17,                           % 2М11: to 75302, or 75304 for a file
+ЗЧЧЗС=СЧЧНУ,                          % the stack below the digits
+АС=У0ЮЛ,
+ОВ=,                                  % negative: -x
+ЮЛ:ЗЧЧПА=АУЮИ10,                      % q: x/10 or one more
+ЗЧЧЧС=СД77,
+ЗЧЧПС=СД76,
+АСЧПС=ОВЧПА,                          % x - 10q
+У0ЮЛ1=АСБ12,
+ЗЧЧПС=СЧЧЧС,                          % q was one more
+АВЕД=ЗЧЧЧС,
+СЧЧПС=,
+ЮЛ1:17ЗЧ=СЧЧЧС,
+У1ЮЛ=СЧЧНУ,
+АС=У0ЮН,
+СЧБ13=17ЗЧ,                           % the -
+ЮН:ВИ17=АВЧЗС,                        % n characters
+ЗЧЧПС=АВЧИН,
+У0ЮПЧ=АСЕД,                           % no blanks
+ПБЮН1=,
+Н;75424,К;
+ЮН1:УИ11=,                            % 1 - the blanks
+ЮЗП:СЧБ17=ИКЧПД,
+16ПВ75302=,
+11КЦЮЗП=,
+ЮПЧ:СЧЕД=АВЧПС,                       % 1 - n
+УИ11=,
+ЮПЦ:17СЧ=ИКЧПД,
+16ПВ75302=,
+11КЦЮПЦ=,
+ИКЧЦЛ=ПБ,
+% printf's next argument, the first just below the frame; link М14
+ДАР:СЧЧАП=УИ15,
+РА3=АВЕД,
+ЗЧЧАП=15СЧ,
+14ПБ=,
+Н;75422,С;ЮИ10:4001463146314632,
 %
 % ---- data, in the smaller freed ranges ----
 % (fopen's cells are printf's: ЧЧС the name, ЧФЛ the end seen, ЧНУ the

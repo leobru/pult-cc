@@ -47,12 +47,15 @@ DISPAK = os.environ.get("DISPAK", "dispak")
 # and the slots 74071, 74100: OWA (74102), which СБОЙ's dump calls, prints
 # through them, as WA does; 75273-75274 (G75273, the return of 75323);
 # 75770-75777, where ПАСК keeps a word (75777). 75416-75417 (the boolean
-# texts) and 75673-75674 are free: only freed code read them.
+# texts) and 75673-75674 are free: only freed code read them. INTEGER
+# (75422, 75424-75472) is rewritten in place, its entry 75442 kept; 75420,
+# 75421, 75423 and 75473 stay, as REAL, 75301/75303 and СБОЙ read them.
 # tools/mkrt.py --refs
 FREE = [(0o74362, 0o74653), (0o74655, 0o74665), (0o74715, 0o75073),
         (0o75241, 0o75244), (0o75270, 0o75272), (0o75275, 0o75300),
         (0o75314, 0o75316),
         (0o75400, 0o75417), (0o75650, 0o75767),
+        (0o75422, 0o75422), (0o75424, 0o75472),  # INTEGER, rewritten
         (0o75236, 0o75237)]                     # DISPOSE's lists
 # the vector slots of those entries, and of 74013 and 74015, which only
 # the typed files and RC call

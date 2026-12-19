@@ -52,7 +52,8 @@ Write Git commit subjects in the past tense.
   So cc.c calls the runtime, and the C-built translator loads СИАДС. On
   cc.c on 2026-12-18 that cost 72K instructions (0.24%), 100K of them in
   printf; printf after pas2c's (a byte cursor, `%d` and `%e` through
-  АДСИС's WI and WR and a shim at 74715) took 4K off that. ccfix breaks lines of cc.c longer than 500 characters at a space
+  АДСИС's writers, a shim at 74715 for files) and INTEGER rewritten with
+  a reciprocal multiply took 26K off that. ccfix breaks lines of cc.c longer than 500 characters at a space
   outside literals; keep cc.pas's lines under 512 too.
 - `tools/adscov.py COV... [--free RANGES]`: the words of page 36 that ran,
   from dispak --coverage maps (how the freed ranges were found).

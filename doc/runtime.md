@@ -47,8 +47,9 @@ Two checks found the ranges below.
 | 75673-75674 | two words that nothing kept refers to |
 | 75675-75767 | BIND (Ф), RSR, the sets |
 | 75236-75237 | DISPOSE's lists |
+| 75422, 75424-75472 | INTEGER, rewritten in place (its entry 75442 stays) |
 
-That makes 418 words, and the runtime uses all of them; mkrt.py also
+That makes 458 words, and the runtime uses 454 of them; mkrt.py also
 stops if a block runs into the next one. The vector slots of the
 entries given up jump to АДСИС's error entry 74010. What stays, and why:
 - **СПЛ/СПТ (74666-74714) and 74654:** ПАСК calls them.
@@ -128,14 +129,15 @@ pas2c hands them to its C/W* writers.
   argument; `.` and digits (or `*`) for a precision. `l`, `L`, `h` and
   `H` are skipped, since every argument is one word. A 0 before any width
   digit is the fill flag, which only `%o` reads. There is no `-` flag.
-- **`%d`** pushes the width and calls WI (74075), АДСИС's integer writer
-  to a TEXT file, with М15 at a descriptor of the runtime's own (ФДЕ). WI
-  puts each byte in ФДЕ's buffer word and jumps to 74715, where the shim
-  hands the byte to the runtime's character output: OUTPUT, or the FILE
-  of fprintf. So the same routine serves both. WI pads with blanks on the
-  left, and a field too narrow is widened.
+- **`%d`** pushes the width and enters INTEGER (75442), АДСИС's integer
+  writer, as OWI does for OUTPUT (М11 0). For fprintf it enters as WI
+  does for a TEXT file (М11 1), with М15 at a descriptor of the runtime's
+  own (ФДЕ): the writer puts each byte in ФДЕ's buffer word and jumps to
+  74715, where the shim hands the byte to the runtime's character output
+  for the FILE. The writer pads with blanks on the left, and a field too
+  narrow is widened.
 - **`%e`, `%f`** push the width (14 if none) and the precision (4 if
-  none), and call WR (74076) the same way. АДСИС prints reals only in
+  none), and enter REAL (75474) the same way. АДСИС prints reals only in
   the exponential form, so `%f` prints as `%e`.
 - **`%o`** counts its digits first, as pas2c does: with bit 1 set (zero
   has a digit), `ВН` gives n, the place of the highest bit, and
@@ -158,12 +160,25 @@ mode and name.
 A line end prints the line with `РR`. РR loses М12, М14 and М15, so the
 runtime keeps its link М14 across it.
 
+**INTEGER** (75442) is rewritten, for OWI, WI, printf and REAL's
+exponent alike. АДСИС's made each digit by a real division by 10 and
+the correction TR. The new one multiplies by ceil(2^40/10) in integer
+mode: for x < 2^40 the error is below 1, so q is x/10 or one more, and a
+negative remainder takes one back. It pushes the digits on the stack,
+the last first, then a `-`. It sends the blanks and the characters to
+75302 (OUTPUT) or 75304 (TEXT), chosen once from М11, and counts them out
+in М11. Like the old one it pops the width; it loses М11 and keeps the
+other registers. −2^40 still prints wrong, as it did.
+tests/c/50_intprint checks powers of 10 and of 2 and their neighbours,
+both signs, at widths 0, 5 and 16, against Python's `rjust`.
+
 **Cost.** Compiling cc.c with the C-built translator (stopped before
 АИТМ, as tools/profile.py suggests) makes 265 printf calls with 1471
-format bytes and 294 `%d`. Against the printf of 34c5971, page 36 ran
-4,975,040 instructions instead of 4,979,023 (−3,983; −2,517 weighted).
-printf's own code fell from 100,376 to 67,789, but INTEGER (the real
-division per digit) grew by 21,703, and the shim costs 5,093.
+format bytes and 446 calls of INTEGER (1.4 digits a number). Against
+34c5971, page 36 ran 4,953,282 instructions instead of 4,979,023
+(−25,741; −29,068 weighted). printf's own code fell from 100,384 to
+62,278. INTEGER costs about 51 instructions a call against the old 59;
+most of it is the same for every call.
 
 ## Files
 
