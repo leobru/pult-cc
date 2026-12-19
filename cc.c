@@ -439,7 +439,7 @@ void fatal(int i)
 }
 void wVyx(int i)
 {
-  putstr(/*=A0*/ "ВЫХ");
+  ГГ(/*=A0*/ 'ВЫХ');
   if (i != 2)
     printi(i);
 }
@@ -462,10 +462,10 @@ void wZ(int i, int k)
           if (j == k + 2)
             printf("13ПИ\126\077", i);
           else
-            putstr("14ПБ");
+            ГГ('14ПБ');
     }
   if ((k & 1))
-    putstr("=,");
+    ГГ('=,');
   else
     putchar(',');
 }
@@ -7702,7 +7702,7 @@ void programme(unsigned *a21, struct ident **a22)
     /* each function's entry and exit, now that the helpers are defined */
     if (fnN > 0)
       {
-        putstr("Э;");
+        ГГ('Э;');
         i = 1;
         while (i <= fnN)
           {
@@ -7721,7 +7721,7 @@ void programme(unsigned *a21, struct ident **a22)
             putchar(icomma);
             i = i + 1;
           }
-        putstr("К;");
+        ГГ('К;');
       }
     if (bytes)
       {
@@ -7748,7 +7748,7 @@ void programme(unsigned *a21, struct ident **a22)
       }
     putstr("Х:Н;11,С;");
     dumpConst(&pool[9 - 1], &pool[poolIdx - 1]);
-    putstr("Н;1,С;");
+    ГГ('Н;1,С;');
     printOct(withSp(prog->nm));
     putchar(icomma);
     printOct(getDate());

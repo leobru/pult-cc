@@ -1037,6 +1037,18 @@ class P2C:
             w = self.expr()[0]
         return e, ty, w, tok
 
+    def put_lit(self, body, enc):
+        """Printing the literal text body (C escapes): up to 6 characters
+        are one word for ГГ (a load and a call, the word shared in the
+        constant pool) rather than putstr's address, call and string; one
+        character is putchar. ГГ drops leading zero bytes, so a text that
+        starts with code 0 ('0' in both encodings) stays putstr, and so
+        does a line end, which only putchar and putstr print as one."""
+        t = re.findall(r'\\[0-7]{3}|\\.|.', body)
+        if '\\n' in t or not 1 <= len(t) <= 6 or t[0] in ('0', '\\000'):
+            return f'putstr(\x00{enc}"{body}")'
+        return f"{'putchar' if len(t) == 1 else 'ГГ'}(\x00{enc}'{body}')"
+
     def write_printf(self, args, ln):
         """write(a, b, ...) of several arguments: one printf, the literals in
         its format; x:0 is %d, a char %c, a string variable %s. СИАДС's
@@ -1069,7 +1081,7 @@ class P2C:
                     if len(chunks[-1]) + len(t) > 400:
                         chunks.append('')
                     chunks[-1] += t
-            calls = [f'putstr(\x00{enc}"{c}")' for c in chunks]
+            calls = [self.put_lit(c, enc) for c in chunks]
             return calls[0] if len(calls) == 1 else '{ ' + '; '.join(calls) + '; }'
         # a % of a GOST literal is printf's own: %%; an ITM % is another code
         fmt = ''.join(p.replace('%', '%%') if lit and enc else p for p, lit in pieces)
@@ -1087,7 +1099,11 @@ class P2C:
                 if w is not None:
                     parts.append(f'printi({e})')
                 elif ty == 'str' or (ty is ALFA and e.lstrip().endswith("'") and len(t0.v) > 1):
-                    parts.append(f'putstr({e if ty == "str" else self.lit(t0, "str")[0]})')
+                    if ty == 'str' and (t0.k != 'str' or e != self.lit(t0)[0]):
+                        parts.append(f'putstr({e})')
+                    else:
+                        pre = f'\x00{t0.enc}'
+                        parts.append(self.put_lit(self.lit(t0, 'str')[0][len(pre) + 1:-1], t0.enc))
                 else:
                     parts.append(f'putchar({e})')
             if nm == norm('writeln'):
