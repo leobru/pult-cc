@@ -1411,14 +1411,12 @@ void programme(unsigned *a21, struct ident **a22)
     /* 17, a value: SJ */
     declStFun('longjm');
     /* 18, a statement: LJ */
-    declStFun('printr');
-    /* 19, a statement: ОWR */
     declStFun('va_sta');
-    /* 20, va_start(ap, last), a statement */
+    /* 19, va_start(ap, last), a statement */
     declStFun('va_arg');
-    /* 21, va_arg(ap, T), a value */
+    /* 20, va_arg(ap, T), a value */
     declStFun('va_end');
-    /* 22, a statement that does nothing */
+    /* 21, a statement that does nothing */
     p = (struct ident *)malloc(7);
     /* va_list: a pointer */
     i = mapai(('va_lis' & '177'));
@@ -4973,7 +4971,7 @@ void programme(unsigned *a21, struct ident **a22)
   int isVal(int n)
   {
     int rsl;
-    rsl = (((((n >= 8)) && ((n <= 15)))) || ((n == 17))) || ((n == 21));
+    rsl = (((((n >= 8)) && ((n <= 15)))) || ((n == 17))) || ((n == 20));
     return rsl;
   }
   void bValue(struct ident *fi, register struct expr *e)
@@ -4998,7 +4996,7 @@ void programme(unsigned *a21, struct ident **a22)
     n = fi->bas;
     getT();
     need(oparen);
-    if (n == 21)
+    if (n == 20)
       {
         /* va_arg(ap, T): *ap--, as T */
         doExpr(e);
@@ -6253,11 +6251,11 @@ void programme(unsigned *a21, struct ident **a22)
           putAlign('16ПВRО');
         }
       else
-        if (((n == 20)) || ((n == 22)))
+        if (((n == 19)) || ((n == 21)))
           {
             /* va_start(ap, last), va_end(ap) */
             doExpr(&e);
-            if (n == 20)
+            if (n == 19)
               {
                 /* ap = the word below last's frame */
                 need(comma);
@@ -6290,8 +6288,7 @@ void programme(unsigned *a21, struct ident **a22)
           else
             {
               doExpr(&e);
-              if (n != 19)
-                toInt(&e);
+              toInt(&e);
               if (n == 4)
                 {
                   /* ГГ(w): w without its leading zero bytes */
@@ -6306,89 +6303,68 @@ void programme(unsigned *a21, struct ident **a22)
                     hold('16', 'SL');
                   }
                 else
-                  if (n == 19)
+                  if (n == 18)
                     {
-                      /* printr(x[, d]): width 0, d digits */
-                      toReal(&e);
-                      if (((tokKind == tk0)) && ((prev == comma)))
-                        {
-                          getT();
-                          doExpr(&w);
-                          toInt(&w);
-                        }
-                      else
-                        cnst(&w, 4, intType);
-                      cnst(&z, 0, intType);
-                      L12635(&z);
-                      putInsn('17ЗЧ');
+                      /* longjmp(jb, v): v, then jb in A */
+                      need(comma);
+                      doExpr(&w);
+                      toInt(&w);
                       L12635(&w);
                       putInsn('17ЗЧ');
                       L12635(&e);
-                      hold('16', 'ОWR');
+                      putAlign('16ПВLJ');
+                      ljUse = 1;
                     }
                   else
-                    if (n == 18)
+                    if (n == 6)
                       {
-                        /* longjmp(jb, v): v, then jb in A */
-                        need(comma);
-                        doExpr(&w);
-                        toInt(&w);
-                        L12635(&w);
-                        putInsn('17ЗЧ');
+                        /* release(m): the heap back to mark m */
                         L12635(&e);
-                        putAlign('16ПВLJ');
-                        ljUse = 1;
+                        putIarg(wtc, '75231');
+                        putInsn(atx);
                       }
                     else
-                      if (n == 6)
+                      if (n == 1)
                         {
-                          /* release(m): the heap back to mark m */
+                          /* printi */
+                          cnst(&w, 0, intType);
+                          L12635(&w);
+                          putInsn('17ЗЧ');
                           L12635(&e);
-                          putIarg(wtc, '75231');
-                          putInsn(atx);
+                          hold('16', 'ОWI');
                         }
                       else
-                        if (n == 1)
-                          {
-                            /* printi */
-                            cnst(&w, 0, intType);
-                            L12635(&w);
-                            putInsn('17ЗЧ');
-                            L12635(&e);
-                            hold('16', 'ОWI');
-                          }
-                        else
-                          {
-                            /* putchar: '\n' prints the line */
-                            if (e.ek == ekCONST)
-                              n = getConst(e.off);
+                        {
+                          /* putchar: '\n' prints the line */
+                          if (e.ek == ekCONST)
+                            n = getConst(e.off);
+                          else
+                            n = -1;
+                          L12635(&e);
+                          if (n == 125)
+                            hold('16', 'РR');
+                          else
+                            if (n >= 0)
+                              {
+                                putInsn('1ЗЧ10');
+                                hold('16', 'РО');
+                              }
                             else
-                              n = -1;
-                            L12635(&e);
-                            if (n == 125)
-                              hold('16', 'РR');
-                            else
-                              if (n >= 0)
-                                {
-                                  putInsn('1ЗЧ10');
-                                  hold('16', 'РО');
-                                }
-                              else
-                                {
-                                  /* 10(М1) gets '\n' too: РR ignores it */
-                                  l = tnl();
-                                  m = tnl();
-                                  putInsn('1ЗЧ10');
-                                  cnst(&w, 125, intType);
-                                  putIarg(aex, w.off);
-                                  putIarg('У0', l);
-                                  hold('16', 'РО');
-                                  cmd(cGOTO, m);
-                                  cmd(cLAB, l);
-                                  putAlign('16ПВРR');
-                                  cmd(cLAB, m);
-                                }
-                          }
+                              {
+                                /* 10(М1) gets '\n' too: РR ignores it */
+                                l = tnl();
+                                m = tnl();
+                                putInsn('1ЗЧ10');
+                                cnst(&w, 125, intType);
+                                putIarg(aex, w.off);
+                                putIarg('У0', l);
+                                hold('16', 'РО');
+                                cmd(cGOTO, m);
+                                cmd(cLAB, l);
+                                putAlign('16ПВРR');
+                                cmd(cLAB, m);
+                              }
+                        }
             }
     curAU = 1;
     need(cparen);

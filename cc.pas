@@ -791,10 +791,9 @@ _( (* init *)
  declStFun('tnlset');  % 16, a statement: SL, the label prefix
  declStFun('setjmp');  % 17, a value: SJ
  declStFun('longjm');  % 18, a statement: LJ
- declStFun('printr');  % 19, a statement: ОWR
- declStFun('va_sta');  % 20, va_start(ap, last), a statement
- declStFun('va_arg');  % 21, va_arg(ap, T), a value
- declStFun('va_end');  % 22, a statement that does nothing
+ declStFun('va_sta');  % 19, va_start(ap, last), a statement
+ declStFun('va_arg');  % 20, va_arg(ap, T), a value
+ declStFun('va_end');  % 21, a statement that does nothing
  new(p; k);                                     % va_list: a pointer
  (*=c-*)mapai('va_lis' & '177', i);(*=c+*)
  p@ := ['va_lis', 0, idTable[i], ptrType, cType, 1, kAlias];
@@ -2556,7 +2555,7 @@ _);
 % MAPГА, MAPЯГА, mapia, mapai.
 % Built-ins that give a value (the others are statements)
 (* L 3 *) _function isVal(n:int):bool;
- _( isVal := ((n >= 8) & (n <= 15)) | (n = 17) | (n = 21) _);
+ _( isVal := ((n >= 8) & (n <= 15)) | (n = 17) | (n = 20) _);
 (* L 3 *) _proced incdec(_var e:expr; inc, post:bool);+
 (* L 3 *) _proced bValue(fi:idptr; _var e:expr);
 _var n:int; t:alfa; c:pInst; ct:idptr;
@@ -2570,7 +2569,7 @@ _(
  n := ord(fi@.bas);
  getT;
  need(oparen);
- _if n = 21 _then _(                            % va_arg(ap, T): *ap--, as T
+ _if n = 20 _then _(                            % va_arg(ap, T): *ap--, as T
    doExpr(e);
    need(comma);
    _if ~isSpec _then prErr(sOPIS, 7);
@@ -3231,9 +3230,9 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
    _if n = 2 _then hold('16', 'РR');
  _) _else _if n = 5 _then _(                    % rewrite(): drop the output
    putAlign('16ПВRО');
- _) _else _if (n = 20) | (n = 22) _then _(       % va_start(ap, last), va_end(ap)
+ _) _else _if (n = 19) | (n = 21) _then _(       % va_start(ap, last), va_end(ap)
    doExpr(e);
-   _if n = 20 _then _(                          % ap = the word below last's frame
+   _if n = 19 _then _(                          % ap = the word below last's frame
      need(comma);
      doExpr(z);
      _if (z.ek # ek1) | (z.in # _NIL) | (z.reg = O) | (z.reg = '1') _then prErr(sVYZ, 3);
@@ -3249,24 +3248,13 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
    cmd(cGOTO, exitLab);
  _) _else _(
    doExpr(e);
-   _if n # 19 _then toInt(e);
+   toInt(e);
    _if n = 4 _then _(                           % ГГ(w): w without its leading zero bytes
      L12635(e);
      hold('14', 'ГГ');
    _) _else _if n = 16 _then _(                 % tnlset(c): tnl's labels start with c
      L12635(e);
      hold('16', 'SL');
-   _) _else _if n = 19 _then _(                 % printr(x[, d]): width 0, d digits
-     toReal(e);
-     _if (tokKind = tk0) & (prev = comma) _then _( getT; doExpr(w); toInt(w) _)
-     _else cnst(w, 4, intType);
-     cnst(z, 0, intType);
-     L12635(z);
-     putInsn('17ЗЧ');
-     L12635(w);
-     putInsn('17ЗЧ');
-     L12635(e);
-     hold('16', 'ОWR');
    _) _else _if n = 18 _then _(                 % longjmp(jb, v): v, then jb in A
      need(comma);
      doExpr(w);

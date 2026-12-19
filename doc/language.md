@@ -448,7 +448,8 @@ from the archive file СИАДС.
   exponential) and `%%`. A width may be `*`; a precision is used by `%e`
   and `%f`; `l` and `h` are skipped; a 0 before the width zero-fills
   `%o`. There is no `-` flag. An unknown conversion is printed with its
-  `%`.
+  `%`. A real in its shortest field is `%1.de` (`d` digits after the
+  point, 1..10): ` 2.50Е+00`; a width of 0 is taken as none, 14.
 - `fopen(name, mode)`: `name` is an archive file of the current archive
   (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
   file's beginning and stays within its zones. Up to 3 files are open at
@@ -462,8 +463,6 @@ from the archive file СИАДС.
 - `putchar(c)`: `'\n'` prints the line. A last line without `'\n'` is
   printed when the program ends.
 - `printi(n)`: the decimal value, no padding.
-- `printr(x[, d])`: a real in АДСИС's exponential form with `d` digits
-  after the point (1..10, default 4), width 0: ` 2.50Е+00`.
 - `puts(s)`: the characters of `s` up to 0377, and a line end. With a
   literal the runtime prints the words directly.
 

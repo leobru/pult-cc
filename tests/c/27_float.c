@@ -11,10 +11,10 @@ double sum(int n) {
 int main() {
   float x, y; double z; int i, k;
   x = 2.5; y = 4;
-  printr(x * y, 3); putchar(' ');
-  printr(x + 1, 2); putchar(' ');
-  z = 1e3; printr(z / 8, 4); putchar(' ');
-  z = 2.5e-2; printr(z * 40, 1); putchar('\n');
+  printf("%1.3e", x * y); putchar(' ');
+  printf("%1.2e", x + 1); putchar(' ');
+  z = 1e3; printf("%1.4e", z / 8); putchar(' ');
+  z = 2.5e-2; printf("%1.1e", z * 40); putchar('\n');
   i = 7 / 2; k = -7.9; printi(i); putchar(' '); printi(k); putchar(' ');
   printi((int)(x * 3)); putchar(' '); printi(iround(-2.6)); putchar(' ');
   printi(iround(2.6)); putchar('\n');
@@ -23,14 +23,14 @@ int main() {
   z = 0.5 - 0.5; if (z) putchar('T'); else putchar('F');
   z = 0.25; if (z) putchar('T'); else putchar('F');
   putchar(' ');
-  printr(half(5), 2); putchar(' '); printr(half(x), 3); putchar(' ');
+  printf("%1.2e", half(5)); putchar(' '); printf("%1.3e", half(x)); putchar(' ');
   for (i = 0; i < 3; i++) a[i] = i * 1.5;
-  printr(a[0] + a[1] + a[2], 2); putchar('\n');
-  x = 0; while (x < 1) x += 0.25; printr(x, 2); putchar(' ');
-  x = 1.5; x++; ++x; printr(x, 2); putchar(' ');
-  z = i > 1 ? 1.5 : 2; printr(z, 2); putchar(' ');
-  printr(sum(4), 5); putchar(' ');
-  printr(3.0 * 2 + 1, 1); putchar('\n');
+  printf("%1.2e", a[0] + a[1] + a[2]); putchar('\n');
+  x = 0; while (x < 1) x += 0.25; printf("%1.2e", x); putchar(' ');
+  x = 1.5; x++; ++x; printf("%1.2e", x); putchar(' ');
+  z = i > 1 ? 1.5 : 2; printf("%1.2e", z); putchar(' ');
+  printf("%1.5e", sum(4)); putchar(' ');
+  printf("%1.1e", 3.0 * 2 + 1); putchar('\n');
   z = x - x; if (z) putchar('T'); else putchar('F');
   z = y * 0; if (!z) putchar('F'); else putchar('T');
   z = -x + x; printi(z == 0); putchar(' ');

@@ -225,5 +225,3 @@ most of it is the same for every call.
 - tests/c/49_copy copies НОВ into ДАН twenty times with `getc` and `putc`
   alternating, past ДАН's first zone, so page 33 changes hands at every
   character. It then reads the two files side by side and compares them.
-- A program calling `printr` and `printf` together printed both correctly
-  (real printing runs on the patched page).

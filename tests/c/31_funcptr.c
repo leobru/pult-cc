@@ -37,7 +37,7 @@ int main() {
   printi(p->fn(p->fn(2, 3), ops[0].fn(1, 1))); sp();
   printi(tab[2](tab[1](10, 4), tab[0](1, 2))); sp();
   h = half;
-  printr(h(3), 2); sp();
+  printf("%1.2e", h(3)); sp();
   if (f == mul) putchar('Y'); else putchar('N');
   if (f != add) putchar('Y'); else putchar('N');
   f = 0;
