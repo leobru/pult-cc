@@ -10,6 +10,9 @@
 3. `пас нов - комп ситран`, with the unmodified ПАСК, compiles C.
 4. `пас нов - па зонгп ситран` builds cc.pas into СИТРАН inside ПУЛЬТ;
    the file equals build/cc.img except the date word 00002.
+5. A source with a directive: СИПРЕП runs, also before the translator of
+   `комп аа`; without it in the archive «СИПРЕП!» is printed; stock ПАСК,
+   which cannot run it, gives the error ЛЕКС=10 and does not hang.
 """
 import re
 import sys
@@ -50,6 +53,23 @@ check("си - комп АА", extract(out) == WANT, out)
 
 _, out = session("пас нов - комп ситран", [("ситран", CC)])
 check("пас - комп СИТРАН", extract(out) == WANT, out)
+
+PP = BUILD / "siprep.img"
+RT = BUILD / "siads.img"
+MACRO = BUILD / "driver_macro.c"
+MACRO.write_text("#define N 6\nint main() { printi(N * 7); putchar('\\n'); return 0; }\n")
+
+_, out = session("си нов", [("си", SI), ("ситран", CC), ("сипреп", PP), ("сиадс", RT)], MACRO)
+check("си with a directive", extract(out) == "42\n", out)
+
+_, out = session("си нов - комп аа", [("си", SI), ("аа", CC), ("сипреп", PP), ("сиадс", RT)], MACRO)
+check("си - комп АА with a directive", extract(out) == "42\n", out)
+
+_, out = session("си нов", [("си", SI), ("ситран", CC)], MACRO)
+check("си without СИПРЕП", re.search(r"СИПРЕП *(!|\.I)", out) and "42" not in out, out)
+
+_, out = session("пас нов - комп ситран", [("ситран", CC), ("сипреп", PP), ("сиадс", RT)], MACRO)
+check("пас with a directive", "ЛЕКС=10" in out.translate(str.maketrans("E", "Е")), out)
 
 with Session() as s:
     nzones = len(CC.read_bytes()) // ZONE_BYTES

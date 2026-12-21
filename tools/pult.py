@@ -64,10 +64,12 @@ def squeeze_c(text):
     characters or two operator characters (which could merge into one
     token), ordinary comments dropped but their line breaks kept, so that
     СИ's line numbers still match. /*=...*/ pseudo-comments and literals
-    stay as they are."""
+    stay as they are. On a directive's line every run of blanks leaves one
+    space: `#define X (a)` is not `#define X(a)`."""
     out = []
     i, n = 0, len(text)
     pending = False                  # a blank was seen since the last output
+    directive = False
     def last():
         return out[-1][-1] if out and out[-1] else '\n'
     while i < n:
@@ -79,6 +81,7 @@ def squeeze_c(text):
         if c == '\n':
             while out and out[-1] in (' ',):
                 out.pop()
+            directive = directive and last() == '\\'
             out.append('\n')
             pending = False
             i += 1
@@ -107,9 +110,11 @@ def squeeze_c(text):
                 while j < n and (text[j].isalnum() or text[j] == '_'):
                     j += 1
             tok = text[i:j]
+        if tok[0] == '#' and last() == '\n':
+            directive = True
         if pending:
             a, b = last(), tok[0]
-            if (a.isalnum() and (b.isalnum() or b in '\'"')) or (a in OPCH and b in OPCH) \
+            if (directive and a != '\n') or (a.isalnum() and (b.isalnum() or b in '\'"')) or (a in OPCH and b in OPCH) \
                     or (a in '\'"' and b.isalnum()):
                 out.append(' ')
             pending = False
@@ -126,6 +131,29 @@ def togost():
         subprocess.run([os.environ.get("CC", "cc"), "-O2", "-o", str(exe), str(src)],
                        check=True)
     return exe
+
+
+def c_gost(src):
+    """A C source or header as the archive holds it."""
+    text = squeeze_c(Path(src).read_text()).encode()
+    # GOST has no braces: C blocks are written _( and _)
+    text = text.replace(b"{", b"_(").replace(b"}", b"_)")
+    r = subprocess.run([str(togost())], input=text, capture_output=True, check=True)
+    if r.stderr:
+        sys.exit(f"{src}: {r.stderr.decode(errors='replace')}")
+    return r.stdout
+
+
+def c_files(src, cc=None):
+    """The archive files a C run needs besides НОВ. The headers of SRC =
+    dir/name.c are dir/name.inc/*.h, each under the first 6 characters of
+    its name."""
+    files = [("си", BUILD / "si.img"), ("ситран", Path(cc or BUILD / "cc.img")),
+             ("сиадс", BUILD / "siads.img"), ("сипреп", BUILD / "siprep.img")]
+    for h in sorted(Path(src).with_suffix(".inc").glob("*.h")):
+        text = c_gost(h)
+        files.append((h.stem[:6], text.ljust(-(-len(text) // ZONE_BYTES) * ZONE_BYTES, b"\0")))
+    return files
 
 
 class Session:
@@ -203,39 +231,40 @@ class Session:
         """Create archive ВАСЯ on u50 z0100 with file НОВ(30) holding SRC,
         followed by the (name, image) pairs in FILES, one file each.
         OPTS are togost's options."""
-        text = Path(src).read_bytes()
         if Path(src).suffix == ".c":
-            text = squeeze_c(text.decode()).encode()
-            # GOST has no braces: C blocks are written _( and _)
-            text = text.replace(b"{", b"_(").replace(b"}", b"_)")
-        r = subprocess.run([str(togost()), *opts], input=text,
-                           capture_output=True, check=True)
-        if r.stderr:
-            sys.exit(f"{src}: {r.stderr.decode(errors='replace')}")
-        if len(r.stdout) > ARCHIVE_SRC_MAX * ZONE_BYTES:
-            sys.exit(f"{src}: {len(r.stdout)} GOST bytes exceed {ARCHIVE_SRC_MAX:o} zones")
+            gtext = c_gost(src)
+        else:
+            r = subprocess.run([str(togost()), *opts], input=Path(src).read_bytes(),
+                               capture_output=True, check=True)
+            if r.stderr:
+                sys.exit(f"{src}: {r.stderr.decode(errors='replace')}")
+            gtext = r.stdout
+        if len(gtext) > ARCHIVE_SRC_MAX * ZONE_BYTES:
+            sys.exit(f"{src}: {len(gtext)} GOST bytes exceed {ARCHIVE_SRC_MAX:o} zones")
         images = [(name, f if isinstance(f, bytes) else Path(f).read_bytes())
                   for name, f in files]
         out = self.dispak("дай новарх,50,100,вася\nарх вася,50,100,100\nз нов(30)\n"
                           + "".join(f"з {name}({len(data) // ZONE_BYTES:o})\n"
                                     for name, data in images)
                           + "конец\n")
-        zones = {n.lower(): 0o100 + int(z, 8)
+        # printed names have Cyrillic letters where the two alphabets agree
+        same = str.maketrans("abcehkmoptxy", "авсенкмортху")
+        zones = {n.lower().translate(same): 0o100 + int(z, 8)
                  for n, z in re.findall(r"МСВ +(\S+) +Н=(\d+)", out)}
         for name in ["нов"] + [name for name, _ in images]:
-            if name not in zones:
+            if name.translate(same) not in zones:
                 sys.exit(f"archive file {name} was not created:\n" + out)
         assert zones["нов"] == ARCHIVE_SRC_ZONE
         gost = self.home / "src.gost"
-        gost.write_bytes(r.stdout)
+        gost.write_bytes(gtext)
         self.besmtool("write", "2345", f"--start=0{ARCHIVE_SRC_ZONE:o}",
                       f"--from-file={gost}")
         for name, data in images:
             assert len(data) % ZONE_BYTES == 0, name
             f = self.home / "file.img"
             f.write_bytes(data)
-            self.besmtool("write", "2345", f"--start=0{zones[name]:o}", f"--from-file={f}")
-        return len(r.stdout)
+            self.besmtool("write", "2345", f"--start=0{zones[name.translate(same)]:o}", f"--from-file={f}")
+        return len(gtext)
 
 
 def extract(out):
@@ -260,8 +289,8 @@ def build(args):
     src = Path(args.src)
     c = src.suffix == ".c"                   # cc.c is compiled by СИ with --cc
     with Session(None if c else args.translator) as s:
-        files = [("си", BUILD / "si.img"), ("ситран", Path(args.cc or BUILD / "cc.img")),
-                 ("сиадс", BUILD / "siads.img")] if c else []
+        # СИПРЕП itself is built without one
+        files = [f for f in c_files(src, args.cc) if f[0] != "сипреп" or f[1].exists()] if c else []
         # a translator's source is long: no % comments, spaces squeezed, := in a byte
         n = s.put_source(src, files, () if c else ("-c", "-p", "-a"))
         cmd = "си" if c else "пас"
@@ -302,19 +331,19 @@ def build(args):
         print(f"matches 2248:01101- except the {len(expect)} expected words")
 
 
-def run_one(src, translator=None, options=(), timeout=60, log=None, cc=None):
+def run_one(src, translator=None, options=(), timeout=60, log=None, cc=None,
+            pages=8):
     """Compile and run SRC: a .c file with `си` and the compiler image CC
     (default build/cc.img), a .pas file with `пас` and TRANSLATOR, if given,
     over the installed one."""
     c = Path(src).suffix == ".c"
     with Session(None if c else translator) as s:
-        files = [("си", BUILD / "si.img"), ("ситран", cc or BUILD / "cc.img"),
-                 ("сиадс", BUILD / "siads.img"),
+        files = [*c_files(src, cc),
                  ("дан", bytes(2 * ZONE_BYTES))] if c else []   # for fopen(..., "w")
         s.put_source(src, files)
         cmd = " ".join(["си нов" if c else "пас нов", *options])
         # empty lines answer the runtime's paging prompt «ИДТИ?»
-        out = s.dispak(f"арх вася,50,100\n{cmd}\n" + "\n" * 8 + "конец\n",
+        out = s.dispak(f"арх вася,50,100\n{cmd}\n" + "\n" * pages + "конец\n",
                        timeout=timeout)
         if log:
             Path(log).write_text("\n".join(s.log))

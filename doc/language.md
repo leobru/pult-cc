@@ -52,6 +52,27 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 - Letters are not contiguous in GOST (A=040, B=042, C=061, ...); digits are,
   so `c - '0'` works.
 
+## The preprocessor
+
+A source with a directive goes through СИПРЕП first (doc/driver.md).
+
+- `#define NAME text` and `#define NAME(a, b) text` (at most 16
+  parameters, 592 characters of text), `#undef`, `#ifdef`, `#ifndef`,
+  `#else`, `#endif`, `#include`. A `\` at the end of a line continues it.
+- Not there: `#if` and `#elif` (errors, but inside a skipped group they are
+  passed over), `#` and `##` in a macro's text, `...`, `#line`, `#error`,
+  `#pragma`, `__LINE__`, `__FILE__`.
+- Names count to 6 characters and have one case, as everywhere in СИ: a
+  macro `par` also replaces `PAR`.
+- `#include "name.h"` takes the archive file with the first 6 characters of
+  the name before its point, `NAME`. If there is none, it is an error;
+  `#include <name.h>` is then passed over, since СИ knows printf, FILE and
+  the rest without headers. At most 3 files deep.
+- Defining a name again with another text is an error.
+- An error stops the compile: `***ОШ.ПРЕП СТР.=4.ФАЙЛ=ONE: НЕТ ФАЙЛА`.
+  СИТРАН's errors give the line and file of the source.
+- In an archive the text is GOST: `#` is `≠` and `\` is `≡`.
+
 ## Types and declarations
 
 - `int`: one 48-bit word, 41-bit two's complement value.

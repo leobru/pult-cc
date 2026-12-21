@@ -2,8 +2,8 @@
 # Every target runs dispak on private volume copies (tools/pult.py).
 PULT = python3 tools/pult.py
 
-.PHONY: all baseline test checkdriver checkcapacity checkself clean
-all: build/cc.img build/si.img build/siads.img
+.PHONY: all baseline test checkdriver checkcapacity checkself checkcpp clean
+all: build/cc.img build/si.img build/siads.img build/siprep.img
 
 build/cc.img: cc.pas tools/togost.c tools/pult.py
 	$(PULT) build cc.pas -o $@
@@ -19,16 +19,20 @@ build/si.img: tools/mksi.py
 build/siads.img: siads.itm tools/mkrt.py
 	python3 tools/mkrt.py
 
+# СИПРЕП, the preprocessor, compiled by СИ
+build/siprep.img: cpp.c build/cc.img build/si.img build/siads.img
+	$(PULT) build cpp.c -o $@
+
 baseline:
 	mkdir -p build
 	git show pasauto-92d39cb:cc.pas > build/baseline.pas
 	$(PULT) build build/baseline.pas -o build/baseline.img --expect tests/baseline-diff.txt
 
-test: build/cc.img build/si.img build/siads.img
+test: build/cc.img build/si.img build/siads.img build/siprep.img
 	$(PULT) test
 
 # `си` without СИТРАН, комп overrides, and building СИТРАН inside ПУЛЬТ
-checkdriver: build/cc.img build/si.img
+checkdriver: build/cc.img build/si.img build/siads.img build/siprep.img
 	python3 tests/driver.py
 
 # СИ in C: cc.c is made from cc.pas (tools/p2c.py, then the hand fixes of
@@ -42,13 +46,17 @@ cc.c: cc.pas ccidioms.c tools/p2c.py tools/ccfix.py
 build/cc-c.img: cc.c build/cc.img build/si.img build/siads.img
 	$(PULT) build cc.c --cc build/cc.img -o $@
 
-checkself: build/cc-c.img
+checkself: build/cc-c.img build/siprep.img
 	$(PULT) test --cc build/cc-c.img
 	$(PULT) build cc.c --cc build/cc-c.img -o build/cc-cc.img --same-as build/cc-c.img
 
 # a generated program as large as the compiler's own source
-checkcapacity: build/cc.img build/si.img
+checkcapacity: build/cc.img build/si.img build/siprep.img
 	python3 tests/capacity.py
+
+# СИПРЕП's output against v7besm's b6cpp and gcc -E, by tokens
+checkcpp: build/siprep.img
+	python3 tests/cppcmp.py
 
 clean:
 	rm -rf build

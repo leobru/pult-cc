@@ -139,9 +139,9 @@ what СИ does now, and how it would go.
 
 - Names of eight characters in two cases (Names): GOST has one case, and
   an `alfa` holds six characters.
-- `Bits(...)`, `# n "file"` line markers, `<stdarg.h>`: they need a
-  preprocessor, which СИ does not have. With varargs, `va_start` and
-  `va_arg` are `&last + 1` and `*p++`, or built-ins.
+- `Bits(...)`, `<stdarg.h>`: `va_start` and `va_arg` are `&last + 1` and
+  `*p++`, or built-ins. (СИ has a preprocessor of its own since 2026-12-21;
+  doc/language.md lists what it leaves out: `#if`, `#`, `##`, `...`.)
 - ccom's bit-field extensions (Bit fields): widths on ordinary members
   (an `int:N` typedef), packed arrays of narrow elements
   (`int:24 halves[2050]`), enum and record members with widths,

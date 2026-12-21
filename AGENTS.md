@@ -34,6 +34,11 @@ Write Git commit subjects in the past tense.
   cc.pas to suit the C translation; write the C version here. Each carries
   the CRC-32 of p2c's text of the function (`tools/ccfix.py --crc NAME`),
   and ccfix stops when cc.pas has changed it.
+- `cpp.c`: СИПРЕП, the preprocessor, a program of its own in СИ
+  (doc/driver.md, "The preprocessor"). СИТРАН calls for it at the first line
+  that starts with `#`, through the driver's 01706. It cannot use directives
+  itself. `tests/cppcmp.py` (`make checkcpp`) compares it with v7besm's
+  b6cpp and gcc. The headers of tests/c/X.c are tests/c/X.inc/*.h.
 - `doc/todo.md`: the language features still to port from ccom.
 - `siads.itm`, `tools/mkrt.py`: СИАДС, the СИ variant of АДСИС
   (doc/runtime.md): printf and files in ITM autocode, put in the place of
@@ -334,3 +339,6 @@ Write Git commit subjects in the past tense.
   the caller's frame through A, so the level-1 body still ends with `Е`.
   Parameters start at frame slot 6, after the three link words and the
   three words for saved registers (doc/language.md, "Calls and frames").
+- In СИ sources: names have one case, so a local `par` hides the constant
+  `PAR`; and `malloc` gives a word address, so a `char *` is
+  `(char *)(malloc(n) * 6)`.

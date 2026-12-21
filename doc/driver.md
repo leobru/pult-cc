@@ -8,6 +8,7 @@ in the current archive:
 |---|---|---|
 | СИ | 1 | the driver: a copy of ПАСК (2248:01050) with 9 words changed, build/si.img |
 | СИТРАН | 7 (December 2026; grows with cc.pas) | the C translator, the image of cc.pas, build/cc.img |
+| СИПРЕП | 2 | the preprocessor, build/siprep.img; only for sources with directives |
 | СИАДС | 1 | the СИ runtime, build/siads.img (doc/runtime.md); programs that call printf or the file functions read it, and so does a СИТРАН built from cc.c, which prints with printf |
 
 No system volume is changed, so `пас` and every other command stay as
@@ -50,6 +51,47 @@ translator is read with its own length. If СИТРАН is missing, filenm print
 the archive's message «СИТРАН!» and returns to ПУЛЬТ. `си NAME - комп X`
 still takes the translator from file X.
 
+## The preprocessor
+
+СИПРЕП (cpp.c, 2 zones, build/siprep.img) is a separate program, run only for
+a source that has a directive:
+
+```
+си нов → СИТРАН ─ no # ──────────────→ autocode, as before
+            └ # → 01706 → СИПРЕП: НОВ → МБ25 → 00472 → СИТРАН: МБ25 → autocode
+```
+
+- **The request.** СИТРАН reads the source as always. At a line that starts
+  with `#` (`≠`, 034) it drops the autocode written so far, does what
+  АДСИС does at the end of a program (74124: page 33 back from drum 17:37,
+  М6 = 066000, М10 = 056000) and jumps to 067706. Stock ПАСК has a zero
+  there: error ЛЕКС=10. «СИ-АВТОКОД 0.1» is printed twice.
+- **01706-01732** of the driver look СИПРЕП up (filenm prints «СИПРЕП!» if
+  it is not in the archive), load it as 00473 loads the translator, set
+  OUTPUT to drum 25 (040 zones from 0) for it alone, and set the source
+  (01120, 01121) to drum 25 for what follows. Word 6 is 00472, so СИПРЕП's
+  end starts СИТРАН (or the `комп` translator) again.
+- **Drum 25** is free: 17:37 holds the driver; 20 and 21 are АИТМ's memory;
+  the autocode goes to 23:0-24:14; 26 is INPUT of the user's program; 27 has
+  БУФ and the resident pages.
+- **Line marks.** The text starts with `#1`; `#12 NAME` says that the next
+  line is line 12 of the included file NAME (no name: of the source).
+  СИТРАН's messages then have `.ФАЙЛ=NAME` after `СТР.=`. A line of the
+  source is a line of the text, and a mark is written only after a skipped
+  group and at the ends of a file. СИТРАН never asks twice.
+- СИПРЕП needs СИАДС in the archive (printf, fopen).
+- **Cost:** on cc.c with one directive (98K characters) СИПРЕП takes 6.8M
+  instructions, against СИТРАН's 29.5M. Without a directive СИТРАН
+  takes 0.2% more than before the marks.
+
+How it works inside: cpp.c. After v7besm's cmd/cpp, but a name is one word,
+and in the place of its buffer with text pushed back there is a stack of the
+texts being read. Arguments are expanded before they are put in, and a name
+met inside its own expansion is marked and never expanded later, as C says.
+`make checkcpp` compares the output with b6cpp's and `gcc -E`'s, on
+tests/c/60_cpp.c and on random macros. In many of the random sources b6cpp
+differs from gcc: it does not keep that mark. СИПРЕП agrees with gcc.
+
 ## Installing
 
 СИТРАН can be made inside ПУЛЬТ from the source of the compiler, here in
@@ -75,4 +117,5 @@ which writes words with the instruction tag, as on the system volumes).
 - `make checkdriver` (tests/driver.py): `си нов` without СИТРАН prints
   «СИТРАН!»; `си нов - комп АА` uses file АА; `пас нов - комп ситран`
   compiles C with the unmodified ПАСК; the СИТРАН written by
-  `зонгп ситран` equals build/cc.img except the date.
+  `зонгп ситран` equals build/cc.img except the date; a source with a
+  directive under `си` and `комп АА`, without СИПРЕП, and under stock ПАСК.
