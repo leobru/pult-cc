@@ -51,10 +51,13 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   - Characters typed literally are converted, and so are `\\`, `\'`,
     `\"` and any other `\c`. `\n` and the octal escapes are taken as
     written, so `\n` is 0175 in every encoding.
-- Integers: decimal, or octal with a leading 0. An octal constant may
-  have up to 16 digits, a whole 48-bit word (`07760000000000377`). The
-  bits above the 41-bit value are for masks, `==` and the logical
-  operators; arithmetic on such words is undefined.
+- Integers: decimal, octal with a leading 0, or hex after `0x` (either
+  case). Octal and hex go up to a whole 48-bit word (`07760000000000377`,
+  `0xFFFFFFFFFFFF`); one with a bit above an `int`'s 41 is `unsigned`, as
+  in ccom. Those bits are for masks, shifts, `==` and the logical
+  operators; arithmetic on such words is undefined. A larger number is
+  ЛЕКС=7; an octal digit above 7, or `0x` with no digit after it, ЛЕКС=9.
+  There are no `U` and `L` suffixes.
 - Character constants `'c'` have the GOST code of `c`. The escape character
   `≡` is typed as a backslash: `\n` is 0175 (line end), `\ooo` one to three
   octal digits, `\0` alone is 0377 (the string terminator), and `\c` is `c`

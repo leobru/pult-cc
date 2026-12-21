@@ -133,6 +133,7 @@ _var
    boolType, intType, realType, charType, alfaType, mainId:idptr;
    gInit:pInst;
    bytes:bool;                                  % the byte helpers are needed
+   ivUns:bool;                                  % a tkInt with a bit above an int's 41: unsigned
    litEnc:int;                                  % literals: 0 ITM, 1 GOST, 2 KOI-7
    labN, labB:int;                              % goto labels of the functions, those
                                                 % of the innermost above labB:
@@ -246,6 +247,7 @@ _);
 _const (*=a1*)block='БЛОК';
 arrow='@';dot='.';oparen='(';colon=':';semi=';';lt='<';gt='>';
 star='*';slash='/';minus='-'; plus='+';eq='=';qu='''';chE='E';
+chX='X';chB='B';chC='C';chD='D';chF='F';
 comma=',';cparen=')'; obrack='[';cbrack=']';
 % error sections
 sLEX='ЛЕКС';sSIN='СИНТ';sOPIS='ОПИС';sVYR='ВЫР';sOPER='ОПЕР';sVYZ='ВЫЗОВ';(*=a0*)
@@ -940,11 +942,23 @@ _);
 _label 1, 2, 3;
 _const max = 1000000000000;
 _var v31:_array [0..12] _of char;
-i, k, lk:int; c:char; w:alfa; first:bool;
+i, k, lk, d, b, m:int; c:char; w:alfa; first:bool;
 (*=c+*)
 (* L 4 *) _proced scanErr(n:int);
  _(
  prErr(sLEX, n);
+ _);
+ % the hex digit input@, or -1
+ (* L 4 *) _function hexDig:int;
+ _(
+ _if input@ <= '9' _then hexDig := ord(input@)
+ _else _if input@ = chA _then hexDig := 10
+ _else _if input@ = chB _then hexDig := 11
+ _else _if input@ = chC _then hexDig := 12
+ _else _if input@ = chD _then hexDig := 13
+ _else _if input@ = chE _then hexDig := 14
+ _else _if input@ = chF _then hexDig := 15
+ _else hexDig := -1;
  _);
  % a name: letters, digits and _; a _ before ( or ) is not the name's but
  % the start of _( or _), whose code it leaves as the next character
@@ -1071,22 +1085,35 @@ _( (* getT *)
  _);
  _if input@ <= '9' _then _(
    tokKind := tkInt;
+   ivUns := false;
    ival := 0;
-   _if input@ = '0' _then _(                    % octal: up to 16 digits, a whole word
+   _if input@ = '0' _then _(                    % octal, or 0x: hex; up to a whole word
      i := 0; k := 0;                            % the high and the low 24 bits
-     _repeat
-       _if input@ > '7' _then scanErr(9);
-       i := i*8 + k _div 2097152;
-       k := (k _mod 2097152)*8 + ord(input@);
+     b := 8;
+     get(input);
+     d := hexDig;
+     _if input@ = chX _then _(
+       b := 16;
        get(input);
-     _until input@ > '9';
+       d := hexDig;
+       _if d < 0 _then scanErr(9);
+     _);
+     m := 16777216 _div b;
+     _while (d >= 0) & ((d < 10) | (b = 16)) _do _(
+       _if d >= b _then scanErr(9);
+       _if i < 16777216 _then i := i*b + k _div m;       % else too large already
+       k := (k _mod m)*b + d;
+       get(input);
+       d := hexDig;
+     _);
      _if i >= 16777216 _then _( scanErr(7); i := 0 _);
+     ivUns := i >= 131072;                      % as ccom: bits 42-48
      v31[0] := chr(i _div 65536); v31[1] := chr(i _div 256 _mod 256);
      v31[2] := chr(i _mod 256); v31[3] := chr(k _div 65536);
      v31[4] := chr(k _div 256 _mod 256); v31[5] := chr(k _mod 256);
      pck(v31[0], cv.a);
      ival := cv.i;
-     realLit;                                   % 0.5: the digits were 0
+     _if b = 8 _then realLit;                   % 0.5: the digits were 0
      _goto 3;
    _);
    i := 10;
@@ -1121,6 +1148,7 @@ _( (* getT *)
      pck(v31[0], cv.a);
      ival := cv.i;
      tokKind := tkInt;
+     ivUns := false;
    _);
    _goto 3;
  _);
@@ -2736,7 +2764,9 @@ _);
 (* L 3 *) _proced primary(_var e:expr);
 _var ct:idptr; fi:idptr; n:int; x:word; _(
  _if (tokKind = tkInt) | (tokKind = tkChar) _then _(
-   _if tokKind = tkInt _then ct := intType _else ct := charType;
+   _if tokKind = tkChar _then ct := charType
+   _else _if ivUns _then ct := alfaType
+   _else ct := intType;
    cnst(e, ival, ct);
    getT;
  _) _else _if (tokKind = tkWord) & (tok = ksizeo) _then _(

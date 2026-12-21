@@ -1,0 +1,30 @@
+/* hex literals; octal and hex ones over an int's 41 bits are unsigned */
+enum { E1 = 0x1F, E2 = 0xabc, E3 };
+int g = 0xFF;
+int a[0x0A];
+int sw(int c) {
+  switch (c) { case 0x10: return 1; case 0xBEEF: return 2; default: return 3; }
+}
+int main() {
+  int i;
+  unsigned u;
+  printi(0x0); putchar(' '); printi(0x7F); putchar(' '); printi(0XdeadBEEF);
+  putchar(' '); printi(0x1E+1); putchar(' '); printi(0x1E-0xE); putchar('\n');
+  printi(E1); putchar(' '); printi(E2); putchar(' '); printi(E3); putchar(' ');
+  printi(g); putchar(' '); a[9] = 0xC; printi(a[0x9]); putchar('\n');
+  printi(sw(16)); printi(sw(48879)); printi(sw(0x11)); putchar('\n');
+  /* a whole word, across the 24-bit halves */
+  printi(0xFFFFFFFFFFFF == 07777777777777777); printi(0x123456789ABC == 0443212636115274);
+  printi(0x000000000000000000001 == 1); printi(0xFFFFFF == 16777215);
+  printi(0x1000000 == 16777216); putchar('\n');
+  /* 41 bits are an int: all ones is -1; one more is unsigned */
+  printi(0x1FFFFFFFFFF); putchar(' '); printi(0x1FFFFFFFFFF == -1); putchar(' ');
+  printf("%o %o\n", 0x1FFFFFFFFFF << 1, 0x3FFFFFFFFFF << 1);
+  /* << keeps the bits an int drops */
+  i = 1; u = 0x800000000001;
+  printf("%o %o %o\n", 0x400000000001 << i, 02000000000000001 << i, u >> i);
+  printf("%o %o\n", 0x400000000001 << 1, 0x10000000001 << i);
+  printf("%o\n", u & 0xF00000000000 | 0xF);
+  printf("%e %d %d\n", 0.5, 0, 010);
+  return 0;
+}

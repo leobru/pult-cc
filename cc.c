@@ -148,6 +148,11 @@ enum {
   eq = '=',
   qu = '\'',
   chE = 'E',
+  chX = 'X',
+  chB = 'B',
+  chC = 'C',
+  chD = 'D',
+  chF = 'F',
   comma = ',',
   cparen = ')',
   obrack = '[',
@@ -403,6 +408,7 @@ struct ident *alfaType;
 struct ident *mainId;
 struct inst *gInit;
 int bytes;
+int ivUns;
 int litEnc;
 int labN;
 int labB;
@@ -1711,12 +1717,42 @@ void programme(unsigned *a21, struct ident **a22)
     int i;
     int k;
     int lk;
+    int d;
+    int b;
+    int m;
     int c;
     unsigned w;
     int first;
     void scanErr(int n)
     {
       prErr(sLEX, n);
+    }
+    int hexDig(void)
+    {
+      int rsl;
+      if (ich <= '9')
+        rsl = ich;
+      else
+        if (ich == chA)
+          rsl = 10;
+        else
+          if (ich == chB)
+            rsl = 11;
+          else
+            if (ich == chC)
+              rsl = 12;
+            else
+              if (ich == chD)
+                rsl = 13;
+              else
+                if (ich == chE)
+                  rsl = 14;
+                else
+                  if (ich == chF)
+                    rsl = 15;
+                  else
+                    rsl = -1;
+      return rsl;
     }
     /* a name: letters, digits and _, the first 6 kept; a _ before ( or ) is
        not the name's but the start of _( or _), whose code it leaves as the
@@ -1924,25 +1960,44 @@ void programme(unsigned *a21, struct ident **a22)
     if (ich <= '9')
       {
         tokKind = tkInt;
+        ivUns = 0;
         ival = 0;
         if (ich == '0')
           {
-            /* octal: up to 16 digits, a whole word */
+            /* octal, or 0x: hex; up to a whole word */
             i = 0;
             k = 0;
             /* the high and the low 24 bits */
-            do {
-              if (ich > '7')
-                scanErr(9);
-              i = i * 8 + (k / 2097152);
-              k = ((k % 2097152)) * 8 + ich;
-              ich = getchar();
-            } while (!(ich > '9'));
+            b = 8;
+            ich = getchar();
+            d = hexDig();
+            if (ich == chX)
+              {
+                b = 16;
+                ich = getchar();
+                d = hexDig();
+                if (d < 0)
+                  scanErr(9);
+              }
+            m = 16777216 / b;
+            while (((d >= 0)) && ((((d < 10)) || ((b == 16)))))
+              {
+                if (d >= b)
+                  scanErr(9);
+                if (i < 16777216)
+                  i = i * b + (k / m);
+                /* else too large already */
+                k = ((k % m)) * b + d;
+                ich = getchar();
+                d = hexDig();
+              }
             if (i >= 16777216)
               {
                 scanErr(7);
                 i = 0;
               }
+            ivUns = i >= 131072;
+            /* as ccom: bits 42-48 */
             v31[0] = i / 65536;
             v31[1] = (i / 256) % 256;
             v31[2] = i % 256;
@@ -1951,7 +2006,8 @@ void programme(unsigned *a21, struct ident **a22)
             v31[5] = k % 256;
             cv.a = pck(&v31[0]);
             ival = cv.i;
-            realLit();
+            if (b == 8)
+              realLit();
             /* 0.5: the digits were 0 */
             goto L3;
           }
@@ -2004,6 +2060,7 @@ void programme(unsigned *a21, struct ident **a22)
             cv.a = pck(&v31[0]);
             ival = cv.i;
             tokKind = tkInt;
+            ivUns = 0;
           }
         goto L3;
       }
@@ -5275,10 +5332,13 @@ void programme(unsigned *a21, struct ident **a22)
     struct word x;
     if (((tokKind == tkInt)) || ((tokKind == tkChar)))
       {
-        if (tokKind == tkInt)
-          ct = intType;
-        else
+        if (tokKind == tkChar)
           ct = charType;
+        else
+          if (ivUns)
+            ct = alfaType;
+          else
+            ct = intType;
         cnst(e, ival, ct);
         getT();
       }

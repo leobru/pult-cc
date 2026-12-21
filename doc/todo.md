@@ -25,8 +25,9 @@ what СИ does now, and how it would go.
    the file's variable. СИ: neither keyword.
 4. **`const`, `volatile`, `_Noreturn` read and dropped** (`const`). Cheap;
    it lets header-style code through.
-5. **Hex literals `0x...`**; an octal or hex literal with a bit above the
-   41 of an `int` is `unsigned` (Expression types). СИ: decimal and octal.
+5. Done 2026-12-20: **hex literals `0x...`**; an octal or hex literal with
+   a bit above the 41 of an `int` is `unsigned` (Expression types;
+   tests/c/51_hex). Left: the `U` and `L` suffixes.
 6. **Runs of type specifiers**: `long`, `short`, `signed`,
    `unsigned long`, `long long`, also in casts and `sizeof`; any run with
    `unsigned` is unsigned (Expression types). СИ: `int`, `char`,
