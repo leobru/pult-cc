@@ -82,6 +82,28 @@ helper (pas2c's `char *` also calls one).
 The comparison found a bug, fixed in 8d0e86e: a statement `a[x] op= e`
 whose `e` has code of its own (a call, `/=`, `%=`) ran that code twice.
 
+## Byte pointers
+
+ccom's `char *` is a fat pointer: the word address, and in the exponent the
+shift to the byte. It was considered for СИ on 2026-12-20 and not taken.
+`*p` would take about 5 instructions, but `p + n` with a variable `n` about
+56 and `p < q`, `p - q` 24 to 50, against 3 each for СИ's byte address (ccom's
+README, "The format of `char *`"). Code size is within 3% either way, and
+ccom chose it to match libc and the kernel, which СИ need not do.
+
+The helpers were shortened instead (instructions; УИ and ИК twice in the
+weighted count):
+
+| | before | after |
+|---|---|---|
+| ЛБ, load a byte | 18 (weighted 20), 9 words | 10 (12), 5 words |
+| ЗБ, store a byte | 29 (33), 15 words | 20 (22), 10 words |
+
+Each now multiplies twice instead of once, which the count does not show.
+On a string of 43 characters: `while ((*d++ = *s++) != '\0');` took 2681
+instructions and takes 1933, comparing two strings 3169 and 2112, counting
+by `s[i]` 1270 and 918.
+
 ## ORCA-C's techniques
 
 ORCA-C (~/git/ORCA-C, a C compiler for the 65816 in Pascal) was read for

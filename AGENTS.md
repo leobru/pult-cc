@@ -215,6 +215,9 @@ Write Git commit subjects in the past tense.
   messages survive; the copy's globals must stay within 07777.
 - СЛУЖ reads `з NAME(N)` lengths in octal: an 8-zone СИТРАН is `(10)`
   (tools/pult.py writes `:o`).
+- p2c turns a set `+` on `.b` fields into an arithmetic `+` unless a rule in
+  tools/ccfix.py rewrites it; write a constant word as an octal literal.
+- `СМ` with М17 (`17СМ-2`) takes its address after the push has moved М17.
 - In pasauto, `ord(a = b)` and `ord(a >= b)` on integers give an
   unnormalized condition, not 0/1; write `if … then x := 1 else x := 0`.
   `&` and `|` on integers are refused even with `c-`; use the `word`

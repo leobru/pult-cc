@@ -428,11 +428,11 @@ globals are words 013 and up of this frame (the start-up clears from
 | М3, М4 | the display for levels 3 and 4; register pointers of a function of a lower level | kept: a callee of their level saves them as its display (word 2), one of a lower level as register pointers (words 3..5) |
 | М5..М7 | register pointers (`register struct T *p`, register parameters) and `asm`: a function of level L uses M(L+1)..M(L+3); functions nest at most to level 4, so М5..М7 are never display registers | kept: a callee that sets them saves them in words 3..5 (`Zik`), and `ВЫХiSk` restores them |
 | М10 | the program's start-up (`10 ПВ УРЕГ`) and the base register of pasauto's base-relative code, which СИ does not offer; compiled C code does not use it | kept: nobody changes it |
-| М11 | not used by compiled C code (the Pascal back end's record constructor kept its target here) | lost: АДСИС's integer and real writers set it (`printi`, printf's `%d` and `%e`) |
+| М11 | the shift in `ЛБ` and `ЗБ`; not used by compiled C code otherwise (the Pascal back end's record constructor kept its target here) | lost: АДСИС's integer and real writers set it (`printi`, printf's `%d` and `%e`) |
 | М12 | scratch: the source of a struct copy (`12 ИА 15 СЧ …`), the minus length for `ГТ` when printing a string, the size for `malloc` (АДСИС's `АL`) | lost |
 | М13 | the current function's frame; АДСИС's routines use it too | kept: `ВЫХ` restores it from word 0 |
 | М14 | the link of the entry helpers (`14 ПВ Z…`) and of the byte helpers `ЛБ` and `ЗБ`; the target of a call through a computed pointer; the address `malloc` stores into | lost |
-| М15 | scratch: a loop counter (`15 КЦ`, a struct copy, clearing the globals), the address of a store through a computed pointer, a function's address, the text address for `ГТ` | lost |
+| М15 | scratch: the word's address in `ЛБ` and `ЗБ`, a loop counter (`15 КЦ`, a struct copy, clearing the globals), the address of a store through a computed pointer, a function's address, the text address for `ГТ` | lost |
 | М16 | the return address (`16 ПВ`); extracodes set it too; the destination of a struct copy | lost |
 | М17 | the stack pointer | kept: `ВЫХ` makes it the frame's base, which is the caller's М17 before the call |
 
@@ -498,9 +498,13 @@ have values and work inside expressions; the others are statements.
 
 Bytes are loaded and stored by two helpers emitted once into the program
 when used: `ЛБ` (A = byte address, returns the byte) and `ЗБ` (stack top =
-byte address, A = the byte; pops the address and returns the byte). They divide by 6 with a reciprocal multiply
-(`inverse`, as Pascal-autocode does for division by a constant), checked
-exact for every byte address 0..196607.
+byte address, A = the byte; pops the address and returns the byte). They
+multiply the address by the reciprocal of 6 (`inverse`, as Pascal-autocode
+does for division by a constant): the product is the word, to М15, and its
+fraction, left in РМР, the byte's place. The fraction times 48, or -48, is
+the shift, to М11. ЗБ changes the word as `w ^= (w & mask) ^ byte`, mask
+and byte shifted into place. Checked exact for every byte address
+1..196607 (address 0 reads as 0 with any shift).
 
 ## Diagnostics
 

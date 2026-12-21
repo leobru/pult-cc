@@ -141,7 +141,7 @@ _var
    labD: _array [1..32] _of bool;               % defined
    exitLab:alfa;                                % the end of main, for exit()
    heapUse:bool;                                % malloc is called: a heap at start
-   inv6, c40, c377, cHi, cAll:alfa;             % their constants in the pool
+   inv6, c48, cM48, c377, cHi:alfa;             % their constants in the pool
    rets: _array [3..8,1..6] _of alfa;
    extras: _array [1..17] _of alfa;
    idTable, idTabA: _array[0..127] _of idptr;
@@ -2152,10 +2152,10 @@ _);
  _if ~bytes _then _(
    bytes := T;
    cv.i := inverse(6); putConst(inv6, F);
-   cv.i := 40; putConst(c40, F);
+   cv.i := 4000000000000060B; putConst(c48, F);     % 48 and -48, exponent 0100
+   cv.i := 4037777777777720B; putConst(cM48, F);
    cv.i := 255; putConst(c377, F);
    cv.i := 7760000000000000B; putConst(cHi, F);    % 0377 << 40
-   cv.i := 7777777777777777B; putConst(cAll, F);
  _)
  _);
 % the address of an lvalue, in A; of a char, the byte address
@@ -4156,19 +4156,21 @@ _( (* header *)
     write('К;')
   _);
   _if bytes _then _(
-    % ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the
-    % reciprocal), k = p - 6q, the byte is word q >> (40 - 8k) & 0377.
-    write('ЛБ:РА3=17ЗЧ,АУ'); ГГ(inv6);
-    write('=17ЗЧ,СД77=17АС-1,СД77=17ОВ-2,СД75=ОВ'); ГГ(c40);
-    write(',17ЗЧ=17ИК-2,СЧ=17ИК-1,СД100=ЛУ'); ГГ(c377);
-    write(',17СА-3=14ПБ,');
+    % ЛБ: A = byte address p -> A = the byte. p times the reciprocal of 6
+    % is q, the word, to М15, and in Y the fraction f = k/6 and a little.
+    % f*(-48) is -8k-1, to М11: the byte is word q >> (40 - 8k) & 0377.
+    write('ЛБ:РА3=АУ'); ГГ(inv6);
+    write(',УИ15=МР100,АУ'); ГГ(cM48);
+    write('=УИ11,15СЧ=11СД151,ЛУ'); ГГ(c377);
+    write('=14ПБ,');
     % ЗБ: stack top = p, A = the byte; pops p, returns the byte in A.
-    % t = 8k; the word gets (w & ~(0377<<40 >> t)) | (c<<40 >> t).
+    % f*48 is 8k, to М11, and the word gets
+    % w ^= (w & (0377<<40 >> 8k)) ^ (c<<40 >> 8k)
     write('ЗБ:РА3=ЛУ'); ГГ(c377);
-    write(',17ЗЧ=17СЧ-2,АУ'); ГГ(inv6);
-    write('=17ЗЧ,СД77=17АС-1,СД77=17ОВ-3,СД75=17ЗЧ,СЧ'); ГГ(cHi);
-    write('=17ИК-1,СД100=СР'); ГГ(cAll);
-    write(',17ИК-2=ЛУ,17ЗЧ=17СЧ-4,СД30=17ИК-2,СД100=17ЛС,17ИК-2=ЗЧ,17СА-4=17СЧ1,14ПБ=,');
+    write(',17СМ-2=АУ'); ГГ(inv6);
+    write(',УИ15=МР100,АУ'); ГГ(c48);
+    write('=УИ11,17СЧ-1=СД30,11СД100=СМ'); ГГ(cHi);
+    write(',11СД100=15ЛУ,17СР=15СР,15ЗЧ=17СЧ,17СА-1=14ПБ,');
   _);
   write('Х:Н;11,С;');
   dumpConst(pool[9], pool[poolIdx]);

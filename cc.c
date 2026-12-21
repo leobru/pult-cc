@@ -418,10 +418,10 @@ int labD[32];
 unsigned exitLab;
 int heapUse;
 unsigned inv6;
-unsigned c40;
+unsigned c48;
+unsigned cM48;
 unsigned c377;
 unsigned cHi;
-unsigned cAll;
 unsigned rets[6][6];
 unsigned extras[17];
 struct ident *idTable[128];
@@ -4204,15 +4204,15 @@ void programme(unsigned *a21, struct ident **a22)
         bytes = T;
         cv.i = inverse(6);
         putConst(&inv6, F);
-        cv.i = 40;
-        putConst(&c40, F);
+        cv.i = 04000000000000060;
+        putConst(&c48, F);
+        /* 48 and -48, exponent 0100 */
+        cv.i = 04037777777777720;
+        putConst(&cM48, F);
         cv.i = 255;
         putConst(&c377, F);
         cv.i = 07760000000000000;
         putConst(&cHi, F);
-        /* 0377 << 40 */
-        cv.i = 07777777777777777;
-        putConst(&cAll, F);
       }
   }
   void byteA(struct expr *e)
@@ -7846,26 +7846,28 @@ void programme(unsigned *a21, struct ident **a22)
       }
     if (bytes)
       {
-        /* ЛБ: A = byte address p -> A = the byte. q = p div 6 (by the */
-        /* reciprocal), k = p - 6q, the byte is word q >> (40 - 8k) & 0377. */
-        putstr("ЛБ:РА3=17ЗЧ,АУ");
+        /* ЛБ: A = byte address p -> A = the byte. p times the reciprocal of 6 */
+        /* is q, the word, to М15, and in Y the fraction f = k/6 and a little. */
+        /* f*(-48) is -8k-1, to М11: the byte is word q >> (40 - 8k) & 0377. */
+        putstr("ЛБ:РА3=АУ");
         ГГ(inv6);
-        putstr("=17ЗЧ,СД77=17АС-1,СД77=17ОВ-2,СД75=ОВ");
-        ГГ(c40);
-        putstr(",17ЗЧ=17ИК-2,СЧ=17ИК-1,СД100=ЛУ");
+        putstr(",УИ15=МР100,АУ");
+        ГГ(cM48);
+        putstr("=УИ11,15СЧ=11СД151,ЛУ");
         ГГ(c377);
-        putstr(",17СА-3=14ПБ,");
+        ГГ('=14ПБ,');
         /* ЗБ: stack top = p, A = the byte; pops p, returns the byte in A. */
-        /* t = 8k; the word gets (w & ~(0377<<40 >> t)) | (c<<40 >> t). */
+        /* f*48 is 8k, to М11, and the word gets */
+        /* w ^= (w & (0377<<40 >> 8k)) ^ (c<<40 >> 8k) */
         putstr("ЗБ:РА3=ЛУ");
         ГГ(c377);
-        putstr(",17ЗЧ=17СЧ-2,АУ");
+        putstr(",17СМ-2=АУ");
         ГГ(inv6);
-        putstr("=17ЗЧ,СД77=17АС-1,СД77=17ОВ-3,СД75=17ЗЧ,СЧ");
+        putstr(",УИ15=МР100,АУ");
+        ГГ(c48);
+        putstr("=УИ11,17СЧ-1=СД30,11СД100=СМ");
         ГГ(cHi);
-        putstr("=17ИК-1,СД100=СР");
-        ГГ(cAll);
-        putstr(",17ИК-2=ЛУ,17ЗЧ=17СЧ-4,СД30=17ИК-2,СД100=17ЛС,17ИК-2=ЗЧ,17СА-4=17СЧ1,14ПБ=,");
+        putstr(",11СД100=15ЛУ,17СР=15СР,15ЗЧ=17СЧ,17СА-1=14ПБ,");
       }
     putstr("Х:Н;11,С;");
     dumpConst(&pool[9 - 1], &pool[poolIdx - 1]);
