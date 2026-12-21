@@ -2480,7 +2480,7 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us, cut:bool; x, y:word; _(
  e.inv := 0;
 _);
 (* L 3 *) _proced deref(_var e:expr);
-_var pt:idptr; r:alfa; _(
+_var pt:idptr; r:alfa; p, q:pInst; c:int; _(
  _if isBits(e.ty) _then                         % a pointer bit field
    _if (e.ty@.lo = 0) & (e.ty@.bas@.k = kPtr) _then e.ty := e.ty@.bas
    _else toInt(e);                              % at shift 0, ИК takes its 15 bits
@@ -2491,6 +2491,21 @@ _var pt:idptr; r:alfa; _(
  _if pt = _NIL _then _( prErr(sVYR, 4); pt := intType _);
  _if pt@.k = kFun _then exit;                   % *f is f, as pas2c's
  _if pt = charType _then _( e.inv := 5; e.ty := charType; exit _);
+ % p[c], *(p + c), (p - c)->f for a variable p and a constant c: the list
+ % СЧ p, АС c becomes p again, and c goes into the address, as ccom's DEREF
+ c := 0;
+ p := e.in;
+ _if (e.ek = ek3) & (p # _NIL) _then _(
+   q := p@.nxt;
+   _if q # _NIL _then
+   _if (q@.nxt = _NIL) & (q@.op = XTA) & (q@.m # O) & (q@.m # '17')
+     & ((p@.op = sub) | (p@.op = add)) & (p@.m = O) _then _(
+     c := getConst(p@.a);
+     _if p@.op = sub _then c := -c;
+     _if abs(c) > 2000 _then c := 0             % past a short address
+     _else e := [ek1, q@.a, q@.m, e.ty, _NIL, 0]
+   _)
+ _);
  r := pinReg(e);                                % a register pointer: the
  _if r # O _then                                % object is at (Mr)
  _else _if (e.ek = ek1) & (e.in = _NIL) _then _(
@@ -2502,6 +2517,7 @@ _var pt:idptr; r:alfa; _(
    e.ek := ek2;
  _);
  e.off := O;
+ _if c # 0 _then alfAdd(e.off, c);
  e.reg := r;
  e.ty := pt;
  e.inv := 0;

@@ -4874,6 +4874,9 @@ void programme(unsigned *a21, struct ident **a22)
   {
     struct ident *pt;
     unsigned r;
+    struct inst *p;
+    struct inst *q;
+    int c;
     if (isBits((*e).ty))
       if ((((*e).ty->lo == 0)) && (((*e).ty->bas->k == kPtr)))
         (*e).ty = (*e).ty->bas;
@@ -4907,6 +4910,33 @@ void programme(unsigned *a21, struct ident **a22)
         (*e).ty = charType;
         return;
       }
+    /* p[c], *(p + c), (p - c)->f for a variable p and a constant c: the list */
+    /* СЧ p, АС c becomes p again, and c goes into the address, as ccom's DEREF */
+    c = 0;
+    p = (*e).in;
+    if ((((*e).ek == ek3)) && ((p != 0)))
+      {
+        q = p->nxt;
+        if (q != 0)
+          if (((((((q->nxt == 0)) && ((q->op == XTA))) && ((q->m != O))) && ((q->m != '17'))) && ((((p->op == sub)) || ((p->op == add))))) && ((p->m == O)))
+            {
+              c = getConst(p->a);
+              if (p->op == sub)
+                c = -c;
+              if (iabs(c) > 2000)
+                c = 0;
+              else
+                {
+                  register struct expr *rp = e;
+                  rp->ek = ek1;
+                  rp->off = q->a;
+                  rp->reg = q->m;
+                  rp->ty = (*e).ty;
+                  rp->in = 0;
+                  rp->inv = 0;
+                }
+            }
+      }
     r = pinReg(e);
     /* a register pointer: the */
     if (r != O)
@@ -4924,6 +4954,8 @@ void programme(unsigned *a21, struct ident **a22)
           (*e).ek = ek2;
         }
     (*e).off = O;
+    if (c != 0)
+      alfAdd(&(*e).off, c);
     (*e).reg = r;
     (*e).ty = pt;
     (*e).inv = 0;

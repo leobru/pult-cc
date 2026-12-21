@@ -89,7 +89,10 @@ what СИ does now, and how it would go.
       `?:` (tests/c/40_regcond). A bare `p` as a value stays a load of its
       frame word, as cheap as ccom's `ВИ r`, since СИ keeps that word
       current.
-    - `*p` and `p[c]` are the register and c; `p[i]` is `ИК i; r СЧ`.
+    - Done 2026-12-20: `p[c]` and `*(p + c)` with a constant c are the
+      register and c, or `ИК p; СЧ c` for any pointer in memory, where they
+      were `СЧ p; АС c; 17ЗЧ; 17ИК; СЧ` (deref; tests/c/56_ptroff).
+    - `p[i]` is `ИК i; r СЧ`.
     - Any word pointer (`int *` too), not only struct pointers; not
       `char *`, `void *` or a function pointer.
     - Pinned to `&x`, the register is loaded with x's address directly
