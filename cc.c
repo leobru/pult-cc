@@ -60,6 +60,7 @@ enum {
   percnt = '\126',
   termc = '\377',
   undsc = '_',
+  hatch = '#',
   chn = 'n',
   chL = 'L',
   chA = 'A',
@@ -94,7 +95,6 @@ enum {
   vjm = 'ПВ',
   atx = 'ЗЧ',
   aax = 'ЛУ',
-  z64 = 'Z64',
   bp = '10',
   bputc = '10ИА',
   istar = '*',
@@ -110,8 +110,6 @@ enum {
   cVar = 2,
   cFun = 3,
   cField = 4,
-  cCase = 5,
-  c6 = 6,
   kSc = 0,
   kRng = 1,
   kPtr = 2,
@@ -134,7 +132,6 @@ enum {
   tkChar = 6,
   tkField = 7,
   block = /*=A1*/ 'БЛОК',
-  arrow = '@',
   dot = '.',
   oparen = '(',
   colon = ':',
@@ -259,7 +256,6 @@ struct ident {
     struct {
       struct ident *vty;
       unsigned off;
-      int trace;
     };
     struct {
       unsigned eoff;
@@ -271,12 +267,6 @@ struct ident {
       struct ident *fld6;
       struct ident *fld7;
       struct ident *fld8;
-    };
-    struct {
-      struct word cs5;
-      int cs6;
-      struct word cs7;
-      struct word cs8;
     };
     struct {
       struct ident *fty;
@@ -342,6 +332,8 @@ int asgOp;
 int tokKind;
 int lookup;
 struct word cv;
+int ppDone;
+unsigned fileNm;
 int sjUse;
 int ljUse;
 int rtUse;
@@ -886,6 +878,8 @@ void programme(unsigned *a21, struct ident **a22)
     wrInt(a32);
     ГГ(' СТР.=');
     wrInt(lineNum);
+    if (fileNm != O)
+      { ГГ('.ФАЙЛ='); ГГ(fileNm); }
     ГГ('.NLЕХ=');
     wrInt(nLex);
     { ГГ('.ИД='); ГГ(tok); ГГ('.СИМ='); ГГ(prev); }
@@ -1280,6 +1274,8 @@ void programme(unsigned *a21, struct ident **a22)
     reqAU = 0;
     lookup = 0;
     nLex = 0;
+    ppDone = F;
+    fileNm = O;
     errSeen = F;
     silent = F;
     modeX = F;
@@ -1630,6 +1626,18 @@ void programme(unsigned *a21, struct ident **a22)
     while (((ich == sp)) || ((ich > asg)))
       ich = getchar();
   }
+  void second(void)
+  {
+    if (errSeen || ppDone)
+      {
+        prErr(sLEX, 10);
+        fatal(1);
+      }
+    rewrite();
+    asm("6ПА66000=10ПА56000,Э07074152=,6СЧ1706=6У11706,");   /* into the driver */
+    prErr(sLEX, 10);
+    fatal(1);
+  }
   void getT(void)
   {
     int v31[13];
@@ -1780,18 +1788,47 @@ void programme(unsigned *a21, struct ident **a22)
           }
       goto L1;
     }
+    void lineMk(void)
+    {
+      ich = getchar();
+      if (ich > '9')
+        second();
+      ppDone = T;
+      m = 0;
+      fileNm = O;
+      while (ich <= '9')
+        {
+          m = m * 10 + ich;
+          ich = getchar();
+        }
+      lineNum = m - 1;
+      /* its line end adds one */
+      skipB();
+      if ((ich >= 040 && ich <= 0114))
+        {
+          getId();
+          fileNm = tok;
+        }
+    }
     /* getT */
     lk = lookup;
     /* lookup applies to this token only */
     lookup = 1;
    L1:
     skipB();
+   L4:
     if (ich == endl)
       {
         lineNum = lineNum + 1;
         nLex = 0;
         ich = getchar();
-        goto L1;
+       L5:
+        skipB();
+        /* a directive or a marker */
+        if (ich == hatch)
+          lineMk();
+        /* starts its line */
+        goto L4;
       }
     tokKind = tk0;
     if (ich == slash)
@@ -1801,7 +1838,7 @@ void programme(unsigned *a21, struct ident **a22)
           {
             ich = getchar();
             skipCm();
-            goto L1;
+            goto L5;
           }
         prev = slash;
         c = slash;
@@ -7889,6 +7926,18 @@ void programme(unsigned *a21, struct ident **a22)
   if (tok == sp)
     {
       init();
+      if (ich == hatch)
+        {
+          /* the very first character; a */
+          ich = getchar();
+          /* marker there is #1 */
+          if (ich > '9')
+            second();
+          ppDone = T;
+          lineNum = 0;
+          while (ich != endl)
+            ich = getchar();
+        }
       header();
       return;
     }

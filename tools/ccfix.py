@@ -33,6 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 FIXES = [
     # fatal: back to ПУЛЬТ
+    ('''  asm("6ПА66000=10ПА56000,Э07074152=,6СЧ1706=6У11706,"); /* FIXME code(): registers */''',
+     '''  asm("6ПА66000=10ПА56000,Э07074152=,6СЧ1706=6У11706,");   /* into the driver */'''),
     ('''  asm("ПБ76002=,"); /* FIXME code(): registers */''',
      '''  asm("ПБ76002=,");                      /* back to ПУЛЬТ */'''),
     # getDate: rsl is slot 6, k 7, l 8 (Pascal: 3, 4, 5)

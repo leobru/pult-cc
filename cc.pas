@@ -15,13 +15,13 @@ kenum='enum';kasm='asm';kunion='union';kunsig='unsign';kfloat='float';kdoubl='do
 obrace='≡160';cbrace='≡161';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
 eofc='≡172';dquote='≡134';escc='≡125';excl='≡133';amp='≡121';bar='≡120';
-caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';chn='n';chL='L';chA='A';chK='K';chP='P';
+caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';hatch='#';chn='n';chL='L';chA='A';chK='K';chP='P';
 qmark='≡136';
 (*=a0*)
 icomma=',';icolon=':';ieq='=';asn='СД';vm='ВМ';yta='МР';xts='СМ';
 mv='МВ';utm='СА';aox='ЛС';wtc='ИК';mul='АУ';div='АД';add='АС';
 rsub='ОВ';xxta='СЧ';utc='ИА';sub='АВ';vtm='ПА';ita='ВИ';uj='ПБ';u1a='У1';uza='У0';avx='ИЗ';
-aex='СР';vjm='ПВ';atx='ЗЧ';aax='ЛУ';z64='Z64';bp='10';bputc='10ИА';istar='*';
+aex='СР';vjm='ПВ';atx='ЗЧ';aax='ЛУ';bp='10';bputc='10ИА';istar='*';
 rtMk='*R';                                      % lbl of the runtime's functions
 (*=a1*)auANY=0;auINT=1;auSETINT=2;auFL=3;auSETFL=4;
 vaF=64;                                         % args of a function with ...: the named ones + vaF
@@ -40,7 +40,7 @@ _end;
     nxt:@typchain;
     t1,t2:idptr
  _end;
- class = (cType, cConst, cVar, cFun, cField, cCase, c6);
+ class = (cType, cConst, cVar, cFun, cField);
  kind = (kSc, kRng, kPtr, kSet, kArr, kRec, kFile, kAlias, kFun);   % kFun: bas is a signature
 %
 % For variable size record allocation, a hack "new(ptr; up_to_field)" is used.
@@ -61,15 +61,11 @@ _end;
       kFile:(pck:int)                                           % file: packed flag
     );
     cVar:(vty:idptr;                                            % variable: type
-    off:alfa;                                                   % offset within frame
-    trace:bool);                                                % tracing requested
+    off:alfa);                                                   % offset within frame
     cConst:(eoff:alfa;                                          % offset in constants
     ety:idptr;                                                  % enum: type (unused)
     nxtelt:idptr);                                              % next contained object
     cField:(fld5, fld6, fld7, fld8:idptr);
-    cCase:(cs5:word;
-    cs6:int;
-    cs7, cs8:word);
     cFun:(fty:idptr;                                            % proc/func: return type
     alist:idptr;                                                % arg list
     lbl, orignm:alfa;                                           % autocode label, orig name
@@ -94,6 +90,9 @@ _var
    endl, seqGOST, seqITM, prev, asgOp: char;
    tokKind:tkind;
    lookup:int; cv:word;
+   % #12 NAME in the preprocessor's text: the next line is line 12 of the
+   % included file NAME (O: of the source itself)
+   ppDone:bool; fileNm:alfa;
    sjUse, ljUse:bool;                           % setjmp, longjmp: SJ, LJ wanted
    rtUse:bool;                                  % the СИ runtime is called: Z1 loads it
    rval:real;                                   % the value of a tkReal
@@ -245,7 +244,7 @@ _);
 
 (*=c- L 2*)_procedure programme(_var a21:alfa; _var a22:idptr);
 _const (*=a1*)block='БЛОК';
-arrow='@';dot='.';oparen='(';colon=':';semi=';';lt='<';gt='>';
+dot='.';oparen='(';colon=':';semi=';';lt='<';gt='>';
 star='*';slash='/';minus='-'; plus='+';eq='=';qu='''';chE='E';
 chX='X';chB='B';chC='C';chD='D';chF='F';
 comma=',';cparen=')'; obrack='[';cbrack=']';
@@ -484,7 +483,9 @@ _);
  rewrite(output);                               % drop the autocode, keep the messages
  (*=a1 error messages *)
  ГГ('***ОШ.', a31, '='); wrInt(a32);
- ГГ(' СТР.='); wrInt(lineNum); ГГ('.NLЕХ='); wrInt(nLex);
+ ГГ(' СТР.='); wrInt(lineNum);
+ _if fileNm # O _then ГГ('.ФАЙЛ=', fileNm);
+ ГГ('.NLЕХ='); wrInt(nLex);
  ГГ('.ИД=', tok, '.СИМ=', prev);
  writeln('.КОНТЕКСТ');
  code(16ПВСТХТ=,);
@@ -711,7 +712,7 @@ _( (* init *)
  _);
  lineNum := 1; level := ;
  leftInsn := T; modeM := T; curAU := 1;
- reqAU := 0; lookup := 0; nLex := 0;
+ reqAU := 0; lookup := 0; nLex := 0; ppDone := F; fileNm := O;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
  ptrN := 0; holdA := O; prevOp := O; fnN := 0; curFn := 0; pinMx := 0; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; rtUse := F; pinN := 0; pinR := 0; pinB := 0;
@@ -916,8 +917,19 @@ _var ex, n:int; neg:bool; p, f:real; _(
 _);
 (* L 3 *) _proced skipB;                       % input past blanks
  _( _while (input@ = sp) | (input@ > asg) _do get(input) _);
+% A directive in the source: the driver СИ (page 33, back from drum 17:37)
+% runs the preprocessor and then this compiler again, on its output. Its
+% entry is 01706; stock ПАСК has zeros there
+(* L 3 *) _proced second;
+_(
+ _if errSeen | ppDone _then _( prErr(sLEX, 10); fatal(1) _);
+ rewrite(output);
+ code(6ПА66000=10ПА56000,Э07074152=,6СЧ1706=6У11706,);
+ prErr(sLEX, 10);
+ fatal(1)
+_);
 (*=c- L 3 *) _proced getT;
-_label 1, 2, 3;
+_label 1, 2, 3, 4, 5;
 _const max = 1000000000000;
 _var v31:_array [0..12] _of char;
 i, k, lk, d, b, m:int; c:char; w:alfa; first:bool;
@@ -997,21 +1009,35 @@ _var c:char; _(
  _else _if (c = star) & (input@ = slash) _then _( get(input); exit _);
  _goto 1
 _);
+(* L 4 *) _proced lineMk;                       % #12 NAME
+_( get(input);
+ _if input@ > '9' _then second;
+ ppDone := T;
+ m := 0;
+ fileNm := O;
+ _while input@ <= '9' _do _( m := m*10+ord(input@); get(input) _);
+ lineNum := m-1;                                % its line end adds one
+ skipB;
+ _if input@ _in letter _then _( getId; fileNm := tok _)
+_);
 _( (* getT *)
  lk := lookup;                                  % lookup applies to this token only
  lookup := 1;
 1:
  skipB;
+4:
  _if input@ = endl _then _(
    lineNum := lineNum+1;
    nLex := 0;
    get(input);
-   _goto 1;
+5: skipB;                                       % a directive or a marker
+   _if input@ = hatch _then lineMk;             % starts its line
+   _goto 4;
  _);
  tokKind := tk0;
  _if input@ = slash _then _(
    get(input);
-   _if input@ = star _then _( get(input); skipCm; _goto 1 _);
+   _if input@ = star _then _( get(input); skipCm; _goto 5 _);
    prev := slash;
    c := slash;
    _goto 2;
@@ -4219,7 +4245,18 @@ _( (* header *)
   P4511(7, UTM, v33);
 _);
 _( (* programme *)
- _if tok = sp _then _(  init; header; exit _);
+ _if tok = sp _then _(
+   init;
+   _if input@ = hatch _then _(                  % the very first character; a
+     get(input);                                % marker there is #1
+     _if input@ > '9' _then second;
+     ppDone := T;
+     lineNum := 0;
+     _while input@ # endl _do get(input)
+   _);
+   header;
+   exit
+ _);
  v2B := a21;
  % As pasauto: each function is an autocode block, so that its labels leave
  % AITM's name table at Е; (the function's own name is global, with *)

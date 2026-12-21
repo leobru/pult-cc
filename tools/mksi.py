@@ -18,6 +18,10 @@ pascmp (01144: name, НУЗЗЗЗ, length). СИ changes:
          pascmp's НУЗЗЗЗ is still 0 (no КОМП option), look the name up with
          filenm as КОМП does, which returns to 00473. A missing СИТРАН
          ends with filenm's own message.
+  01706  a second pass (doc/driver.md, "The preprocessor"): СИТРАН comes
+         here when it meets a directive. Runs the archive file СИПРЕП with
+         the source as INPUT and drum 25 as OUTPUT, then goes on at 00472,
+         which starts СИТРАН again, now with drum 25 as INPUT.
 
 Addresses are offsets in the zone; the code runs at 066000 with M6 = 066000.
 Every patched word is checked against its old value first.
@@ -44,7 +48,48 @@ def insn(left, right):
     return (left << 24) | right
 
 
+def ins(m, op, a):
+    """One 24-bit instruction; op is 000-017, 070 (short) or 020-037 with
+    long=True below."""
+    return (m << 20) | (op << 12) | a
+
+
+def lng(m, op, a):
+    return (m << 20) | (op << 15) | a
+
+
+СЧ, ЗП, НТЖ, ИЛИ, УИ, СЧИ, Э70 = 0o10, 0, 0o12, 0o15, 0o40, 0o42, 0o70
+МОДА, УИА, СЛИА, ПБ, ПВ = 0o22, 0o24, 0o25, 0o30, 0o31
+NOP = lng(0, МОДА, 0)
+
 TRANSLATOR = "СИТРАН"
+PREPROCESSOR = "СИПРЕП"
+DRUM, DRUM_ZONES = 0o250000, 0o40       # the preprocessed text
+PP, FILE, SAVE, D25, D25N = 0o1706, 0o1733, 0o1736, 0o1740, 0o1741
+PASS = [
+    (ins(6, СЧ, FILE), ins(6, ЗП, 0o32)),           # CMD := СИПРЕП
+    (lng(6, МОДА, 0), lng(4, УИА, FILE)),           # descriptor to fill
+    (lng(6, МОДА, 0), lng(3, УИА, PP + 4)),         # filenm returns below
+    (lng(6, ПБ, 0o273), NOP),                       # filenm
+    (ins(6, СЧ, FILE + 2), ins(6, НТЖ, 0o1213)),    # load it, as 00473 does
+    (ins(0, УИ, 1), lng(1, СЛИА, 2)),
+    (ins(6, СЧ, 0o1211), ins(6, ЗП, 0o403)),
+    (ins(6, СЧ, FILE + 1), ins(6, ИЛИ, 0o403)),
+    (lng(6, МОДА, 0), lng(0o14, ПВ, 0o376)),
+    (ins(6, СЧ, 0o1161), ins(6, ЗП, SAVE)),         # OUTPUT: drum 25
+    (ins(6, СЧ, 0o1162), ins(6, ЗП, SAVE + 1)),
+    (ins(6, СЧ, D25), ins(6, ЗП, 0o1161)),
+    (ins(6, СЧ, D25N), ins(6, ЗП, 0o1162)),
+    (lng(6, МОДА, 0), lng(7, ПВ, 0o505)),           # set the streams
+    (ins(6, СЧ, SAVE), ins(6, ЗП, 0o1161)),
+    (ins(6, СЧ, SAVE + 1), ins(6, ЗП, 0o1162)),
+    (ins(6, СЧ, D25), ins(6, ЗП, 0o1120)),          # СИТРАН's INPUT from now on
+    (ins(6, СЧ, D25N), ins(6, ЗП, 0o1121)),
+    (lng(4, УИА, 0o472), ins(0, СЧИ, 4)),           # where the program returns
+    (ins(6, ЗП, 6), ins(6, Э70, 0o1201)),           # this page to drum 17:37
+    (lng(0, ПБ, 7), NOP),
+]
+assert PP + len(PASS) == FILE and D25N < 0o1750
 PATCHES = [
     # (address, old, new)
     (0o0472, insn(0o30101116, 0o32600526), insn(0o33001700, 0o02200000)),
@@ -56,6 +101,10 @@ PATCHES = [
     (0o1703, 0, insn(0o32200000, 0o22401144)),   # мода (6);   уиа 1144(4) descriptor
     (0o1704, 0, insn(0o32200000, 0o16400473)),   # мода (6);   уиа 473(3)  return
     (0o1705, 0, insn(0o33000273, 0o02200000)),   # пб 273(6)   filenm
+    *((PP + i, 0, insn(*w)) for i, w in enumerate(PASS)),
+    (FILE, 0, gost(PREPROCESSOR)),
+    (D25, 0, DRUM),
+    (D25N, 0, DRUM_ZONES),
 ]
 
 
