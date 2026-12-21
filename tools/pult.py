@@ -199,15 +199,16 @@ class Session:
                              f"{r.stderr.decode(errors='replace')}")
         return out
 
-    def put_source(self, src, files=()):
+    def put_source(self, src, files=(), opts=()):
         """Create archive ВАСЯ on u50 z0100 with file НОВ(30) holding SRC,
-        followed by the (name, image) pairs in FILES, one file each."""
+        followed by the (name, image) pairs in FILES, one file each.
+        OPTS are togost's options."""
         text = Path(src).read_bytes()
         if Path(src).suffix == ".c":
             text = squeeze_c(text.decode()).encode()
             # GOST has no braces: C blocks are written _( and _)
             text = text.replace(b"{", b"_(").replace(b"}", b"_)")
-        r = subprocess.run([str(togost())], input=text,
+        r = subprocess.run([str(togost()), *opts], input=text,
                            capture_output=True, check=True)
         if r.stderr:
             sys.exit(f"{src}: {r.stderr.decode(errors='replace')}")
@@ -261,7 +262,8 @@ def build(args):
     with Session(None if c else args.translator) as s:
         files = [("си", BUILD / "si.img"), ("ситран", Path(args.cc or BUILD / "cc.img")),
                  ("сиадс", BUILD / "siads.img")] if c else []
-        n = s.put_source(src, files)
+        # a translator's source is long: no % comments, spaces squeezed, := in a byte
+        n = s.put_source(src, files, () if c else ("-c", "-p", "-a"))
         cmd = "си" if c else "пас"
         out = s.dispak(f"арх вася,50,100\n{cmd} нов - па зонгп 500300 20\n" + "\n" * 8
                        + "конец\n", timeout=args.timeout)
