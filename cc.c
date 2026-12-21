@@ -6983,8 +6983,10 @@ void programme(unsigned *a21, struct ident **a22)
           }
         if (tok == kfor)
           {
-            /* init; l1: cond (to l2 if false); to l3; sb: step; to l1; l3: body; to sb; l2: */
-            /* with no step, as while: l1: cond; body (continue: to l1); to l1; l2: */
+            /* init; to l1; sb: step; l1: cond (to l2 if false); body (continue: to */
+            /* sb); to sb; l2:. The condition is held as a list while the step, */
+            /* which comes after it in the source, is written. With no step, as */
+            /* while: l1: cond; body (continue: to l1); to l1; l2: */
             getT();
             need(oparen);
             setAUInt();
@@ -6996,42 +6998,39 @@ void programme(unsigned *a21, struct ident **a22)
               }
             need(semi);
             setAUInt();
-            L13566(&l1);
             l2 = tnl();
-            if (((tokKind != tk0)) || ((prev != semi)))
+            m = mark();
+            ds = ((tokKind != tk0)) || ((prev != semi));
+            if (ds)
               {
-                m = mark();
                 commaExpr(&e1);
                 toCond(&e1);
-                condJump(&e1, l2);
-                release(m);
               }
             need(semi);
             if (((tokKind == tk0)) && ((prev == cparen)))
               {
-                /* no step: as while */
-                need(cparen);
-                body(l2, l1, &ds);
-                setAUInt();
-                cmd(cGOTO, l1);
+                L13566(&l1);
+                sb = l1;
               }
             else
               {
-                l3 = tnl();
-                cmd(cGOTO, l3);
+                l1 = tnl();
+                cmd(cGOTO, l1);
                 sb = tnl();
                 cmd(cLAB, sb);
-                m = mark();
+                bm = mark();
                 simple();
-                release(m);
+                release(bm);
                 setAUInt();
-                cmd(cGOTO, l1);
-                need(cparen);
-                cmd(cLAB, l3);
-                body(l2, sb, &ds);
-                setAUInt();
-                cmd(cGOTO, sb);
+                cmd(cLAB, l1);
               }
+            if (ds)
+              condJump(&e1, l2);
+            release(m);
+            need(cparen);
+            body(l2, sb, &ds);
+            setAUInt();
+            cmd(cGOTO, sb);
             cmd(cLAB, l2);
             curAU = 1;
             return;

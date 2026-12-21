@@ -20,11 +20,15 @@ byte store is not comparable.
 
 ## Patterns, largest first
 
-1. **for loops.** СИ emits the test, `ПБ body`, the increment, `ПБ test`,
-   the body, `ПБ increment`: three jumps per iteration. pas2c keeps the
-   increment as a list and emits it after the body: test, body, increment,
-   `ПБ test`. Now that `i++`, `i += k` and `i = e` are expression lists,
-   СИ can do the same.
+1. **for loops** (done 2026-12-20). СИ emitted the test, `ПБ body`, the
+   increment, `ПБ test`, the body, `ПБ increment`: three jumps per
+   iteration. pas2c keeps the increment as a list and emits it after the
+   body: test, body, increment, `ПБ test`. СИ holds the test instead,
+   which is always a list, and writes `ПБ test`, the increment, the test,
+   the body, `ПБ increment`: one jump per iteration too, and one more on
+   entry. The increment is still compiled as a statement, so a built-in or
+   a byte store needs nothing new (tests/c/54_for). On cc.c, which has few
+   `for` loops: 9 words and 10,919 instructions (0.04%) less.
 2. **`/` and `%`.** СИ inlines the floating-point sequence (`16 ПВ R` twice,
    `17 АД`, `МВ`, `16 ПВ ТR`, `17 ИЗ`; for `%`: `МВ`, `МВ`, `14 ПВ МОD`,
    `17 ИЗ`), about 12 halves and three runtime calls per `/`. pas2c calls
@@ -62,17 +66,14 @@ byte store is not comparable.
    address is not negative, so its `* 6` is `АУ; МР 30` in line, as for
    element sizes (byteA). Compiling cc.c took 150,782 instructions less
    (0.50%); ЦУ calls fell from 26,932 to 1,870 (tests/c/53_mulpow).
-6. **Small ones** (about 1% of all
-   instructions): statement `i++` keeps the post-increment adjustment
-   (`АВ 13` after the store; pas2c has the same `ВЧ`), `return` at the end
-   of a function gives `ПБ Е` twice, a store followed by a load of the same
-   word, and a constant loaded again while still in A (`СЧ 12; 2 ЗЧ 6;
-   СЧ 12`).
+6. **Small ones** (about 1% of all instructions). Done: statement `i++`
+   kept the post-increment adjustment, `return` at the end of a function
+   gave `ПБ Е` twice, a store followed by a load of the same word. Left: a
+   constant loaded again while still in A (`СЧ 12; 2 ЗЧ 6; СЧ 12`).
 
 Occurrences in the listings of tests 02-12: 57 runtime multiplications
 (`16 ПВ ЦУ`, most of them byte addresses), 5 divisions (`16 ПВ ТR`), 7
-remainders (`МОD`), 5 prologues with two or more parameters. Every `for`
-loop pays the two extra jumps on each iteration.
+remainders (`МОD`), 5 prologues with two or more parameters.
 
 Equal on both: field access through a pointer (`2 ИК 4; СЧ 1`), comparisons
 (`СЧ; АВ; У0`), shifts by a constant (`СД 102`), and byte loads through a
@@ -80,3 +81,22 @@ helper (pas2c's `char *` also calls one).
 
 The comparison found a bug, fixed in 8d0e86e: a statement `a[x] op= e`
 whose `e` has code of its own (a call, `/=`, `%=`) ran that code twice.
+
+## ORCA-C's techniques
+
+ORCA-C (~/git/ORCA-C, a C compiler for the 65816 in Pascal) was read for
+ideas on 2026-12-20. Taken: the `for` order (item 1) and multiplication by
+a power of two (item 5). The rest:
+
+| technique | in СИ |
+|---|---|
+| jumps on `&&`, `||`, `!`, `== 0` without a 0/1 value | has it: `P13176`, `flipJ`, `zeroT`, `pinCnd` |
+| constants folded into addresses | has it: `index`, `deref` |
+| what the registers hold | the cell just stored is not loaded again (`stA`); 26 such loads were left in cc.c, most at labels |
+| a switch as a table or a chain | has it, and packed tables (`/*=Pn*/`) |
+| two memory pools | has it: `setup`/`rollup`, `trim` |
+| rewriting comparisons | no gain: each is one subtraction and a jump |
+| `x*0`, `x*1`, `inc(inc(x))` | hardly ever written |
+| folding unsigned constants in halves | with the unsigned helpers (doc/todo.md, 14): folding has to match the run time |
+| statements and expressions without recursion | nothing has run out of stack |
+| common subexpressions, loop invariants | too big for the image |

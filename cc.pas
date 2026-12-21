@@ -3655,43 +3655,37 @@ _( (* stmt *)
      exit
    _);
    _if tok = for _then _(
-     % init; l1: cond (to l2 if false); to l3; sb: step; to l1; l3: body; to sb; l2:
-     % with no step, as while: l1: cond; body (continue: to l1); to l1; l2:
+     % init; to l1; sb: step; l1: cond (to l2 if false); body (continue: to
+     % sb); to sb; l2:. The condition is held as a list while the step,
+     % which comes after it in the source, is written. With no step, as
+     % while: l1: cond; body (continue: to l1); to l1; l2:
      getT;
      need(oparen);
      setAUInt;
      _if (tokKind # tk0) | (prev # semi) _then _( setup(m); simple; rollup(m) _);
      need(semi);
      setAUInt;
-     L13566(l1);
      TNL(l2);
-     _if (tokKind # tk0) | (prev # semi) _then _(
-       setup(m);
-       commaExpr(e1);
-       toCond(e1);
-       condJump(e1, l2);
-       rollup(m);
-     _);
+     setup(m);
+     ds := (tokKind # tk0) | (prev # semi);
+     _if ds _then _( commaExpr(e1); toCond(e1) _);
      need(semi);
-     _if (tokKind = tk0) & (prev = cparen) _then _(  % no step: as while
-       need(cparen);
-       body(l2, l1, ds);
-       setAUInt;
+     _if (tokKind = tk0) & (prev = cparen) _then _( L13566(l1); sb := l1 _)
+     _else _(
+       TNL(l1);
        cmd(cGOTO, l1);
-     _) _else _(
-       TNL(l3);
-       cmd(cGOTO, l3);
        TNL(sb);
        cmd(cLAB, sb);
-       setup(m); simple; rollup(m);
+       setup(bm); simple; rollup(bm);
        setAUInt;
-       cmd(cGOTO, l1);
-       need(cparen);
-       cmd(cLAB, l3);
-       body(l2, sb, ds);
-       setAUInt;
-       cmd(cGOTO, sb);
+       cmd(cLAB, l1);
      _);
+     _if ds _then condJump(e1, l2);
+     rollup(m);
+     need(cparen);
+     body(l2, sb, ds);
+     setAUInt;
+     cmd(cGOTO, sb);
      cmd(cLAB, l2);
      curAU := 1;
      exit
