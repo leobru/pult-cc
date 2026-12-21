@@ -2724,6 +2724,7 @@ _(
     v3E := v3E+1;
     doExpr(v31);
     _if va & (v3E > na) _then _(                 % an extra: its value, pushed
+      _if v31.ty # realType _then toInt(v31);  % an array's address, a byte
       load(v31);
       form1(fPSH, v31);
       append(v31.in, ex);

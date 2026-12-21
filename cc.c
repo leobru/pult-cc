@@ -5287,6 +5287,9 @@ void programme(unsigned *a21, struct ident **a22)
         if (va && ((v3E > na)))
           {
             /* an extra: its value, pushed */
+            if ((*v31).ty != realType)
+              toInt(v31);
+            /* an array's address, a byte */
             load(v31);
             form1(fPSH, v31);
             append((*v31).in, &ex);

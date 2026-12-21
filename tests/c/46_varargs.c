@@ -60,5 +60,13 @@ int main()
     printi(outer(2, 3, 4)); putchar(' ');
     sum(2, x, x);
     printi(x + sum(1, 1));
+    putchar(' ');
+    {   /* an array is its address, an element its byte */
+        char w[8] = "WORD";
+        struct { char f[8]; } r;
+        r.f[0] = 'F'; r.f[1] = '\0';
+        show("sccs", w, w[1], *(w + 2), r.f);
+        show("d", w[0] == 'W');
+    }
     putchar('\n');
 }
