@@ -235,6 +235,8 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   every function gives back the registers it sets, that does no harm.
   Functions nest only to level 4, so that M(L+3) is at most М7. A nested
   function reaches its parent's register pointer through its frame word.
+  It may only read it: assigning it there (`=`, `op=`, `++`, `--`) is an
+  error (ВЫР=19), since the parent's register would keep the old value.
   АДСИС gives back the registers it uses.
 - `goto name;` and labeled statements `name: statement`, anywhere in the
   function. Label names are separate from other names. A label is

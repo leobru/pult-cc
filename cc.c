@@ -3943,6 +3943,20 @@ void programme(unsigned *a21, struct ident **a22)
     rsl = r;
     return rsl;
   }
+  void pinOut(register struct expr *e)
+  {
+    int k;
+    if (((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg != level)))
+      {
+        k = pinB;
+        while (k > 0)
+          {
+            if ((((pinV[k - 1]->off == (*e).off)) && ((pinV[k - 1]->lev == (*e).reg))) && ((pinV[k - 1]->bas != 0)))
+              prErr(sVYR, 19);
+            k = k - 1;
+          }
+      }
+  }
   void P13734(register struct expr *a31, struct expr *a32)
   {
     int v31;
@@ -3970,6 +3984,8 @@ void programme(unsigned *a21, struct ident **a22)
           {
             v32 = pinReg(a31);
             /* before store builds a31's list */
+            if (pinB > 0)
+              pinOut(a31);
             L12635(a32);
             store(a31);
             if (v32 != O)
@@ -5634,6 +5650,8 @@ void programme(unsigned *a21, struct ident **a22)
       else
         if (simpVar(e1))
           {
+            if (pinB > 0)
+              pinOut(e1);
             load(e2);
             emit(e2, auANY, (*e1).reg, atx, (*e1).off);
             pinSet(e1, e2);
@@ -5784,6 +5802,8 @@ void programme(unsigned *a21, struct ident **a22)
       opn = sub;
     pr = pinReg(e);
     /* before the list makes e.in */
+    if (pinB > 0)
+      pinOut(e);
     emit(e, auANY, (*e).reg, XTA, (*e).off);
     emit(e, auINT, O, opn, c.off);
     emit(e, auANY, (*e).reg, atx, (*e).off);
@@ -7522,6 +7542,7 @@ void programme(unsigned *a21, struct ident **a22)
           {
             pinN = pinN + 1;
             pinV[pinN - 1] = (struct ident *)malloc(7);
+            pinV[pinN - 1]->lev = p1->lev;
             pinV[pinN - 1]->off = p1->off;
             pinV[pinN - 1]->bas = pinNew();
           }

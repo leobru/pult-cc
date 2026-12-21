@@ -2023,6 +2023,19 @@ _var k:int; r:alfa; _(
  _);
  pinReg := r
 _);
+% e is assigned: an error if it is a register pointer of an enclosing
+% function, whose register would keep the old value (only its word is in
+% reach here)
+(*=c- L 3 *) _proced pinOut(_var e:expr);
+_var k:int; _(
+ _if (e.ek = ek1) & (e.in = _NIL) & (e.reg # level) _then _(
+   k := pinB;
+   _while k > 0 _do _(
+     _if (pinV[k]@.off = e.off) & (pinV[k]@.lev = e.reg) & (pinV[k]@.bas # _NIL) _then prErr(sVYR, 19);
+     k := k-1
+   _)
+ _)
+_);
 (*=c+ L 3 *) _proced P13734(_var a31, a32:expr);   % a31 := a32
 _var v31:int; v32:alfa; v33, v34:pinst; _(
  v31 := a31.ty@.sz;
@@ -2037,6 +2050,7 @@ _var v31:int; v32:alfa; v33, v34:pinst; _(
    store(a31);
   _) _else _(
    v32 := pinReg(a31);                          % before store builds a31's list
+   _if pinB > 0 _then pinOut(a31);
    L12635(a32);
    store(a31);
    _if v32 # O _then putIarg('УИ', v32);        % a pinned pointer: its register too
@@ -2939,6 +2953,7 @@ _var a:expr; _(
    e2.ty := charType;
  _) _else _if ((e1.ek # ek1) & (e1.ek # ek2)) | (e1.ty = _NIL) _then prErr(sVYR, 13)
  _else _if simpVar(e1) _then _(
+   _if pinB > 0 _then pinOut(e1);
    load(e2);
    emit(e2, auANY, e1.reg, ATX, e1.off);
    pinSet(e1, e2);
@@ -3021,6 +3036,7 @@ _var k, a:int; c:expr; opn, pr:alfa; x:word; _(
  cnst(c, k, intType);
  _if inc _then opn := ADD _else opn := SUB;
  pr := pinReg(e);                               % before the list makes e.in
+ _if pinB > 0 _then pinOut(e);
  emit(e, auANY, e.reg, XTA, e.off);
  emit(e, auINT, O, opn, c.off);
  emit(e, auANY, e.reg, ATX, e.off);
@@ -3986,6 +4002,7 @@ _var skip, sb, sc:alfa; pn, r, cf, r1, pu:int; p1, sm:idptr; _(
    _if isWPtr(p1@.vty) & (pinR < 3) _then _(
      pinN := pinN+1;
      new(pinV[pinN]; off);
+     pinV[pinN]@.lev := p1@.lev;
      pinV[pinN]@.off := p1@.off;
      pinV[pinN]@.bas := ptr(pinNew)
    _);
