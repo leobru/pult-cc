@@ -206,7 +206,8 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   МР`, an even value taking the left `У0`, an odd one the right `ПБ`):
   half the words, three instructions more (tests/c/45_switchtab).
 - `register` declarations at the head of a block, as pas2c:
-  `_( register struct T *p = e; … _)`. A pointer to a struct is kept in
+  `_( register struct T *p = e; … _)`. A pointer to anything
+  but `char`, `void` or a function, as in ccom, is kept in
   a register until the block ends, so `p->f` is one instruction; its
   frame word is also kept up to date. A function of level L uses
   M(L+1), M(L+2) and M(L+3), in order: М3..М5 at file level, М7 at most
@@ -222,7 +223,8 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   used before its line, but not name what comes after it. A parameter
   may be one too, `f(register struct T *p)`, as in ccom:
   the register is loaded from the parameter after the prologue.
-  `p->f`, `(*p).f` and `*p` all use the register, and so do the tests
+  `p->f`, `(*p).f`, `*p`, `p[c]`, `*(p + c)` (constant c) and `p[i]`
+  (`ИК i; r СЧ`) all use the register, and so do the tests
   `p`, `!p`, `p != 0`, `p == 0` (also with `0` on the left) as
   conditions, in `if`, loops, `&&`, `||` and `?:`: `r И0` or `r И1`
   (ПИО/ПИНО) jumps on the register itself, leaving A alone. Three such pointers at

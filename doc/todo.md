@@ -92,16 +92,21 @@ what СИ does now, and how it would go.
     - Done 2026-12-20: `p[c]` and `*(p + c)` with a constant c are the
       register and c, or `ИК p; СЧ c` for any pointer in memory, where they
       were `СЧ p; АС c; 17ЗЧ; 17ИК; СЧ` (deref; tests/c/56_ptroff).
-    - `p[i]` is `ИК i; r СЧ`.
-    - Any word pointer (`int *` too), not only struct pointers; not
-      `char *`, `void *` or a function pointer.
-    - Pinned to `&x`, the register is loaded with x's address directly
-      (`r ПА x`).
+    - Done 2026-12-21: `p[i]` is `ИК i; r СЧ`, and any word pointer may be
+      one (`int *` too; not `char *`, `void *` or a function pointer; index,
+      isWPtr; tests/c/57_regword).
+    - Not worth it: pinned to `&x`, the register loaded with x's address
+      directly (`r ПА x`), and `p++` as one `СА`. While СИ keeps the frame
+      word current each saves one instruction, and cc.c has no such place.
+      Without that word (ccom has none; `&p` is an error there) each
+      assignment to p would save its `ЗЧ`, 19K instructions in cc.c, but a
+      nested function reads its parent's `p` from it.
     - Done 2026-12-17: a formal may be one, `f(register T *p)`, pinned on
       entry (tests/c/38_regparm); p2c declares heavily used var record
       parameters and record pointers passed by value so.
-    - With no register left, the pointer stays in a frame slot loaded into
-      М14 before each use.
+    - Not needed: with no register left ccom's pointer stays in a frame slot
+      loaded into М14 before each use; СИ's is an ordinary variable, and
+      `ИК p; СЧ c` is as short.
     - Done 2026-12-17: as ccom, a pin survives calls (ZiS/ВЫХiS save and
       restore М5..М7 in functions that pin or have asm; tests/c/37_regsave),
       so nothing is reloaded after a call. Since 2026-12-18 a function of

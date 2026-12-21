@@ -91,3 +91,19 @@ void getId(void)
   }
   tok = t;
 }
+
+/*= trim e9f80dd5 */
+/* the names made since mark leave the chains of table, which is in a
+   register: table[v2D] is ИК v2D; r СЧ */
+void trim(register struct ident **table, struct ident *mark)
+{
+  for (v2D = 0; v2D <= 127; v2D++) {
+    obj2 = table[v2D];
+    if (obj2 != 0 && obj2 >= mark) {
+      do                                /* few chains have a new head */
+        obj2 = obj2->nxt;
+      while (obj2 != 0 && obj2 >= mark);
+      table[v2D] = obj2;
+    }
+  }
+}

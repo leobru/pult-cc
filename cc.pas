@@ -98,7 +98,7 @@ _var
    rtUse:bool;                                  % the СИ runtime is called: Z1 loads it
    rval:real;                                   % the value of a tkReal
    % the register variables of the blocks open in the current function, as
-   % pas2c: a pointer to a struct is pinned in the register ord(bas),
+   % ccom: a pointer to words (isWPtr) is pinned in the register ord(bas),
    % M(level+1) and up (else bas is NIL), and its frame word is the spill
    % slot; pinR counts pinned. The current function's are pinV[pinB+1..
    % pinN]; those below are the enclosing functions'
@@ -1996,6 +1996,14 @@ _);
 % display register above this level that a nested function sets or a
 % deeper caller's; АДСИС gives back every register it uses
 % (tests/pascal/nestwrite)
+% a pointer register may hold, as ccom's isWordPtr: not to char, void or a
+% function
+(* L 3 *) _function isWPtr(t:idptr):bool;
+ _(
+ isWPtr := false;
+ _if t@.k = kPtr _then _if (t@.bas # _NIL) & (t@.bas # charType) _then
+   isWPtr := t@.bas@.k # kFun
+ _);
 (* L 3 *) _function pinNew:int;
 _var k:int; _(
  mapai(level, k);
@@ -2511,21 +2519,32 @@ _);
 % e[v34] for an array e
 (* L 3 *) _proced index(_var e, v34:expr);
 _label 17254, 17266;
-_var v31, v32, v33:idptr; v3E, l3v15z:pInst; l3obj2z, l3v23z, k:int;
+_var v31, v32, v33:idptr; v3E, l3v15z:pInst; l3obj2z, l3v23z, k:int; r:alfa; x:expr;
 _(
  toInt(v34);
  _if isBits(e.ty) _then toInt(e);              % a pointer bit field: its value
  _if (e.ty@.k = kArr) & (e.ty@.bas = charType) _then toInt(e);
- _if e.ty@.k = kPtr _then _(
-   binop(plus, e, v34);
-   deref(e);
-   exit
- _);
  v31 := e.ty;
- _if v31@.k # kArr _then _( prErr(sVYR, 5); exit _);
- v33 := v31@.rng;
  v32 := v31@.bas;
- l3v23z := v32@.sz;
+ _if v31@.k = kPtr _then _(
+   r := pinReg(e);
+   _if (r = O) | (v34.ek = ekCONST) _then _(
+     binop(plus, e, v34);
+     deref(e);
+     exit
+   _);
+   % a register pointer and a variable index: an array at (Mr), the index,
+   % which may be negative, in words
+   l3v23z := v32@.sz;
+   _if l3v23z # 1 _then _( cnst(x, l3v23z, intType); binop(star, v34, x) _);
+   l3v23z := 1;
+   e.reg := r;
+   e.off := O
+ _) _else _(
+   _if v31@.k # kArr _then _( prErr(sVYR, 5); exit _);
+   v33 := v31@.rng;
+   l3v23z := v32@.sz
+ _);
  % a[x - c], a[x + c] (x a variable, c a constant): c goes into the address
  % and x indexes alone, so that a variable index is a bare ИК
  _if (v34.ek = ek3) & (v34.in # _NIL) _then _(
@@ -3500,8 +3519,7 @@ _( (* stmt *)
        _if (lastVar # _NIL) & (pinN < 12) _then _(
          pinN := pinN+1;
          pinV[pinN] := lastVar;
-         _if (lastVar@.vty@.k = kPtr) & (pinR < 3) _then
-         _if lastVar@.vty@.bas@.k = kRec _then _(
+         _if isWPtr(lastVar@.vty) & (pinR < 3) _then _(
            k := pinNew;
            lastVar@.bas := ptr(k);
            _if ~lastInit _then _( ГГ(level); putIarg(XTA, lastVar@.off) _);
@@ -3959,14 +3977,13 @@ _var skip, sb, sc:alfa; pn, r, cf, r1, pu:int; p1, sm:idptr; _(
  pn := pinB; pinB := pinN;                    % the outer pins are not this function's
  r := pinR; pinR := 0;
  cf := curFn; pu := pinMx; pinMx := 0;
- % register formals, pointers to structs, as the block's register pointers;
+ % register formals, pointers to words, as the block's register pointers;
  % a parameter's bas chains the list, so pinV gets a record of its own,
  % found by its offset; L4225 loads the registers after the prologue
  r1 := 1;
  _while r1 <= regPN _do _(
    p1 := regP[r1];
-   _if (p1@.vty@.k = kPtr) & (pinR < 3) _then
-   _if p1@.vty@.bas@.k = kRec _then _(
+   _if isWPtr(p1@.vty) & (pinR < 3) _then _(
      pinN := pinN+1;
      new(pinV[pinN]; off);
      pinV[pinN]@.off := p1@.off;

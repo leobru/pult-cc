@@ -3904,6 +3904,15 @@ void programme(unsigned *a21, struct ident **a22)
         cmd(cLAB, (*a31));
       }
   }
+  int isWPtr(register struct ident *t)
+  {
+    int rsl;
+    rsl = 0;
+    if (t->k == kPtr)
+      if (((t->bas != 0)) && ((t->bas != charType)))
+        rsl = t->bas->k != kFun;
+    return rsl;
+  }
   int pinNew(void)
   {
     int rsl;
@@ -4896,27 +4905,47 @@ void programme(unsigned *a21, struct ident **a22)
     int l3obj2z;
     int l3v23z;
     int k;
+    unsigned r;
+    struct expr x;
     toInt(v34);
     if (isBits((*e).ty))
       toInt(e);
     /* a pointer bit field: its value */
     if ((((*e).ty->k == kArr)) && (((*e).ty->bas == charType)))
       toInt(e);
-    if ((*e).ty->k == kPtr)
-      {
-        binop(plus, e, v34);
-        deref(e);
-        return;
-      }
     v31 = (*e).ty;
-    if (v31->k != kArr)
-      {
-        prErr(sVYR, 5);
-        return;
-      }
-    v33 = v31->rng;
     v32 = v31->bas;
-    l3v23z = v32->sz;
+    if (v31->k == kPtr)
+      {
+        r = pinReg(e);
+        if (((r == O)) || (((*v34).ek == ekCONST)))
+          {
+            binop(plus, e, v34);
+            deref(e);
+            return;
+          }
+        /* a register pointer and a variable index: an array at (Mr), the index, */
+        /* which may be negative, in words */
+        l3v23z = v32->sz;
+        if (l3v23z != 1)
+          {
+            cnst(&x, l3v23z, intType);
+            binop(star, v34, &x);
+          }
+        l3v23z = 1;
+        (*e).reg = r;
+        (*e).off = O;
+      }
+    else
+      {
+        if (v31->k != kArr)
+          {
+            prErr(sVYR, 5);
+            return;
+          }
+        v33 = v31->rng;
+        l3v23z = v32->sz;
+      }
     /* a[x - c], a[x + c] (x a variable, c a constant): c goes into the address */
     /* and x indexes alone, so that a variable index is a bare ИК */
     if ((((*v34).ek == ek3)) && (((*v34).in != 0)))
@@ -6586,22 +6615,19 @@ void programme(unsigned *a21, struct ident **a22)
       }
     (*lab) = labA[i - 1];
   }
-  void trim(struct ident **table, struct ident *mark)
+  /* the names made since mark leave the chains of table, which is in a
+     register: table[v2D] is ИК v2D; r СЧ */
+  void trim(register struct ident **table, struct ident *mark)
   {
-    v2D = 0;
-    while (v2D <= 127)
-      {
-        obj2 = table[v2D];
-        if (((obj2 != 0)) && ((obj2 >= mark)))
-          {
-            /* few chains have a new head */
-            do {
-              obj2 = obj2->nxt;
-            } while (!(((obj2 == 0)) || ((obj2 < mark))));
-            table[v2D] = obj2;
-          }
-        v2D = v2D + 1;
+    for (v2D = 0; v2D <= 127; v2D++) {
+      obj2 = table[v2D];
+      if (obj2 != 0 && obj2 >= mark) {
+        do                                /* few chains have a new head */
+          obj2 = obj2->nxt;
+        while (obj2 != 0 && obj2 >= mark);
+        table[v2D] = obj2;
       }
+    }
   }
   void stmt(void)
   {
@@ -6691,19 +6717,18 @@ void programme(unsigned *a21, struct ident **a22)
                   {
                     pinN = pinN + 1;
                     pinV[pinN - 1] = lastVar;
-                    if (((lastVar->vty->k == kPtr)) && ((pinR < 3)))
-                      if (lastVar->vty->bas->k == kRec)
-                        {
-                          k = pinNew();
-                          lastVar->bas = k;
-                          if (!lastInit)
-                            {
-                              ГГ(level);
-                              putIarg(XTA, lastVar->off);
-                            }
-                          l1 = mapia(k);
-                          putIarg('УИ', l1);
-                        }
+                    if (isWPtr(lastVar->vty) && ((pinR < 3)))
+                      {
+                        k = pinNew();
+                        lastVar->bas = k;
+                        if (!lastInit)
+                          {
+                            ГГ(level);
+                            putIarg(XTA, lastVar->off);
+                          }
+                        l1 = mapia(k);
+                        putIarg('УИ', l1);
+                      }
                   }
               }
             while (((tokKind != tk0)) || ((((prev != cbrace)) && ((prev != eofc)))))
@@ -7486,21 +7511,20 @@ void programme(unsigned *a21, struct ident **a22)
     cf = curFn;
     pu = pinMx;
     pinMx = 0;
-    /* register formals, pointers to structs, as the block's register pointers; */
+    /* register formals, pointers to words, as the block's register pointers; */
     /* a parameter's bas chains the list, so pinV gets a record of its own, */
     /* found by its offset; L4225 loads the registers after the prologue */
     r1 = 1;
     while (r1 <= regPN)
       {
         p1 = regP[r1 - 1];
-        if (((p1->vty->k == kPtr)) && ((pinR < 3)))
-          if (p1->vty->bas->k == kRec)
-            {
-              pinN = pinN + 1;
-              pinV[pinN - 1] = (struct ident *)malloc(7);
-              pinV[pinN - 1]->off = p1->off;
-              pinV[pinN - 1]->bas = pinNew();
-            }
+        if (isWPtr(p1->vty) && ((pinR < 3)))
+          {
+            pinN = pinN + 1;
+            pinV[pinN - 1] = (struct ident *)malloc(7);
+            pinV[pinN - 1]->off = p1->off;
+            pinV[pinN - 1]->bas = pinNew();
+          }
         r1 = r1 + 1;
       }
     programme(&v27, &obj1);
