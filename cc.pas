@@ -1,4 +1,4 @@
-(*=p-,t-,m-,c-,k9*)_program compil;
+(*=p-,t-,m-,c-,k8*)_program compil;
 _label 27721;
 _const spaces='      ';sp=' ';
 asg='≡200';                     % The character escape symbol is a la CDC 6600

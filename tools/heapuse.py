@@ -2,7 +2,11 @@
 """Measure how much of СИ's heap is left at its fullest while it compiles
 a C source (by default cc.c, the compiler itself), and what is live there.
 
-  tools/heapuse.py [SRC.c]
+  tools/heapuse.py [SRC.c] [KWORDS]
+
+KWORDS is the K option of the instrumented copy (default: one less than
+cc.pas's, since the log takes room from the stack, which lies above the
+heap and must end below 070000, the INPUT buffer).
 
 АДСИС's heap is a control pair at S (address in 75231): mem[S] is the first
 free word, mem[S+1] = -(S+N), N = the K option's words; NEW only raises
@@ -46,10 +50,10 @@ def instrument(s, kwords, stop):
             return f'_( hw0; {m.group(0)}; hw({len(sites)}) _)'
         out.append(re.sub(r'\bnew\([^;()]*(?:;[^()]*)?\)', wrap, l))
     s = '\n'.join(out)
-    s = s.replace('   pinN, pinR:int;',
+    s = s.replace('   pinN, pinR, pinB:int;',
                   f'   hiw, low, bef:word; logN, stopAt, atLine, hk, atN, maxN:int;\n'
                   f'   logE:_array [1..{LOG}] _of int; siteW, siteN, siteC:_array [1..30] _of int;\n'
-                  '   pinN, pinR:int;', 1)
+                  '   pinN, pinR, pinB:int;', 1)
     hw = f"""(* L 2 *) _proced hw0; _( setup(bef.id) _);
 (* L 2 *) _proced hw(k:int);
 _var w:word; i:int; _(
@@ -122,7 +126,10 @@ def run(src, s):
 def main():
     src = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / 'cc.c')
     pas = (ROOT / 'cc.pas').read_text()
-    kwords = int(re.match(r'\(\*=[^*]*?\bk(\d+)', pas).group(1)) * 1024
+    k = int(re.match(r'\(\*=[^*]*?\bk(\d+)', pas).group(1))
+    kuse = int(sys.argv[2]) if len(sys.argv) > 2 else k - 1
+    pas = re.sub(r'\bk\d+', f'k{kuse}', pas, count=1)
+    kwords = kuse * 1024
     s, sites = instrument(pas, kwords, 0)
     vals, out = run(src, s)
     if len(vals) < 2:

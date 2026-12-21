@@ -198,11 +198,14 @@ Write Git commit subjects in the past tense.
 - tools/pult.py squeezes a C source before it goes into the archive
   (`squeeze_c`: no indentation or comments, one space only where tokens
   would merge, line breaks kept so that СТР.= still matches).
-- The compiler's heap is `k9` (cc.pas option): the draft cc.c ran out of
-  heap (ОШ.SУS=0 in mkInst) with k8. Raise it one step at a time.
-  `tools/heapuse.py [SRC.c]` measures the fullest point while compiling
+- The compiler's heap is `k8` (cc.pas option). The stack lies above it and
+  has to end below 070000, the INPUT buffer: when it does not, the source
+  text is overwritten (errors with names like `Q0000` late in cc.c), as
+  happened on 2026-12-21 with k9, which the first cc.c had needed. On that
+  day cc.c used 5292 words of heap at the fullest (block scopes free names
+  early). `tools/heapuse.py [SRC.c]` measures the fullest point while compiling
   SRC (default cc.c) with an instrumented copy of cc.pas, and what is live
-  there by NEW site: on 2026-12-15, 7140 of 9216 words used, 2076 left
+  there by NEW site: before that, on 2026-12-15, 7140 of 9216 words used, 2076 left
   (480 before pointer types were shared and the unused words of
   enumerator, function and variable records dropped; 7371 and 1845 once
   cc.pas had grown by the comma and function pointers); enumerators 1566,
