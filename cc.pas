@@ -3456,8 +3456,10 @@ _);
  v2D := 0;
  _while v2D <= 127 _do _(
    obj2 := table[v2D];
-   _while (obj2 # _NIL) & (obj2 >= mark) _do obj2 := obj2@.nxt;
-   table[v2D] := obj2;
+   _if (obj2 # _NIL) & (obj2 >= mark) _then _(  % few chains have a new head
+     _repeat obj2 := obj2@.nxt _until (obj2 = _NIL) | (obj2 < mark);
+     table[v2D] := obj2
+   _);
    v2D := v2D+1;
  _);
  _);

@@ -6645,9 +6645,14 @@ void programme(unsigned *a21, struct ident **a22)
     while (v2D <= 127)
       {
         obj2 = table[v2D];
-        while (((obj2 != 0)) && ((obj2 >= mark)))
-          obj2 = obj2->nxt;
-        table[v2D] = obj2;
+        if (((obj2 != 0)) && ((obj2 >= mark)))
+          {
+            /* few chains have a new head */
+            do {
+              obj2 = obj2->nxt;
+            } while (!(((obj2 == 0)) || ((obj2 < mark))));
+            table[v2D] = obj2;
+          }
         v2D = v2D + 1;
       }
   }
