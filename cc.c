@@ -4215,6 +4215,21 @@ void programme(unsigned *a21, struct ident **a22)
         putConst(&cAll, F);
       }
   }
+  void byteA(struct expr *e)
+  {
+    struct word w;
+    load(e);
+    w.i = 6;
+    orExp64(&w.i, &cv.i);
+    putConst(&w.a, F);
+    curOff = w.a;
+    form1(5, e);
+    {
+      (*e).in->m = 0;
+      (*e).in->op = yta;
+      (*e).in->a = '30';
+    }
+  }
   void addr(register struct expr *e)
   {
     struct expr r;
@@ -4238,9 +4253,8 @@ void programme(unsigned *a21, struct ident **a22)
     if (isCh)
       {
         /* a char word: its low byte */
+        byteA(e);
         (*e).ty = intType;
-        cnst(&r, 6, intType);
-        binop(star, e, &r);
         cnst(&r, 5, intType);
         binop(plus, e, &r);
         (*e).ty = mkPtr(charType);
@@ -4332,9 +4346,7 @@ void programme(unsigned *a21, struct ident **a22)
                     {
                       /* a char array: a byte pointer */
                       addr(e);
-                      (*e).ty = intType;
-                      cnst(&r, 6, intType);
-                      binop(star, e, &r);
+                      byteA(e);
                       (*e).ty = mkPtr(charType);
                     }
                   else
@@ -4579,6 +4591,7 @@ void programme(unsigned *a21, struct ident **a22)
     struct expr v;
     int ok;
     int us;
+    int cut;
     struct word x;
     struct word y;
     if (((op == oANDL)) || ((op == oORL)))
@@ -4695,6 +4708,38 @@ void programme(unsigned *a21, struct ident **a22)
             return;
           }
       }
+    /* by 2^a: a shift; unsigned / and % too, a shift and a mask, as ccom */
+    if (((op == star)) && (((*e).ek == ekCONST)))
+      {
+        v = (*e);
+        (*e) = (*r);
+        (*r) = v;
+      }
+    if ((((*r).ek == ekCONST)) && ((((op == star)) || ((us && ((((op == slash)) || ((op == percnt)))))))))
+      {
+        s = getConst((*r).off);
+        a = 1;
+        x.i = 2;
+        while (((a < 48)) && ((x.i != s)))
+          {
+            a = a + 1;
+            x.i = (unsigned)x.i << 1;
+          }
+        if (a < 48)
+          if (op == percnt)
+            {
+              op = amp;
+              cnst(r, bitMask(a), intType);
+            }
+          else
+            {
+              if (op == star)
+                op = oSHL;
+              else
+                op = oSHR;
+              cnst(r, a, intType);
+            }
+      }
     pt = 0;
     if (((op == plus)) || ((op == minus)))
       {
@@ -4786,6 +4831,8 @@ void programme(unsigned *a21, struct ident **a22)
                         if ((*r).ek == ekCONST)
                           {
                             s = getConst((*r).off);
+                            cut = (((*e).ty != charType)) || ((s > 32));
+                            /* a char << 32 is still an int */
                             if (op == oSHL)
                               s = -s;
                             load(e);
@@ -4793,6 +4840,7 @@ void programme(unsigned *a21, struct ident **a22)
                           }
                         else
                           {
+                            cut = 1;
                             load(r);
                             if (op == oSHL)
                               form1(fNEG, r);
@@ -4802,7 +4850,7 @@ void programme(unsigned *a21, struct ident **a22)
                             emit(e, auANY, '17', wtc, O);
                             P12422(O, asn, 64, e);
                           }
-                        if (((op == oSHL)) && (!us))
+                        if ((((op == oSHL)) && (!us)) && cut)
                           {
                             cnst(r, -1, intType);
                             apply(aax, T, e, r, 0);

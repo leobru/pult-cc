@@ -2159,6 +2159,18 @@ _);
  _)
  _);
 % the address of an lvalue, in A; of a char, the byte address
+% a word address in e times 6, its byte address: it is not negative, so
+% multiplied in line as index does, without ЦУ
+(* L 3 *) _proced byteA(_var e:expr);
+_var w:word; _(
+ load(e);
+ w.i := 6;
+ orExp64(w.i, cv.i);
+ putConst(w.a, F);
+ curOff := w.a;
+ form1(5, e);
+ e.in@ := [, , 0, YTA, '30'];
+_);
 (* L 3 *) _proced addr(_var e:expr);
 _var r:expr; isCh:bool; _(
  _if e.inv = 5 _then _(
@@ -2174,9 +2186,8 @@ _var r:expr; isCh:bool; _(
  e.ek := ek3;
  e.inv := 0;
  _if isCh _then _(                              % a char word: its low byte
+   byteA(e);
    e.ty := intType;
-   cnst(r, 6, intType);
-   binop(star, e, r);
    cnst(r, 5, intType);
    binop(plus, e, r);
    e.ty := mkPtr(charType);
@@ -2224,9 +2235,7 @@ _var r, e2b:expr; x:word; n:int; _(
  _else _if e.ty@.k = kArr _then _(
    _if e.ty@.bas = charType _then _(            % a char array: a byte pointer
      addr(e);
-     e.ty := intType;
-     cnst(r, 6, intType);
-     binop(star, e, r);
+     byteA(e);
      e.ty := mkPtr(charType);
    _) _else _( addr(e); e.ty := mkPtr(e.ty@.bas@.bas) _)
  _) _else _if e.ty@.k = kRec _then prErr(sVYR, 3);
@@ -2334,7 +2343,7 @@ _var x, y:word; ok:bool; _(
  e.inv := 0;
 _);
 (* L 3 *) _proced binop(* op:char; _var e, r:expr *)+
-_var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
+_var pt:idptr; s, a, b:int; v:expr; ok, us, cut:bool; x, y:word; _(
  _if (op = oANDL) | (op = oORL) _then _(
    toCond(e); toCond(r);
    P13176(op = oORL, e, r);
@@ -2386,6 +2395,18 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
    _) _else ok := F;
    _if ok _then _( _if us _then cnst(e, a, alfaType) _else cnst(e, a, intType); exit _);
  _);
+ % by 2^a: a shift; unsigned / and % too, a shift and a mask, as ccom
+ _if (op = star) & (e.ek = ekCONST) _then _( v := e; e := r; r := v _);
+ _if (r.ek = ekCONST) & ((op = star) | (us & ((op = slash) | (op = percnt)))) _then _(
+   s := getConst(r.off); a := 1; x.i := 2;
+   _while (a < 48) & (x.i # s) _do _( a := a+1; x.i := shw(x.i, 63) _);
+   _if a < 48 _then
+     _if op = percnt _then _( op := amp; cnst(r, bitMask(a), intType) _)
+     _else _(
+       _if op = star _then op := oSHL _else op := oSHR;
+       cnst(r, a, intType)
+     _)
+ _);
  pt := _NIL;
  _if (op = plus) | (op = minus) _then _(
    _if (op = plus) & (r.ty@.k = kPtr) & (e.ty@.k # kPtr) _then _( v := e; e := r; r := v _);
@@ -2436,10 +2457,12 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
  _else _if (op = oSHL) | (op = oSHR) _then _(
    _if r.ek = ekCONST _then _(
      s := getConst(r.off);
+     cut := (e.ty # charType) | (s > 32);       % a char << 32 is still an int
      _if op = oSHL _then s := -s;
      load(e);
      P12422(O, ASN, 64+s, e);
    _) _else _(
+     cut := true;
      load(r);
      _if op = oSHL _then form1(fNEG, r);
      form1(fPSH, r);
@@ -2448,7 +2471,7 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us:bool; x, y:word; _(
      emit(e, auANY, '17', WTC, O);
      P12422(O, ASN, 64, e);
    _);
-   _if (op = oSHL) & ~us _then _( cnst(r, -1, intType); apply(AAX, T, e, r, 0) _);
+   _if (op = oSHL) & ~us & cut _then _( cnst(r, -1, intType); apply(AAX, T, e, r, 0) _);
  _) _else _(
    rel(op, e, r);
    exit

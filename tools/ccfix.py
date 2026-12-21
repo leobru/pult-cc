@@ -137,6 +137,7 @@ FIXES = [
                         a = a << b;'''),
     ('''                      a = shw(a, 64 + b);''', '''                      a = (unsigned)a >> b;'''),
     # pfx: the letter in front of a name, by C shifts and | on whole words
+    ('''            x.i = shw(x.i, 63);''', '''            x.i = (unsigned)x.i << 1;'''),
     ('''        y.i = shw(y.i, 72);''', '''        y.i = (unsigned)y.i >> 8;'''),
     ('''    z.i = shw(z.i, 64 - k);
     x.b = x.b + z.b;''', '''    z.i = (unsigned)z.i << k;

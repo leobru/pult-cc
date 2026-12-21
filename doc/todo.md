@@ -60,8 +60,9 @@ what СИ does now, and how it would go.
 14. **Unsigned arithmetic modulo 2^48** through run-time helpers (b$uadd,
     b$umul, b$udiv, b$ult ...), a constant power of two as a shift or a
     mask (Expression types). СИ: `unsigned` is the whole word, but `+ - *
-    /` are the 41-bit integer operations. Needs helpers in the run-time;
-    low priority.
+    /` are the 41-bit integer operations, except `*`, `/` and `%` by a
+    constant power of two (done 2026-12-20). Needs helpers in the
+    run-time; low priority.
 
 ## 3. Layout
 

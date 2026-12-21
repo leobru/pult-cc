@@ -54,9 +54,14 @@ byte store is not comparable.
    `ИА 1` would fall in a left half, it is preceded by an empty `ИА`. A
    `&&`/`||` list that jumps on true gets `ИА -1` and `СЧ one`. Each
    value takes 1.5–2 words less.
-5. **Multiplication by a constant.** `x * 6` for every byte address of a
-   `char` array goes through `ЛС Z64; АУ; 16 ПВ ЦУ`, a runtime call. A
-   power of two is a shift; 6 is `(x << 1) + (x << 2)`.
+5. **Multiplication by a constant** (done 2026-12-20). `x * 6` for every
+   byte address of a `char` array went through `ЛС Z64; АУ; 16 ПВ ЦУ`, a
+   runtime call of 9 instructions in all. A power of two is now a shift
+   (`СД`, and `ЛУ` to 41 bits unless `x` is a `char` or `unsigned`), and
+   `unsigned` `/` and `%` by one a shift and a mask, as in ccom. A word
+   address is not negative, so its `* 6` is `АУ; МР 30` in line, as for
+   element sizes (byteA). Compiling cc.c took 150,782 instructions less
+   (0.50%); ЦУ calls fell from 26,932 to 1,870 (tests/c/53_mulpow).
 6. **Small ones** (about 1% of all
    instructions): statement `i++` keeps the post-increment adjustment
    (`АВ 13` after the store; pas2c has the same `ВЧ`), `return` at the end
