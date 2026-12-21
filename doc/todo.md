@@ -42,10 +42,10 @@ what СИ does now, and how it would go.
 
 ## 2. Types and expressions
 
-10. **A separate name space for tags** (Tags): a tag lives in the mirror
-    bucket `hash ^ 0100` of the same table, so no table is added, and the
-    lexer looks there after `struct`, `union` or `enum`. СИ: tags share
-    the ordinary names, so `struct x` and a variable `x` clash.
+10. Done 2026-12-20: **a separate name space for tags** (Tags): a tag
+    lives in the mirror bucket `hash ^ 0100` of the same table, where the
+    lexer looks after `struct`, `union` or `enum` (lookup 4, readTg;
+    tests/c/52_tags).
 11. **C's expression types** (Expression types): promotions and the usual
     arithmetic conversions for `+ - * / % & | ^` and `?:`; a character
     constant is an `int`; a shift has its promoted left operand's type; a

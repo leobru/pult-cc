@@ -117,8 +117,8 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   Errors: ОПИС=27 (no constant width), 28 (not int, unsigned, char or a
   pointer), 29 (width out of 1..40, 0 with a name, or a pointer not 15).
 - `enum [tag] { name [= c], ... }` declares `int` constants, numbered from
-  0 or from the previous value plus 1. `enum tag` is `int`, and the tag is
-  not checked.
+  0 or from the previous value plus 1. `enum tag` is `int`; the tag must
+  have been defined.
 - Array sizes, case labels and enum values are constant expressions,
   evaluated at compile time (`int t[N + 1]`, `case 'A' + 1:`,
   `enum { M = N * 2 + 1 }`). Every operator with constant integer operands
@@ -141,9 +141,13 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   its frame words are used again (as ccom: the frame takes the deepest
   block's words). Struct tags, enum constants and typedefs declared in a
   block end with it too.
-- Struct tags share the name space of ordinary identifiers, and a tag can
-  be used as a type name. `typedef struct s {...} s;` is accepted (the
-  typedef names the tag's own type).
+- `struct`, `union` and `enum` tags have a name space of their own, as in
+  C: `struct x`, a variable `x` and a typedef `x` do not clash, and a tag
+  alone is not a type name. As in ccom, a tag lives in the table of
+  ordinary names, in the mirror bucket (hash ^ 0100). Structs, unions and
+  enums share this one name space. Errors: ОПИС=1 (a second body for a tag
+  in the same scope), 5 (neither a tag nor a body), 6 (an undefined enum
+  tag, or a member's type that is not a type name).
 - Parameters are passed by value and must be one word.
 - Nested functions, as in Pascal-autocode (and the GNU C extension): a
   function may be defined inside a function body, two deep at most: a

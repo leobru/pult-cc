@@ -1899,6 +1899,16 @@ void programme(unsigned *a21, struct ident **a22)
         tokKind = tkIdent;
         known = F;
         hash = mapai((tok & '000177'));
+        /* a tag lives in idTable's mirror bucket, as ccom's (hash ^ 0100): no */
+        /* ordinary name can meet it there, nor it one */
+        if (lk == 4)
+          {
+            if (hash >= 64)
+              hash = hash - 64;
+            else
+              hash = hash + 64;
+            lk = 1;
+          }
         switch (lk) {
         case 0:
           {
@@ -2568,12 +2578,39 @@ void programme(unsigned *a21, struct ident **a22)
     int k;
     int more;
     int un;
+    int brace;
+    void readTg(void)
+    {
+      lookup = 4;
+      getT();
+      nm = O;
+      h = 0;
+      r = 0;
+      if (tokKind == tkIdent)
+        {
+          nm = tok;
+          h = hash;
+          r = curId;
+          lookup = 0;
+          getT();
+        }
+      brace = ((tokKind == tk0)) && ((prev == obrace));
+      if ((!brace) && ((nm == O)))
+        prErr(sOPIS, 5);
+      if (brace && ((r != 0)))
+        if (((r->lev != level)) || (!((r >= scopeM))))
+          r = 0;
+    }
+    /* spec */
     if (tokKind == tkIdent)
       {
-        if (curId->k == kAlias)
+        if (isSpec())
           (*t) = curId->bas;
         else
-          (*t) = curId;
+          {
+            prErr(sOPIS, 6);
+            (*t) = intType;
+          }
       }
     else
       if (tok == kint)
@@ -2601,13 +2638,39 @@ void programme(unsigned *a21, struct ident **a22)
                 if (tok == kenum)
                   {
                     /* enum [tag] [_( name [= c], ... _)]: int */
+                    readTg();
                     (*t) = intType;
-                    getT();
-                    if (tokKind == tkIdent)
-                      getT();
-                    /* the tag is not kept */
-                    if (((tokKind != tk0)) || ((prev != obrace)))
-                      return;
+                    if (!brace)
+                      {
+                        if (r != 0)
+                          {
+                            if (r->k == kRec)
+                              (*t) = r;
+                          }
+                        else
+                          if (nm != O)
+                            prErr(sOPIS, 6);
+                        return;
+                      }
+                    if (r != 0)
+                      prErr(sOPIS, 1);
+                    else
+                      if (nm != O)
+                        {
+                          /* the tag is another name of int */
+                          r = (struct ident *)malloc(7);
+                          {
+                            register struct ident *rp = r;
+                            rp->nm = nm;
+                            rp->lev = level;
+                            rp->nxt = idTable[h];
+                            rp->bas = intType;
+                            rp->cl = cType;
+                            rp->sz = 1;
+                            rp->k = kAlias;
+                          }
+                          idTable[h] = r;
+                        }
                     sz = 0;
                     lookup = 0;
                     getT();
@@ -2652,39 +2715,18 @@ void programme(unsigned *a21, struct ident **a22)
                   {
                     /* struct|union [tag] [_( fields _)] */
                     un = tok == kunion;
-                    getT();
-                    if (((tokKind == tk0)) && ((prev == obrace)))
+                    readTg();
+                    if (brace)
                       {
-                        nm = O;
-                        h = 0;
-                        r = 0;
-                      }
-                    else
-                      if (tokKind != tkIdent)
-                        {
-                          prErr(sOPIS, 5);
-                          (*t) = intType;
-                          return;
-                        }
-                      else
-                        {
-                          nm = tok;
-                          h = hash;
-                          r = curId;
-                          lookup = 0;
-                          getT();
-                        }
-                    if (((tokKind == tk0)) && ((prev == obrace)))
-                      {
-                        /* a tag used before at this level (sz = -1) is completed in place */
-                        if ((((r == 0)) || ((r->lev != level))) || ((r->cl != cType)))
-                          old = 0;
-                        else
+                        /* a tag used before in this scope (sz = -1) is completed in place */
+                        if (r != 0)
                           if (((r->k != kRec)) || ((r->sz != -1)))
-                            old = 0;
-                          else
-                            old = r;
-                        if (old == 0)
+                            {
+                              prErr(sOPIS, 1);
+                              r = 0;
+                              nm = O;
+                            }
+                        if (r == 0)
                           {
                             r = (struct ident *)malloc(7);
                             if (nm == O)
@@ -2884,6 +2926,9 @@ void programme(unsigned *a21, struct ident **a22)
                       }
                     else
                       {
+                        (*t) = intType;
+                        if (nm == O)
+                          return;
                         if (r == 0)
                           {
                             /* not defined yet: incomplete */
@@ -2901,13 +2946,9 @@ void programme(unsigned *a21, struct ident **a22)
                             idTable[h] = r;
                             sharePtr(r);
                           }
-                        else
-                          if (r->cl != cType)
-                            {
-                              prErr(sOPIS, 6);
-                              r = intType;
-                            }
-                        (*t) = r;
+                        if (r->k == kRec)
+                          (*t) = r;
+                        /* else an enum's tag */
                         return;
                       }
                     (*t) = r;
@@ -7600,12 +7641,6 @@ void programme(unsigned *a21, struct ident **a22)
         getT();
         spec(&bt);
         declr(bt, &nm, &t2, &h, &old);
-        if (((old != 0)) && ((old == t2)))
-          {
-            need(semi);
-            return;
-          }
-        /* typedef struct s ... s; */
         if (old != 0)
           prErr(sOPIS, 1);
         v = (struct ident *)malloc(7);

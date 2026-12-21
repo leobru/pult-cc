@@ -1051,6 +1051,12 @@ _( (* getT *)
    tokKind := tkIdent;
    known := F;
    (*=c-*)mapai(tok & '000177', hash);(*=c+*)
+   % a tag lives in idTable's mirror bucket, as ccom's (hash ^ 0100): no
+   % ordinary name can meet it there, nor it one
+   _if lk = 4 _then _(
+     _if hash >= 64 _then hash := hash-64 _else hash := hash+64;
+     lk := 1
+   _);
    _case lk _of
    0: _(                                        % definition: the current level only
      curId := idTable[hash];
@@ -1391,11 +1397,26 @@ _);
 % Declaration specifiers: int, char, void (t = nil), struct, a typedef name.
 % Reads the next token with lookup 0, for a declarator name.
 (*=c- L 3 *) _proced spec(_var t:idptr);
-_var r, f, ft, ft2, old, g, bt:idptr; nm, fn:alfa; sz, h, bs, i, bl, bw, k:int; more, un:bool;
+_var r, f, ft, ft2, old, g, bt:idptr; nm, fn:alfa; sz, h, bs, i, bl, bw, k:int; more, un, brace:bool;
 (*=c+*)
-_(
+% as ccom's readTag: the tag after struct, union or enum, if any, in nm, its
+% bucket in h and its entry in r; brace: a body follows. The body enters
+% (or completes) the tag of its own scope only, else the innermost is used
+(* L 4 *) _proced readTg;
+ _(
+ lookup := 4;
+ getT;
+ nm := O; h := 0; r := _NIL;
+ _if tokKind = tkIdent _then _( nm := tok; h := hash; r := curId; lookup := 0; getT _);
+ brace := (tokKind = tk0) & (prev = obrace);
+ _if ~brace & (nm = O) _then prErr(sOPIS, 5);
+ _if brace & (r # _NIL) _then
+   _if (r@.lev # level) | ~(r >= scopeM) _then r := _NIL;
+ _);
+_( (* spec *)
  _if tokKind = tkIdent _then _(
-   _if curId@.k = kAlias _then t := curId@.bas _else t := curId;
+   _if isSpec _then t := curId@.bas             % a typedef name
+   _else _( prErr(sOPIS, 6); t := intType _)
  _) _else _if tok = kint _then t := intType
  _else _if (tok = kfloat) | (tok = kdoubl) _then t := realType  % one real type
  _else _if tok = kunsig _then _(                % unsigned [int]
@@ -1407,10 +1428,19 @@ _(
  _else _if tok = kchar _then t := charType
  _else _if tok = kvoid _then t := _NIL
  _else _if tok = kenum _then _(                 % enum [tag] [_( name [= c], ... _)]: int
+   readTg;
    t := intType;
-   getT;
-   _if tokKind = tkIdent _then getT;            % the tag is not kept
-   _if (tokKind # tk0) | (prev # obrace) _then exit;
+   _if ~brace _then _(
+     _if r # _NIL _then _( _if r@.k = kRec _then t := r _)
+     _else _if nm # O _then prErr(sOPIS, 6);
+     exit
+   _);
+   _if r # _NIL _then prErr(sOPIS, 1)
+   _else _if nm # O _then _(                    % the tag is another name of int
+     new(r; k);
+     r@ := [nm, level, idTable[h], intType, cType, 1, kAlias];
+     idTable[h] := r;
+   _);
    sz := 0;
    lookup := 0;
    getT;
@@ -1434,20 +1464,14 @@ _(
    _if (tokKind # tk0) | (prev # cbrace) _then prErr(sSIN, ord(cbrace));
  _) _else _(                                    % struct|union [tag] [_( fields _)]
    un := tok = kunion;
-   getT;
-   _if (tokKind = tk0) & (prev = obrace) _then _( nm := O; h := 0; r := _NIL _)
-   _else _if tokKind # tkIdent _then _( prErr(sOPIS, 5); t := intType; exit _)
-   _else _(
-     nm := tok; h := hash; r := curId;
-     lookup := 0;
-     getT;
-   _);
-   _if (tokKind = tk0) & (prev = obrace) _then _(
-     % a tag used before at this level (sz = -1) is completed in place
-     _if (r = _NIL) | (r@.lev # level) | (r@.cl # cType) _then old := _NIL
-     _else _if (r@.k # kRec) | (r@.sz # -1) _then old := _NIL
-     _else old := r;
-     _if old = _NIL _then _(
+   readTg;
+   _if brace _then _(
+     % a tag used before in this scope (sz = -1) is completed in place
+     _if r # _NIL _then _if (r@.k # kRec) | (r@.sz # -1) _then _(
+       prErr(sOPIS, 1);
+       r := _NIL; nm := O
+     _);
+     _if r = _NIL _then _(
        new(r; k);
        _if nm = O _then r@ := [nm, level, _NIL, _NIL, cType, 0, kRec]
        _else _( r@ := [nm, level, idTable[h], _NIL, cType, 0, kRec]; idTable[h] := r _);
@@ -1530,13 +1554,15 @@ _(
      _);
      r@.sz := sz;
    _) _else _(
+     t := intType;
+     _if nm = O _then exit;
      _if r = _NIL _then _(                      % not defined yet: incomplete
        new(r; k);
        r@ := [nm, level, idTable[h], _NIL, cType, -1, kRec];
        idTable[h] := r;
        sharePtr(r);
-     _) _else _if r@.cl # cType _then _( prErr(sOPIS, 6); r := intType _);
-     t := r;
+     _);
+     _if r@.k = kRec _then t := r;              % else an enum's tag
      exit
    _);
    t := r;
@@ -4009,7 +4035,6 @@ _(
    getT;
    spec(bt);
    declr(bt, nm, t2, h, old);
-   _if (old # _NIL) & (old = t2) _then _( need(semi); exit _);   % typedef struct s ... s;
    _if old # _NIL _then prErr(sOPIS, 1);
    new(v; k);
    v@ := [nm, level, idTable[h], t2, cType, 1, kAlias];
