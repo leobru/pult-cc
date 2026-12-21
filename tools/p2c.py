@@ -1477,7 +1477,10 @@ def main():
     toks = lex(text)
     p = P2C(toks)
     m = re.match(r'\(\*=[^*]*?\bk(\d+)', text)
-    p.kopt = m.group(1) if m else None
+    # 1K more than cc.pas's: the C-built compiler is smaller, and its stack,
+    # which lies above the heap, has to start above 057777. НАБЛ's cells at
+    # 57760-57777 (57770: the archive's name) must survive the compiler
+    p.kopt = int(m.group(1)) + 1 if m else None
     try:
         p.program()
     except SyntaxError as e:

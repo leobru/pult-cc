@@ -203,7 +203,11 @@ Write Git commit subjects in the past tense.
   text is overwritten (errors with names like `Q0000` late in cc.c), as
   happened on 2026-12-21 with k9, which the first cc.c had needed. On that
   day cc.c used 5292 words of heap at the fullest (block scopes free names
-  early). `tools/heapuse.py [SRC.c]` measures the fullest point while compiling
+  early). The C-built compiler is smaller and gets 1K more (p2c writes
+  `/*=K9*/`): with 8K its stack ran through page 27, 80 words short of
+  НАБЛ's cells at 57760-57777; overwritten, a program can no longer load
+  СИАДС («СТОИТ МЛ»). So its heap must end above 057777, and the part in
+  that page stay unused. `tools/heapuse.py [SRC.c]` measures the fullest point while compiling
   SRC (default cc.c) with an instrumented copy of cc.pas, and what is live
   there by NEW site: before that, on 2026-12-15, 7140 of 9216 words used, 2076 left
   (480 before pointer types were shared and the unused words of
