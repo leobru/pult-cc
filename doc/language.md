@@ -21,33 +21,13 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   - `/*=Pn*/`: the switch tables that follow, of more than n entries,
     are packed two jumps a word (`/*=P*/`: all of them); by default a
     table has one jump a word.
-  - `/*=A0*/`, `/*=A1*/` and `/*=A2*/` set the encoding of the character
+  - `/*=A0*/` and `/*=A1*/` set the encoding of the character
     and string literals that follow, until the next such comment:
     - A0 is ITM, through АДСИС MAPГА, as Pascal-autocode's `(*=A0*)`;
-    - A1 is GOST, the default;
-    - A2 is KOI-7, for raw terminal output (Э71 with bit 37, which
-      dispak stops at a 000 byte). tools/koi7.py generates the table:
-      - ASCII maps back as tools/togost.c maps it in, and letters shared
-        by Latin and Cyrillic become Latin;
-      - the other Cyrillic letters go to the KOI-7 N2 positions
-        0140–0176;
-      - GOST-only symbols get the ISO control codes of the Dubna
-        kernel's table ALLTOISO: ⏨ 027, × 006, ⩽ 016, ⩾ 017, ⊃ 034,
-        ÷ 032, Ъ 005;
-      - |, ― and ′ get the substitutes of the Dubna library routine
-        GOST/ISO: `?`, `-` and `'`.
-
-      ALLTOISO itself assigns a few shared symbols differently, and so
-      does not invert togost: `?` is ↑, `@` is °, `\` is ‾, `^` is ―,
-      `'` is ‘ and ’ is 020. СИ keeps the togost assignment, so that
-      ASCII in a C source comes out unchanged.
-
-      A string ends with a 000 byte instead of 0377, and `\0` is 000.
-      `puts` and the truth value of a `char` still go by 0377.
+    - A1 is GOST, the default.
     - The ПУЛЬТ manual numbers its input codes the same way: А0 is
-      autocode (ITM), А1 is GOST, А3 is the ALGOL code. A2 is not used
-      there, and neither Pascal-autocode compiler on the volumes accepts
-      `(*=A2*)`: both the May and the December build report ОШ.SСАN=13.
+      autocode (ITM), А1 is GOST, А3 is the ALGOL code. СИ had KOI-7 as
+      A2 until 2026-12-21; it was dropped for room.
   - Characters typed literally are converted, and so are `\\`, `\'`,
     `\"` and any other `\c`. `\n` and the octal escapes are taken as
     written, so `\n` is 0175 in every encoding.

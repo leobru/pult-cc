@@ -163,23 +163,7 @@ enum {
   sVYR = 'ВЫР',
   sOPER = 'ОПЕР',
   sVYZ = 'ВЫЗОВ',
-  iso0 = /*=A0*/ '\060\061\062\063\064\065',
-  iso1 = '\066\067\070\071\053\055',
-  iso2 = '\057\054\056\040\027\100',
-  iso3 = '\050\051\006\075\073\133',
-  iso4 = '\135\052\140\047\043\074',
-  iso5 = '\076\072\101\142\102\147',
-  iso6 = '\144\105\166\172\151\152',
-  iso7 = '\113\154\115\110\117\160',
-  iso8 = '\120\103\124\131\146\130',
-  iso9 = '\143\176\173\175\171\170',
-  iso10 = '\174\140\161\104\106\107',
-  iso11 = '\111\112\114\116\121\122',
-  iso12 = '\123\125\126\127\132\136',
-  iso13 = '\016\017\174\046\034\176',
-  iso14 = '\032\134\045\044\077\055',
-  iso15 = '\137\041\042\005\077\047',
-  oneЖ1 = '13',
+  oneЖ1 = /*=A0*/ '13',
   zero = '12',
   e48 = 04000000000000000,
   imod = 'MOD',
@@ -1525,74 +1509,9 @@ void programme(unsigned *a21, struct ident **a22)
   int encCh(int c)
   {
     int rsl;
-    int v[6];
-    unsigned w;
-    if (litEnc == 1)
-      rsl = c;
-    else
-      if (litEnc == 0)
-        {
-          c = МАРГА(c);
-          rsl = c;
-        }
-      else
-        if (c > 95)
-          rsl = c;
-        else
-          {
-            switch (c / 6) {
-            case 0:
-              w = iso0;
-              break;
-            case 1:
-              w = iso1;
-              break;
-            case 2:
-              w = iso2;
-              break;
-            case 3:
-              w = iso3;
-              break;
-            case 4:
-              w = iso4;
-              break;
-            case 5:
-              w = iso5;
-              break;
-            case 6:
-              w = iso6;
-              break;
-            case 7:
-              w = iso7;
-              break;
-            case 8:
-              w = iso8;
-              break;
-            case 9:
-              w = iso9;
-              break;
-            case 10:
-              w = iso10;
-              break;
-            case 11:
-              w = iso11;
-              break;
-            case 12:
-              w = iso12;
-              break;
-            case 13:
-              w = iso13;
-              break;
-            case 14:
-              w = iso14;
-              break;
-            case 15:
-              w = iso15;
-              break;
-            }
-            unpck(&v[0], w);
-            rsl = v[c % 6];
-          }
+    if (litEnc == 0)
+      c = МАРГА(c);
+    rsl = c;
     return rsl;
   }
   int litCh(void)
@@ -1627,7 +1546,7 @@ void programme(unsigned *a21, struct ident **a22)
         k = k + 1;
         ich = getchar();
       }
-    if ((((k == 1)) && ((n == 0))) && ((litEnc != 2)))
+    if (((k == 1)) && ((n == 0)))
       n = 255;
     /* \0: the terminator */
     if (n > 255)
@@ -1808,7 +1727,7 @@ void programme(unsigned *a21, struct ident **a22)
             if (ich == chA)
               {
                 ich = getchar();
-                if (ich > '2')
+                if (ich > '1')
                   scanErr(8);
                 else
                   litEnc = ich;
@@ -2089,11 +2008,7 @@ void programme(unsigned *a21, struct ident **a22)
             fatal(0);
           if (ich == dquote)
             {
-              if (litEnc == 2)
-                c = 0;
-              else
-                c = termc;
-              /* KOI-7 ends with 000 */
+              c = termc;
               known = T;
               ich = getchar();
             }

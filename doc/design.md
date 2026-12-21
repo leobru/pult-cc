@@ -206,7 +206,7 @@ Requirements for that rewrite (December 2026):
 - A C-style way to switch the encoding of character and string literals,
   replacing Pascal-autocode's `(*=a0*)`/`(*=a1*)`: a pseudo-comment as in
   Pascal or a `#pragma`, whichever is cheaper to parse, supporting GOST,
-  ITM and ISO/KOI-7.
+  ITM and ISO/KOI-7 (dropped later).
 - `printf`, eventually, from a C-targeted АДСИС page, which should also
   support overlays (LOAD/UNLOAD). The page is there, with printf and files
   (СИАДС, doc/runtime.md, December 2026); overlays are not.

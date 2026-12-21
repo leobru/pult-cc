@@ -61,8 +61,8 @@ In order of need:
      including the word constants below.
    - Cost: low. pasauto's scalar types and `declConst` are still in the
      back end.
-2. **Multi-character constants** (done, with the `/*=A0*/`, `/*=A1*/`,
-   `/*=A2*/` pragma) for alfa words: `'int'`, `'СЧ'`,
+2. **Multi-character constants** (done, with the `/*=A0*/`, `/*=A1*/`
+   pragma) for alfa words: `'int'`, `'СЧ'`,
    `'14ПВZ'`.
    - pasauto packs an alfa right-justified with leading zero bytes (a
      Pascal probe gave `'AB'` = 8226 = 040·256 + 042). That is also how C
