@@ -623,10 +623,17 @@ class P2C:
         # register formal, as ccom's (three at most, the most used first), as
         # pas2c's register pins of with. A pointer whose address is taken, or
         # that a nested routine names (it could assign the frame word), stays
-        # in memory: the register would go stale
+        # in memory: the register would go stale. A var parameter of a pointer
+        # type needs 16 uses: *p is one ИК shorter, and few uses run in one
+        # call (spec's t, with 12, took 8 words less but more time)
         cnt = []
         nested = '\n'.join(info['nested'])
         for (_, cn, ty, var) in pinfo['params']:
+            if var and ty.kind == 'ptr':
+                n = len(re.findall(rf'\(\*{cn}\)', body))
+                if n >= 16:
+                    cnt.append((-n, cn))
+                continue
             if var:
                 ok = ty.kind != 'arr' and self.rec_of(ty) is not None and self.rec_of(ty).sname
             else:

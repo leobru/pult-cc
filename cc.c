@@ -7314,7 +7314,7 @@ void programme(unsigned *a21, struct ident **a22)
     if (last != 0)
       last->bas = p;
   }
-  void mkSig(struct ident *rt, struct ident **s)
+  void mkSig(struct ident *rt, register struct ident **s)
   {
     struct ident *v;
     struct ident *last;
