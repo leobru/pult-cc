@@ -2023,15 +2023,15 @@ _var k:int; r:alfa; _(
  _);
  pinReg := r
 _);
-% e is assigned: an error if it is a register pointer of an enclosing
-% function, whose register would keep the old value (only its word is in
-% reach here)
-(*=c- L 3 *) _proced pinOut(_var e:expr);
+% e is assigned (n = 19) or its address taken (17): error n if it is a
+% register pointer of an enclosing function, whose register would keep the
+% old value (only its word is in reach here)
+(*=c- L 3 *) _proced pinOut(_var e:expr; n:int);
 _var k:int; _(
  _if (e.ek = ek1) & (e.in = _NIL) & (e.reg # level) _then _(
    k := pinB;
    _while k > 0 _do _(
-     _if (pinV[k]@.off = e.off) & (pinV[k]@.lev = e.reg) & (pinV[k]@.bas # _NIL) _then prErr(sVYR, 19);
+     _if (pinV[k]@.off = e.off) & (pinV[k]@.lev = e.reg) & (pinV[k]@.bas # _NIL) _then prErr(sVYR, n);
      k := k-1
    _)
  _)
@@ -2050,7 +2050,7 @@ _var v31:int; v32:alfa; v33, v34:pinst; _(
    store(a31);
   _) _else _(
    v32 := pinReg(a31);                          % before store builds a31's list
-   _if pinB > 0 _then pinOut(a31);
+   _if pinB > 0 _then pinOut(a31, 19);
    L12635(a32);
    store(a31);
    _if v32 # O _then putIarg('УИ', v32);        % a pinned pointer: its register too
@@ -2953,7 +2953,7 @@ _var a:expr; _(
    e2.ty := charType;
  _) _else _if ((e1.ek # ek1) & (e1.ek # ek2)) | (e1.ty = _NIL) _then prErr(sVYR, 13)
  _else _if simpVar(e1) _then _(
-   _if pinB > 0 _then pinOut(e1);
+   _if pinB > 0 _then pinOut(e1, 19);
    load(e2);
    emit(e2, auANY, e1.reg, ATX, e1.off);
    pinSet(e1, e2);
@@ -3036,7 +3036,7 @@ _var k, a:int; c:expr; opn, pr:alfa; x:word; _(
  cnst(c, k, intType);
  _if inc _then opn := ADD _else opn := SUB;
  pr := pinReg(e);                               % before the list makes e.in
- _if pinB > 0 _then pinOut(e);
+ _if pinB > 0 _then pinOut(e, 19);
  emit(e, auANY, e.reg, XTA, e.off);
  emit(e, auINT, O, opn, c.off);
  emit(e, auANY, e.reg, ATX, e.off);
@@ -3135,7 +3135,11 @@ _var op:char; ct:idptr; r:expr; x, y:word; _(
    _) _else _if op = star _then deref(e)
    _else _if (op = oINC) | (op = oDEC) _then incdec(e, op = oINC, F)
    _else _if (e.ek = ek3) & isFunP(e.ty) _then  % &f is f, as in C
-   _else addr(e);
+   _else _(
+     _if pinReg(e) # O _then prErr(sVYR, 17);   % & of a register pointer
+     _if pinB > 0 _then pinOut(e, 17);
+     addr(e)
+   _);
    exit
  _);
  primary(e);

@@ -3943,7 +3943,7 @@ void programme(unsigned *a21, struct ident **a22)
     rsl = r;
     return rsl;
   }
-  void pinOut(register struct expr *e)
+  void pinOut(register struct expr *e, int n)
   {
     int k;
     if (((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg != level)))
@@ -3952,7 +3952,7 @@ void programme(unsigned *a21, struct ident **a22)
         while (k > 0)
           {
             if ((((pinV[k - 1]->off == (*e).off)) && ((pinV[k - 1]->lev == (*e).reg))) && ((pinV[k - 1]->bas != 0)))
-              prErr(sVYR, 19);
+              prErr(sVYR, n);
             k = k - 1;
           }
       }
@@ -3985,7 +3985,7 @@ void programme(unsigned *a21, struct ident **a22)
             v32 = pinReg(a31);
             /* before store builds a31's list */
             if (pinB > 0)
-              pinOut(a31);
+              pinOut(a31, 19);
             L12635(a32);
             store(a31);
             if (v32 != O)
@@ -5651,7 +5651,7 @@ void programme(unsigned *a21, struct ident **a22)
         if (simpVar(e1))
           {
             if (pinB > 0)
-              pinOut(e1);
+              pinOut(e1, 19);
             load(e2);
             emit(e2, auANY, (*e1).reg, atx, (*e1).off);
             pinSet(e1, e2);
@@ -5803,7 +5803,7 @@ void programme(unsigned *a21, struct ident **a22)
     pr = pinReg(e);
     /* before the list makes e.in */
     if (pinB > 0)
-      pinOut(e);
+      pinOut(e, 19);
     emit(e, auANY, (*e).reg, XTA, (*e).off);
     emit(e, auINT, O, opn, c.off);
     emit(e, auANY, (*e).reg, atx, (*e).off);
@@ -6002,7 +6002,14 @@ void programme(unsigned *a21, struct ident **a22)
                       if ((((*e).ek == ek3)) && isFunP((*e).ty))
                         ;
                       else
-                        addr(e);
+                        {
+                          if (pinReg(e) != O)
+                            prErr(sVYR, 17);
+                          /* & of a register pointer */
+                          if (pinB > 0)
+                            pinOut(e, 17);
+                          addr(e);
+                        }
         return;
       }
     primary(e);
