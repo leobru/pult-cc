@@ -1056,6 +1056,12 @@ class P2C:
             return f'putstr(\x00{enc}"{body}")'
         return f"{'putchar' if len(t) == 1 else 'ГГ'}(\x00{enc}'{body}')"
 
+    def with_nl(self, call):
+        """call, then a line end: putstr(s) becomes puts(s), as in C"""
+        if call.startswith('putstr('):
+            return 'puts(' + call[len('putstr('):]
+        return call + "; putchar('\\n')"
+
     def write_printf(self, args, ln):
         """write(a, b, ...) of several arguments: one printf, the literals in
         its format; x:0 is %d, a char %c, a string variable %s. СИАДС's
@@ -1079,7 +1085,7 @@ class P2C:
             else:
                 pieces.append((conv['s' if ty == 'str' else 'c'], False))
                 rest.append(e)
-        if ln:
+        if ln and rest:
             pieces.append(('\\n', True))
         if not rest:                    # chunks of at most 400 characters,
             chunks = ['']               # for cc.c's lines under 512
@@ -1089,6 +1095,8 @@ class P2C:
                         chunks.append('')
                     chunks[-1] += t
             calls = [self.put_lit(c, enc) for c in chunks]
+            if ln:
+                calls[-1] = self.with_nl(calls[-1])
             return calls[0] if len(calls) == 1 else '{ ' + '; '.join(calls) + '; }'
         # a % of a GOST literal is printf's own: %%; an ITM % is another code
         fmt = ''.join(p.replace('%', '%%') if lit and enc else p for p, lit in pieces)
@@ -1114,7 +1122,10 @@ class P2C:
                 else:
                     parts.append(f'putchar({e})')
             if nm == norm('writeln'):
-                parts.append("putchar('\\n')")
+                if parts:
+                    parts[-1:] = self.with_nl(parts[-1]).split('; ')
+                else:
+                    parts.append("putchar('\\n')")
             if len(parts) > 1:
                 return '{ ' + '; '.join(parts) + '; }'
             return parts[0] if parts else ''

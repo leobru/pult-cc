@@ -883,7 +883,7 @@ void programme(unsigned *a21, struct ident **a22)
     ГГ('.NLЕХ=');
     wrInt(nLex);
     { ГГ('.ИД='); ГГ(tok); ГГ('.СИМ='); ГГ(prev); }
-    { putstr(".КОНТЕКСТ"); putchar('\n'); }
+    puts(".КОНТЕКСТ");
     asm("16ПВСТХТ=,");                    /* АДСИС: the source context */
     errSeen = T;
     errcnt = errcnt + 1;
@@ -8119,9 +8119,9 @@ int main()
   asm("ЗЧ75776=,");                     /* A is still elapsed */
   tok = sp;
   if (srcDsc() == 0250000)
-    { putstr(/*=A1*/ " ПРЕПРОЦЕССОР: 0 ОШИБОК"); putchar('\n'); }
+    puts(/*=A1*/ " ПРЕПРОЦЕССОР: 0 ОШИБОК");
   else
-    { putstr(" СИ-АВТОКОД 0.1"); putchar('\n'); }
+    puts(" СИ-АВТОКОД 0.1");
   programme(&tok, &curId);
   if (errSeen)
     fatal(1);
