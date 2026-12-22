@@ -1,4 +1,4 @@
-/*=K10*/
+/*=K9*/
 /* cc.c: СИ in C, made from cc.pas by tools/p2c.py and tools/ccfix.py */
 
 enum {
@@ -330,20 +330,6 @@ struct pstate {
   int v2D;
   int protoD;
 } pg;                            /* programme's frame */
-struct typchain *v31;
-struct ident *v32;
-struct ident *v33;
-struct inst *cur;
-struct inst *curЖ1;
-struct ident *t2;
-struct ident *v;
-struct ident *old;
-unsigned nm;
-int h;
-struct expr e1;
-struct expr e2;
-int st;
-unsigned b;
 int errcnt;
 int maxerr;
 int nLex;
@@ -461,18 +447,12 @@ void getT(void);
 void doExpr(struct expr *e);
 void commaExpr(struct expr *e);
 void binop(int op, struct expr *e, struct expr *r);
-int typeCheck(struct ident *t1, struct ident *t2);
 void mkSig(struct ident *rt, struct ident **s);
-void spec(struct ident **t);
-void form1(int n, struct expr *ret);
-void form2(int f, struct expr *ret, unsigned arg);
 void toInt(struct expr *e);
 void incdec(struct expr *e, int inc, int post);
-void bValue(struct ident *fi, struct expr *e);
 void unary(struct expr *e);
 void decl(void);
 void stmt(void);
-void decl(void);
 void header(void);
 void wrInt(int i)
 {
@@ -2216,20 +2196,23 @@ int constant(int *v)
       }
   return rsl;
 }
-void chain(int *rsl)
-{
-  v31 = (struct typchain *)malloc(3);
-  {
-    v31->nxt = tchain;
-    v31->t1 = v32;
-    v31->t2 = v33;
-  }
-  tchain = v31;
-  (*rsl) = typeCheck(v32, v33);
-}
 int typeCheck(register struct ident *t1, register struct ident *t2)
 {
   int rsl;
+  struct typchain *v31;
+  struct ident *v32;
+  struct ident *v33;
+  void chain(void)
+  {
+    v31 = (struct typchain *)malloc(3);
+    {
+      v31->nxt = tchain;
+      v31->t1 = v32;
+      v31->t2 = v33;
+    }
+    tchain = v31;
+    rsl = typeCheck(v32, v33);
+  }
   /* typeCheck */
  align:
   if (((!modeC)) || ((t1 == t2)))
@@ -2269,12 +2252,12 @@ int typeCheck(register struct ident *t1, register struct ident *t2)
                       else
                         v31 = v31->nxt;
                     }
-                  chain(&rsl);
+                  chain();
                 }
               else
                 {
                   t1 = mark();
-                  chain(&rsl);
+                  chain();
                   tchain = 0;
                   release(t1);
                 }
@@ -2504,28 +2487,6 @@ void declr(struct ident *base, unsigned *nm, struct ident **t, int *h, struct id
       n = n - 1;
     }
 }
-void readTg(unsigned *nm, struct ident **r, int *brace, int *h)
-{
-  lookup = 4;
-  getT();
-  (*nm) = O;
-  (*h) = 0;
-  (*r) = 0;
-  if (tokKind == tkIdent)
-    {
-      (*nm) = tok;
-      (*h) = hash;
-      (*r) = curId;
-      lookup = 0;
-      getT();
-    }
-  (*brace) = ((tokKind == tk0)) && ((prev == obrace));
-  if ((!(*brace)) && (((*nm) == O)))
-    prErr(sOPIS, 5);
-  if ((*brace) && (((*r) != 0)))
-    if ((((*r)->lev != level)) || (!(((*r) >= scopeM))))
-      (*r) = 0;
-}
 void spec(struct ident **t)
 {
   struct ident *r;
@@ -2547,6 +2508,28 @@ void spec(struct ident **t)
   int more;
   int un;
   int brace;
+  void readTg(void)
+  {
+    lookup = 4;
+    getT();
+    nm = O;
+    h = 0;
+    r = 0;
+    if (tokKind == tkIdent)
+      {
+        nm = tok;
+        h = hash;
+        r = curId;
+        lookup = 0;
+        getT();
+      }
+    brace = ((tokKind == tk0)) && ((prev == obrace));
+    if ((!brace) && ((nm == O)))
+      prErr(sOPIS, 5);
+    if (brace && ((r != 0)))
+      if (((r->lev != level)) || (!((r >= scopeM))))
+        r = 0;
+  }
   /* spec */
   if (tokKind == tkIdent)
     {
@@ -2584,7 +2567,7 @@ void spec(struct ident **t)
               if (tok == kenum)
                 {
                   /* enum [tag] [_( name [= c], ... _)]: int */
-                  readTg(&nm, &r, &brace, &h);
+                  readTg();
                   (*t) = intType;
                   if (!brace)
                     {
@@ -2661,7 +2644,7 @@ void spec(struct ident **t)
                 {
                   /* struct|union [tag] [_( fields _)] */
                   un = tok == kunion;
-                  readTg(&nm, &r, &brace, &h);
+                  readTg();
                   if (brace)
                     {
                       /* a tag used before in this scope (sz = -1) is completed in place */
@@ -2946,22 +2929,23 @@ void mkInst(struct inst **i)
   if ((*i) == 0)
     sysErr(0);
 }
-void addInst(struct expr *ret)
-{
-  mkInst(&cur);
-  {
-    cur->nxt = (*ret).in;
-    cur->au = reqAU;
-  }
-  (*ret).in = cur;
-}
 void form1(int n, register struct expr *ret)
 {
   struct inst *v31;
+  struct inst *cur;
   unsigned v33;
+  void addInst(void)
+  {
+    mkInst(&cur);
+    {
+      cur->nxt = (*ret).in;
+      cur->au = reqAU;
+    }
+    (*ret).in = cur;
+  }
   /* form1 */
  a:
-  addInst(ret);
+  addInst();
  aX: ;
   switch (n) {
   case 0:
@@ -3061,7 +3045,7 @@ void form1(int n, register struct expr *ret)
         cur->op = vtm;
         cur->a = 0;
       }
-      addInst(ret);
+      addInst();
       {
         cur->m = 0;
         cur->op = ita;
@@ -3076,7 +3060,7 @@ void form1(int n, register struct expr *ret)
         cur->op = utc;
         cur->a = (*ret).off;
       }
-      addInst(ret);
+      addInst();
       {
         cur->m = '15';
         cur->op = vtm;
@@ -3179,7 +3163,7 @@ void form1(int n, register struct expr *ret)
             cur->op = utc;
             cur->a = (*ret).off;
           }
-          addInst(ret);
+          addInst();
         }
       else
         if ((((*ret).in->nxt != 0)) && (((*ret).in->nxt->op == wtc)))
@@ -3209,13 +3193,13 @@ void form1(int n, register struct expr *ret)
         rp->op = utc;
         rp->a = (*ret).ty->hi;
       }
-      addInst(ret);
+      addInst();
       {
         cur->m = '12';
         cur->op = vtm;
         cur->a = 0;
       }
-      addInst(ret);
+      addInst();
       {
         cur->m = '16';
         cur->op = vjm;
@@ -3253,56 +3237,57 @@ void form1(int n, register struct expr *ret)
     break;
   }
 }
-void addIЖ1(struct expr *ret)
-{
-  mkInst(&curЖ1);
-  {
-    curЖ1->nxt = (*ret).in;
-    curЖ1->au = 0;
-  }
-  (*ret).in = curЖ1;
-}
 void form2(int f, struct expr *ret, unsigned arg)
 {
+  struct inst *cur;
   unsigned v32;
   int curlev;
   int tolev;
+  void addInst(void)
+  {
+    mkInst(&cur);
+    {
+      cur->nxt = (*ret).in;
+      cur->au = 0;
+    }
+    (*ret).in = cur;
+  }
   /* form2 */
   if ((f > 23))
     sysErr(4);
   if ((f != fFIXRT))
-    addIЖ1(ret);
+    addInst();
   switch (f) {
   case fLAB:
     {
-      curЖ1->m = label;
-      curЖ1->a = arg;
+      cur->m = label;
+      cur->a = arg;
     }
     break;
   case fGOTO:
     {
-      curЖ1->op = uj;
+      cur->op = uj;
      L12164:
-      curЖ1->m = basReg;
+      cur->m = basReg;
      L12166:
-      curЖ1->a = arg;
+      cur->a = arg;
     }
     break;
   case fU1A:
     {
-      curЖ1->op = 'У1';
+      cur->op = 'У1';
       goto L12164;
     }
     break;
   case fUZA:
     {
-      curЖ1->op = 'У0';
+      cur->op = 'У0';
       goto L12164;
     }
     break;
   case fCMD:
     {
-      register struct inst *rp = curЖ1;
+      register struct inst *rp = cur;
       rp->au = reqAU;
       rp->m = (*ret).reg;
       rp->op = arg;
@@ -3312,8 +3297,8 @@ void form2(int f, struct expr *ret, unsigned arg)
   case fVTM15:
    L12205:
     {
-      curЖ1->m = '15';
-      curЖ1->op = vtm;
+      cur->m = '15';
+      cur->op = vtm;
       goto L12166;
     }
     break;
@@ -3322,10 +3307,10 @@ void form2(int f, struct expr *ret, unsigned arg)
     {
       if (modeX)
         {
-          curЖ1->m = bp;
-          curЖ1->op = utc;
-          curЖ1->a = O;
-          addIЖ1(ret);
+          cur->m = bp;
+          cur->op = utc;
+          cur->a = O;
+          addInst();
         }
       /* ineff */
       if (f == 8)
@@ -3345,24 +3330,24 @@ void form2(int f, struct expr *ret, unsigned arg)
     break;
   case fSTKOP:
     {
-      curЖ1->m = '17';
-      curЖ1->op = arg;
-      curЖ1->a = 0;
+      cur->m = '17';
+      cur->op = arg;
+      cur->a = 0;
     }
     break;
   case fPUSH:
     {
-      curЖ1->m = '17';
-      curЖ1->op = atx;
+      cur->m = '17';
+      cur->op = atx;
       goto L12166;
     }
     break;
   case fCALL:
    L12240:
     {
-      curЖ1->m = '16';
+      cur->m = '16';
      L12242:
-      curЖ1->op = vjm;
+      cur->op = vjm;
       goto L12166;
     }
     break;
@@ -3373,12 +3358,12 @@ void form2(int f, struct expr *ret, unsigned arg)
       {
         curlev = mapai(level);
         tolev = mapai(arg);
-        addIЖ1(ret);
+        addInst();
         if (tolev + 1 == curlev)
           {
-            curЖ1->m = '13';
-            curЖ1->op = 'ПИ';
-            curЖ1->a = level;
+            cur->m = '13';
+            cur->op = 'ПИ';
+            cur->a = level;
           }
         else
           {
@@ -3394,14 +3379,14 @@ void form2(int f, struct expr *ret, unsigned arg)
     break;
   case fST11:
     {
-      curЖ1->m = '11';
-      curЖ1->op = atx;
+      cur->m = '11';
+      cur->op = atx;
       goto L12166;
     }
     break;
   case fVJM14:
     {
-      curЖ1->m = '14';
+      cur->m = '14';
       goto L12242;
     }
     break;
@@ -3409,67 +3394,67 @@ void form2(int f, struct expr *ret, unsigned arg)
     {
       /* immediate */
       {
-        curЖ1->m = (*ret).reg;
-        curЖ1->op = utc;
-        curЖ1->a = (*ret).off;
+        cur->m = (*ret).reg;
+        cur->op = utc;
+        cur->a = (*ret).off;
       }
-      addIЖ1(ret);
+      addInst();
       {
-        curЖ1->m = arg;
-        curЖ1->op = vtm;
-        curЖ1->a = 0;
+        cur->m = arg;
+        cur->op = vtm;
+        cur->a = 0;
       }
       dump((*ret).in);
     }
     break;
   case fEQ:
     {
-      curЖ1->op = aex;
-      curЖ1->m = O;
+      cur->op = aex;
+      cur->m = O;
       goto L12166;
     }
     break;
   case fMATH:
     {
-      curЖ1->m = 0;
-      curЖ1->op = 'Э050';
-      curЖ1->a = arg;
+      cur->m = 0;
+      cur->op = 'Э050';
+      cur->a = arg;
     }
     break;
   case fMVSTK:
     {
-      curЖ1->m = '17';
-      curЖ1->op = utm;
-      curЖ1->a = arg;
+      cur->m = '17';
+      cur->op = utm;
+      cur->a = arg;
     }
     break;
   case fOVFL:
     {
       {
-        register struct inst *rp = curЖ1;
+        register struct inst *rp = cur;
         rp->au = 1;
         rp->m = '15';
         rp->op = vtm;
         rp->a = 'ОV';
       }
-      addIЖ1(ret);
+      addInst();
       v32 = mapia(lineNum);
       {
-        curЖ1->m = '14';
-        curЖ1->op = vtm;
-        curЖ1->a = v32;
+        cur->m = '14';
+        cur->op = vtm;
+        cur->a = v32;
       }
      L12355:
-      addIЖ1(ret);
+      addInst();
       goto L12211;
     }
     break;
   case fCALL1:
     {
       {
-        curЖ1->m = (*ret).reg;
-        curЖ1->op = XTA;
-        curЖ1->a = (*ret).off;
+        cur->m = (*ret).reg;
+        cur->op = XTA;
+        cur->a = (*ret).off;
       }
       (*ret).ek = ek3;
       goto L12355;
@@ -5068,26 +5053,25 @@ int isVal(int n)
   rsl = (((((n >= 8)) && ((n <= 15)))) || ((n == 17))) || ((n == 20));
   return rsl;
 }
-void put1(unsigned m, unsigned op, unsigned a, int au, struct expr *e)
-{
-  struct inst *c;
-  mkInst(&c);
-  {
-    register struct inst *rp = c;
-    rp->nxt = (*e).in;
-    rp->au = au;
-    rp->m = m;
-    rp->op = op;
-    rp->a = a;
-  }
-  (*e).in = c;
-}
 void bValue(struct ident *fi, register struct expr *e)
 {
   int n;
   unsigned t;
   struct inst *c;
   struct ident *ct;
+  void put1(unsigned m, unsigned op, unsigned a, int au)
+  {
+    mkInst(&c);
+    {
+      register struct inst *rp = c;
+      rp->nxt = (*e).in;
+      rp->au = au;
+      rp->m = m;
+      rp->op = op;
+      rp->a = a;
+    }
+    (*e).in = c;
+  }
   n = fi->bas;
   getT();
   need(oparen);
@@ -5134,10 +5118,10 @@ void bValue(struct ident *fi, register struct expr *e)
   switch (n) {
   case 8:
     {
-      put1('1', XTA, '7', auANY, e);
-      put1('17', atx, O, auANY, e);
-      put1('16', vjm, 'GI', auSETINT, e);
-      put1('17', XTA, O, auANY, e);
+      put1('1', XTA, '7', auANY);
+      put1('17', atx, O, auANY);
+      put1('16', vjm, 'GI', auSETINT);
+      put1('17', XTA, O, auANY);
     }
     break;
   case 9:
@@ -5145,40 +5129,40 @@ void bValue(struct ident *fi, register struct expr *e)
       heapUse = 1;
       t = pg.s.v2B;
       alfAdd(&pg.s.v2B, 1);
-      put1(O, 'УИ', '12', auANY, e);
-      put1(level, utc, t, auANY, e);
-      put1('14', vtm, O, auANY, e);
-      put1('16', vjm, 'АL', auSETINT, e);
-      put1(level, XTA, t, auANY, e);
+      put1(O, 'УИ', '12', auANY);
+      put1(level, utc, t, auANY);
+      put1('14', vtm, O, auANY);
+      put1('16', vjm, 'АL', auSETINT);
+      put1(level, XTA, t, auANY);
     }
     break;
   case 10:
     {
-      put1(O, wtc, '75231', auANY, e);
-      put1(O, XTA, O, auANY, e);
+      put1(O, wtc, '75231', auANY);
+      put1(O, XTA, O, auANY);
     }
     break;
   case 11:
-    put1('16', vjm, 'ТNL', auSETINT, e);
+    put1('16', vjm, 'ТNL', auSETINT);
     break;
   case 12:
-    put1('16', vjm, 'ГА', auSETINT, e);
+    put1('16', vjm, 'ГА', auSETINT);
     break;
   case 13:
-    put1('16', vjm, 'ЯГА', auSETINT, e);
+    put1('16', vjm, 'ЯГА', auSETINT);
     break;
   case 14:
-    put1('16', vjm, 'IА', auSETINT, e);
+    put1('16', vjm, 'IА', auSETINT);
     break;
   case 15:
-    put1('16', vjm, 'АI', auSETINT, e);
+    put1('16', vjm, 'АI', auSETINT);
     break;
   case 17:
     {
       /* setjmp(jb): SJ returns 0, and */
       sjUse = 1;
       /* longjmp returns here again */
-      put1('16', vjm, 'SJ', auSETINT, e);
+      put1('16', vjm, 'SJ', auSETINT);
     }
     break;
   }
@@ -7496,139 +7480,148 @@ void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
     }
   getT();
 }
-void addVar(void)
+void decl(void)
 {
-  if (old != 0)
-    prErr(sOPIS, 1);
-  if (t2 == 0)
-    {
-      prErr(sOPIS, 2);
-      t2 = intType;
-    }
-  if (st || ((level == '1')))
-    {
-      b = pg.s.v2B;
-      pg.s.v2B = gTop;
-    }
-  /* a global word */
-  v = (struct ident *)malloc(7);
-  /* no trace: 7 words */
+  struct ident *bt;
+  struct ident *t2;
+  struct ident *v;
+  struct ident *old;
+  unsigned nm;
+  int h;
+  struct expr e1;
+  struct expr e2;
+  int more;
+  int st;
+  unsigned b;
+  void addVar(void)
   {
-    register struct ident *rp = v;
-    rp->nm = nm;
-    rp->lev = level;
-    rp->nxt = idTable[h];
-    rp->bas = 0;
-    rp->cl = cVar;
-    rp->sz = t2;
-    rp->k = pg.s.v2B;
-  }
-  if (st)
-    v->lev = '1';
-  lastVar = v;
-  idTable[h] = v;
-  alfAdd(&pg.s.v2B, t2->sz);
-  if (((tokKind == tk0)) && ((prev == eq)))
+    if (old != 0)
+      prErr(sOPIS, 1);
+    if (t2 == 0)
+      {
+        prErr(sOPIS, 2);
+        t2 = intType;
+      }
+    if (st || ((level == '1')))
+      {
+        b = pg.s.v2B;
+        pg.s.v2B = gTop;
+      }
+    /* a global word */
+    v = (struct ident *)malloc(7);
+    /* no trace: 7 words */
     {
-      getT();
-      if ((((tokKind == tkStr)) && ((t2->k == kArr))) && ((t2->bas == charType)))
-        {
-          if (t2->sz == 0)
+      register struct ident *rp = v;
+      rp->nm = nm;
+      rp->lev = level;
+      rp->nxt = idTable[h];
+      rp->bas = 0;
+      rp->cl = cVar;
+      rp->sz = t2;
+      rp->k = pg.s.v2B;
+    }
+    if (st)
+      v->lev = '1';
+    lastVar = v;
+    idTable[h] = v;
+    alfAdd(&pg.s.v2B, t2->sz);
+    if (((tokKind == tk0)) && ((prev == eq)))
+      {
+        getT();
+        if ((((tokKind == tkStr)) && ((t2->k == kArr))) && ((t2->bas == charType)))
+          {
+            if (t2->sz == 0)
+              {
+                /* char s[] = "...": its length */
+                t2 = mkArr(charType, strLen + 1);
+                v->vty = t2;
+                alfAdd(&pg.s.v2B, t2->sz);
+              }
             {
-              /* char s[] = "...": its length */
-              t2 = mkArr(charType, strLen + 1);
-              v->vty = t2;
-              alfAdd(&pg.s.v2B, t2->sz);
+              e1.ek = ek1;
+              e1.off = v->off;
+              e1.reg = level;
+              e1.ty = t2;
+              e1.in = 0;
+              e1.inv = 0;
             }
-          {
-            e1.ek = ek1;
-            e1.off = v->off;
-            e1.reg = level;
-            e1.ty = t2;
-            e1.in = 0;
-            e1.inv = 0;
-          }
-          {
-            e2.ek = ek1;
-            e2.off = tok;
-            e2.reg = O;
-            e2.ty = t2;
-            e2.in = 0;
-            e2.inv = 0;
-          }
-          if (v->lev == '1')
             {
-              if (gsN == 32)
-                sysErr(25);
-              gsN = gsN + 1;
-              gsD[gsN - 1] = v->off;
-              gsS[gsN - 1] = tok;
-              gsZ[gsN - 1] = t2->rng->hi + 1;
+              e2.ek = ek1;
+              e2.off = tok;
+              e2.reg = O;
+              e2.ty = t2;
+              e2.in = 0;
+              e2.inv = 0;
+            }
+            if (v->lev == '1')
+              {
+                if (gsN == 32)
+                  sysErr(25);
+                gsN = gsN + 1;
+                gsD[gsN - 1] = v->off;
+                gsS[gsN - 1] = tok;
+                gsZ[gsN - 1] = t2->rng->hi + 1;
+              }
+            else
+              {
+                setAUInt();
+                P13734(&e1, &e2);
+              }
+            getT();
+            if (v->lev == '1')
+              {
+                gTop = pg.s.v2B;
+                pg.s.v2B = b;
+              }
+            return;
+          }
+        doExpr(&e2);
+        toInt(&e2);
+        {
+          e1.ek = ek1;
+          e1.off = v->off;
+          e1.reg = level;
+          e1.ty = t2;
+          e1.in = 0;
+          e1.inv = 0;
+        }
+        if (st)
+          {
+            /* once, at the start: a constant */
+            if ((((e2.ek != ekCONST)) || ((e2.in != 0))) || ((t2->k == kArr)))
+              prErr(sOPIS, 30);
+            else
+              {
+                if (gsN == 32)
+                  sysErr(25);
+                gsN = gsN + 1;
+                gsD[gsN - 1] = v->off;
+                gsS[gsN - 1] = e2.off;
+                gsZ[gsN - 1] = 0;
+              }
+          }
+        else
+          if (level == '1')
+            {
+              load(&e2);
+              e1.in = e2.in;
+              form2(fCMD, &e1, atx);
+              append(gInit, &e1.in);
+              gInit = e1.in;
             }
           else
             {
               setAUInt();
               P13734(&e1, &e2);
+              lastInit = 1;
             }
-          getT();
-          if (v->lev == '1')
-            {
-              gTop = pg.s.v2B;
-              pg.s.v2B = b;
-            }
-          return;
-        }
-      doExpr(&e2);
-      toInt(&e2);
-      {
-        e1.ek = ek1;
-        e1.off = v->off;
-        e1.reg = level;
-        e1.ty = t2;
-        e1.in = 0;
-        e1.inv = 0;
       }
-      if (st)
-        {
-          /* once, at the start: a constant */
-          if ((((e2.ek != ekCONST)) || ((e2.in != 0))) || ((t2->k == kArr)))
-            prErr(sOPIS, 30);
-          else
-            {
-              if (gsN == 32)
-                sysErr(25);
-              gsN = gsN + 1;
-              gsD[gsN - 1] = v->off;
-              gsS[gsN - 1] = e2.off;
-              gsZ[gsN - 1] = 0;
-            }
-        }
-      else
-        if (level == '1')
-          {
-            load(&e2);
-            e1.in = e2.in;
-            form2(fCMD, &e1, atx);
-            append(gInit, &e1.in);
-            gInit = e1.in;
-          }
-        else
-          {
-            setAUInt();
-            P13734(&e1, &e2);
-            lastInit = 1;
-          }
-    }
-  if (v->lev == '1')
-    {
-      gTop = pg.s.v2B;
-      pg.s.v2B = b;
-    }
-}
-void decl(void)
-{
-  struct ident *bt;
-  int more;
+    if (v->lev == '1')
+      {
+        gTop = pg.s.v2B;
+        pg.s.v2B = b;
+      }
+  }
   pg.s.dSeen = 1;
   if (((tokKind == tkWord)) && ((tok == ktyped)))
     {

@@ -1613,12 +1613,12 @@ OWN = {norm(r): {norm(v) for v in vs} for r, vs in
 # recursive call (decl's end after funDef's definition; typeCheck returns
 # what chain gave; form1's recursion is its last statement; form2 does not
 # recurse). Placed after pg, for short addresses
-SHARED = {norm(r): {norm(v) for v in vs} for r, vs in
-          (('decl', ['b', 'e1', 'e2', 'h', 'nm', 'old', 'st', 't2', 'v']),
-           ('typeCheck', ['v31', 'v32', 'v33']),
-           ('form1', ['cur']), ('form2', ['cur']))}
-# routines left nested in their parent
-KEEP = {norm(n) for n in os.environ.get('P2C_KEEP', '').split(',') if n}
+SHARED = {norm(r): {norm(v) for v in vs} for r, vs in ()}
+# routines left nested in their parent: those that use its variables, each
+# of which costs 22 to 40 words at file scope (parameters or statics);
+# P2C_KEEP replaces the list, to measure
+KEEP = {norm(n) for n in os.environ.get(
+    'P2C_KEEP', 'chain,readTg,addInst,put1,addVar').split(',') if n}
 PSAVE = {norm(n) for n in ('a21', 'a22', 'v2B', 'v2V', 'v2T', 'lb0', 'lb1', 'v2J',
                            'hiB', 'dSeen', 'swBase', 'swDef', 'v2L', 'v25', 'v28')}
 
