@@ -302,20 +302,13 @@ int iabs(int x) { if (x < 0) return -x; return x; }
 /* pck/unpck: six word-per-character elements <-> a word, first in the high byte */
 unsigned pck(int *v) { unsigned w; w = v[0]; w = w << 8 | v[1]; w = w << 8 | v[2]; w = w << 8 | v[3]; w = w << 8 | v[4]; return w << 8 | v[5]; }
 void unpck(int *v, int w) { int k; for (k = 5; k >= 0; k--) { v[k] = w & 0377; w = w >> 8; } }
-struct pstate {
+struct psave {
   unsigned *a21;
   struct ident **a22;
-  struct ident *obj1;
-  struct ident *obj2;
-  struct expr e1;
-  struct expr e2;
-  unsigned v26;
-  unsigned v27;
   unsigned v28;
   unsigned v2B;
   unsigned v2V;
   unsigned v2T;
-  int v2D;
   int lb0;
   int lb1;
   int v2J;
@@ -323,9 +316,19 @@ struct pstate {
   struct ident *v25;
   int hiB;
   int dSeen;
-  int protoD;
   int swBase;
   unsigned swDef;
+};
+struct pstate {
+  struct psave s;                /* kept across a nested programme */
+  struct ident *obj1;
+  struct ident *obj2;
+  struct expr e1;
+  struct expr e2;
+  unsigned v26;
+  unsigned v27;
+  int v2D;
+  int protoD;
 } pg;                            /* programme's frame */
 int errcnt;
 int maxerr;
@@ -928,7 +931,7 @@ unsigned exitL(void)
   unsigned rsl;
   if (level == /*=A0*/ '1')
     {
-      rsl = pg.v2V != O ? 'ЕF' : 'Е';
+      rsl = pg.s.v2V != O ? 'ЕF' : 'Е';
     }
   else
     rsl = pfx('X', fnL[curFn - 1]);
@@ -964,14 +967,14 @@ void L4225(int a31)
   switch (a31) {
   case 0:
     {
-      v32 = (*pg.a22);
+      v32 = (*pg.s.a22);
       align();
       if (level != '1')
         {
           a31 = mapai(level);
           extras[a31 - 1] = utc;
         }
-      if (!pg.v2J)
+      if (!pg.s.v2J)
         putchar(istar);
       ГГ(v32->orignm);
       putchar(icolon);
@@ -3201,7 +3204,7 @@ void form1(int n, register struct expr *ret)
     {
       cur->m = level;
       cur->op = wtc;
-      cur->a = pg.v2B;
+      cur->a = pg.s.v2B;
     }
     break;
   case 26:
@@ -5117,8 +5120,8 @@ void bValue(struct ident *fi, register struct expr *e)
   case 9:
     {
       heapUse = 1;
-      t = pg.v2B;
-      alfAdd(&pg.v2B, 1);
+      t = pg.s.v2B;
+      alfAdd(&pg.s.v2B, 1);
       put1(O, 'УИ', '12', auANY);
       put1(level, utc, t, auANY);
       put1('14', vtm, O, auANY);
@@ -5494,8 +5497,8 @@ void bitAsg(register struct expr *e1, register struct expr *e2, int want)
     }
   else
     {
-      t = pg.v2B;
-      alfAdd(&pg.v2B, 1);
+      t = pg.s.v2B;
+      alfAdd(&pg.s.v2B, 1);
       addr(&a);
       emit(&a, auANY, level, atx, t);
       append((*e2).in, &a.in);
@@ -5615,8 +5618,8 @@ void opAsg(int op, register struct expr *e1, struct expr *e2)
       prErr(sVYR, 13);
       return;
     }
-  t = pg.v2B;
-  alfAdd(&pg.v2B, 1);
+  t = pg.s.v2B;
+  alfAdd(&pg.s.v2B, 1);
   a = (*e1);
   if ((*e1).inv == 5)
     {
@@ -6156,17 +6159,17 @@ void compnd(int op, register struct expr *e1, struct expr *e2)
     {
       if ((((*e1).ek != ek1)) || (((*e1).in != 0)))
         {
-          if (pg.v2T == O)
+          if (pg.s.v2T == O)
             {
-              pg.v2T = pg.v2B;
-              alfAdd(&pg.v2B, 1);
+              pg.s.v2T = pg.s.v2B;
+              alfAdd(&pg.s.v2B, 1);
             }
           e3 = (*e1);
           e3.inv = 0;
           e3.ty = intType;
           {
             tm.ek = ek1;
-            tm.off = pg.v2T;
+            tm.off = pg.s.v2T;
             tm.reg = level;
             tm.ty = intType;
             tm.in = 0;
@@ -6176,7 +6179,7 @@ void compnd(int op, register struct expr *e1, struct expr *e2)
           {
             register struct expr *rp = e1;
             rp->ek = ek1;
-            rp->off = pg.v2T;
+            rp->off = pg.s.v2T;
             rp->reg = level;
             rp->ty = charType;
             rp->in = 0;
@@ -6193,16 +6196,16 @@ void compnd(int op, register struct expr *e1, struct expr *e2)
     else
       if ((*e1).ek == ek2)
         {
-          if (pg.v2T == O)
+          if (pg.s.v2T == O)
             {
-              pg.v2T = pg.v2B;
-              alfAdd(&pg.v2B, 1);
+              pg.s.v2T = pg.s.v2B;
+              alfAdd(&pg.s.v2B, 1);
             }
           e3 = (*e1);
           addr(&e3);
           {
             tm.ek = ek1;
-            tm.off = pg.v2T;
+            tm.off = pg.s.v2T;
             tm.reg = level;
             tm.ty = intType;
             tm.in = 0;
@@ -6217,7 +6220,7 @@ void compnd(int op, register struct expr *e1, struct expr *e2)
             e3.in = 0;
             e3.inv = 0;
           }
-          emit(&e3, auANY, level, wtc, pg.v2T);
+          emit(&e3, auANY, level, wtc, pg.s.v2T);
           (*e1) = e3;
         }
   e3 = (*e1);
@@ -6252,8 +6255,8 @@ void builtin(struct ident *fi)
           doExpr(&e);
           toInt(&e);
           useByte();
-          l = pg.v2B;
-          alfAdd(&pg.v2B, 1);
+          l = pg.s.v2B;
+          alfAdd(&pg.s.v2B, 1);
           {
             w.ek = ek1;
             w.off = l;
@@ -6607,9 +6610,9 @@ void stmt(void)
           /* as ccom's blockStatement: the block's names end at its closing brace, */
           /* and its frame words are free again after it */
           bm = mark();
-          sb = pg.v2B;
-          ds = pg.dSeen;
-          pg.dSeen = 0;
+          sb = pg.s.v2B;
+          ds = pg.s.dSeen;
+          pg.s.dSeen = 0;
           os = scopeM;
           scopeM = bm;
           getT();
@@ -6656,24 +6659,24 @@ void stmt(void)
               pinN = pinN - 1;
             }
           pinR = lo;
-          if (pg.dSeen)
+          if (pg.s.dSeen)
             {
               trim(idTable, bm);
               trim(idTabA, bm);
             }
-          pg.dSeen = ds;
+          pg.s.dSeen = ds;
           scopeM = os;
-          k = mapai(pg.v2B);
-          if (k > pg.hiB)
-            pg.hiB = k;
+          k = mapai(pg.s.v2B);
+          if (k > pg.s.hiB)
+            pg.s.hiB = k;
           j = mapai(sb);
-          if (pg.v2T != O)
+          if (pg.s.v2T != O)
             {
-              k = mapai(pg.v2T);
+              k = mapai(pg.s.v2T);
               if (k >= j)
-                pg.v2T = O;
+                pg.s.v2T = O;
             }
-          pg.v2B = sb;
+          pg.s.v2B = sb;
           return;
         }
       if (prev == semi)
@@ -6935,12 +6938,12 @@ void stmt(void)
           getT();
           if (((tokKind != tk0)) || ((prev != semi)))
             {
-              if ((*pg.a22)->vty == 0)
+              if ((*pg.s.a22)->vty == 0)
                 prErr(sOPER, 4);
               m = mark();
               commaExpr(&e2);
               /* the result goes back in A */
-              conv((*pg.a22)->vty, &e2);
+              conv((*pg.s.a22)->vty, &e2);
               setAUInt();
               load(&e2);
               dumpH(e2.in);
@@ -6986,10 +6989,10 @@ void stmt(void)
           cmd(cGOTO, l1);
           l2 = tnl();
           sb = brkLab;
-          k = pg.swBase;
-          sd = pg.swDef;
-          pg.swBase = caseN;
-          pg.swDef = O;
+          k = pg.s.swBase;
+          sd = pg.s.swDef;
+          pg.s.swBase = caseN;
+          pg.s.swDef = O;
           brkLab = l2;
           stmt();
           setAUInt();
@@ -6997,7 +7000,7 @@ void stmt(void)
           metka(l1);
           lo = 0;
           hi = -1;
-          i = pg.swBase + 1;
+          i = pg.s.swBase + 1;
           if (i <= caseN)
             {
               lo = caseK[i - 1];
@@ -7011,8 +7014,8 @@ void stmt(void)
                 hi = caseK[i - 1];
               i = i + 1;
             }
-          j = caseN - pg.swBase;
-          dl = pg.swDef;
+          j = caseN - pg.s.swBase;
+          dl = pg.s.swDef;
           if (dl == O)
             dl = l2;
           /* a table from eight labels (its dispatch, 10 weighted, is the */
@@ -7052,7 +7055,7 @@ void stmt(void)
               while (j <= hi)
                 {
                   l1 = dl;
-                  i = pg.swBase + 1;
+                  i = pg.s.swBase + 1;
                   while (i <= caseN)
                     {
                       if (caseK[i - 1] == j)
@@ -7077,7 +7080,7 @@ void stmt(void)
             {
               /* as pas2c: the value (in A) is compared with each label by АСР with */
               /* its difference from the one before (АСР undoes itself), then У0 */
-              i = pg.swBase + 1;
+              i = pg.s.swBase + 1;
               flush();
               wy.i = 0;
               while (i <= caseN)
@@ -7090,19 +7093,19 @@ void stmt(void)
                   wy.i = caseK[i - 1];
                   i = i + 1;
                 }
-              if (pg.swDef != O)
-                cmd(cGOTO, pg.swDef);
+              if (pg.s.swDef != O)
+                cmd(cGOTO, pg.s.swDef);
             }
           metka(l2);
-          caseN = pg.swBase;
-          pg.swBase = k;
-          pg.swDef = sd;
+          caseN = pg.s.swBase;
+          pg.s.swBase = k;
+          pg.s.swDef = sd;
           brkLab = sb;
           return;
         }
       if (((tok == kcase)) || ((tok == kdefau)))
         {
-          if (pg.swBase < 0)
+          if (pg.s.swBase < 0)
             prErr(sOPER, 6);
           l1 = tnl();
           if (tok == kcase)
@@ -7110,7 +7113,7 @@ void stmt(void)
               getT();
               if (!constant(&k))
                 prErr(sOPER, 7);
-              i = pg.swBase + 1;
+              i = pg.s.swBase + 1;
               while (i <= caseN)
                 {
                   if (caseK[i - 1] == k)
@@ -7125,7 +7128,7 @@ void stmt(void)
             }
           else
             {
-              pg.swDef = l1;
+              pg.s.swDef = l1;
               getT();
             }
           need(colon);
@@ -7353,7 +7356,7 @@ void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
     }
   else
     pg.obj1 = old;
-  pg.v28 = level;
+  pg.s.v28 = level;
   alfAdd(&level, 1);
   /* functions nest at most two deep (level 4), as deep as СИ's own source, */
   /* so that the registers M(level+1..level+3) exist for register pointers */
@@ -7361,11 +7364,11 @@ void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
   if (pn > 4)
     prErr(sOPIS, 26);
   pg.v27 = /*=A0*/ '6';
-  pg.v2L = mark();
+  pg.s.v2L = mark();
   sm = scopeM;
-  scopeM = pg.v2L;
+  scopeM = pg.s.v2L;
   params(pg.obj1, &pg.v27);
-  pg.v25 = mark();
+  pg.s.v25 = mark();
   pg.protoD = 0;
   if (((tokKind == tk0)) && ((((prev == semi)) || ((prev == comma)))))
     {
@@ -7374,9 +7377,9 @@ void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
           pg.obj1->chain = fwdProcList;
           fwdProcList = pg.obj1;
         }
-      level = pg.v28;
-      trim(idTable, pg.v2L);
-      trim(idTabA, pg.v2L);
+      level = pg.s.v28;
+      trim(idTable, pg.s.v2L);
+      trim(idTabA, pg.s.v2L);
       scopeM = sm;
       pg.protoD = 1;
       /* the ; or , is decl's */
@@ -7400,11 +7403,11 @@ void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
     {
       prErr(sOPIS, 10);
       skipSt();
-      level = pg.v28;
+      level = pg.s.v28;
       scopeM = sm;
       return;
     }
-  if (pg.v28 != '1')
+  if (pg.s.v28 != '1')
     {
       /* nested, as in pasauto: its code */
       setAUInt();
@@ -7455,13 +7458,13 @@ void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
   pinB = pn;
   pinR = r;
   P4511(7, pg.obj1->lbl, pg.v27);
-  level = pg.v28;
-  release(pg.v25);
-  trim(idTable, pg.v2L);
-  trim(idTabA, pg.v2L);
+  level = pg.s.v28;
+  release(pg.s.v25);
+  trim(idTable, pg.s.v2L);
+  trim(idTabA, pg.s.v2L);
   scopeM = sm;
   pg.protoD = 0;
-  if (pg.v28 != '1')
+  if (pg.s.v28 != '1')
     {
       cmd(cLAB, skip);
       curAU = 1;
@@ -7494,8 +7497,8 @@ void decl(void)
       }
     if (st || ((level == '1')))
       {
-        b = pg.v2B;
-        pg.v2B = gTop;
+        b = pg.s.v2B;
+        pg.s.v2B = gTop;
       }
     /* a global word */
     v = (struct ident *)malloc(7);
@@ -7508,13 +7511,13 @@ void decl(void)
       rp->bas = 0;
       rp->cl = cVar;
       rp->sz = t2;
-      rp->k = pg.v2B;
+      rp->k = pg.s.v2B;
     }
     if (st)
       v->lev = '1';
     lastVar = v;
     idTable[h] = v;
-    alfAdd(&pg.v2B, t2->sz);
+    alfAdd(&pg.s.v2B, t2->sz);
     if (((tokKind == tk0)) && ((prev == eq)))
       {
         getT();
@@ -7525,7 +7528,7 @@ void decl(void)
                 /* char s[] = "...": its length */
                 t2 = mkArr(charType, strLen + 1);
                 v->vty = t2;
-                alfAdd(&pg.v2B, t2->sz);
+                alfAdd(&pg.s.v2B, t2->sz);
               }
             {
               e1.ek = ek1;
@@ -7560,8 +7563,8 @@ void decl(void)
             getT();
             if (v->lev == '1')
               {
-                gTop = pg.v2B;
-                pg.v2B = b;
+                gTop = pg.s.v2B;
+                pg.s.v2B = b;
               }
             return;
           }
@@ -7608,11 +7611,11 @@ void decl(void)
       }
     if (v->lev == '1')
       {
-        gTop = pg.v2B;
-        pg.v2B = b;
+        gTop = pg.s.v2B;
+        pg.s.v2B = b;
       }
   }
-  pg.dSeen = 1;
+  pg.s.dSeen = 1;
   if (((tokKind == tkWord)) && ((tok == ktyped)))
     {
       getT();
@@ -7837,24 +7840,24 @@ void pgbody(void)
       header();
       return;
     }
-  pg.v2B = (*pg.a21);
+  pg.s.v2B = (*pg.s.a21);
   /* As pasauto: each function is an autocode block, so that its labels leave */
   /* AITM's name table at Е; (the function's own name is global, with *) */
-  pg.v2J = level == '1';
-  if (!pg.v2J)
+  pg.s.v2J = level == '1';
+  if (!pg.s.v2J)
     {
       align();
       ГГ('В;К;');
     }
-  pg.v2V = O;
-  pg.v2T = O;
-  pg.hiB = 0;
-  pg.swBase = -1;
+  pg.s.v2V = O;
+  pg.s.v2T = O;
+  pg.s.hiB = 0;
+  pg.s.swBase = -1;
   curAU = 1;
   if (level == '1')
     {
       gsN = 0;
-      gTop = pg.v2B;
+      gTop = pg.s.v2B;
       scopeM = mark();
       sharePtr(intType);
       sharePtr(charType);
@@ -7873,7 +7876,7 @@ void pgbody(void)
               skipSt();
             }
         }
-      pg.v2B = gTop;
+      pg.s.v2B = gTop;
       if (fwdProcList != intType)
         prErr(block, 23);
       if (mainId == 0)
@@ -7891,7 +7894,7 @@ void pgbody(void)
   if (level == '1')
     {
       /* C globals start as zero: 1:12 and up */
-      pg.v2D = mapai(pg.v2B);
+      pg.v2D = mapai(pg.s.v2B);
       pg.v2D = pg.v2D - 10;
       if (pg.v2D > 0)
         {
@@ -7899,12 +7902,12 @@ void pgbody(void)
           pg.v26 = mapia(pg.v2D);
           { ГГ('15ПА-'); ГГ(pg.v26); }
           putSep();
-          pg.v28 = tnl();
-          metka(pg.v28);
+          pg.s.v28 = tnl();
+          metka(pg.s.v28);
           pg.v26 = mapia(pg.v2D + 10);
           putIarg('1ИА', pg.v26);
           putInsn('15ЗЧ');
-          { ГГ('15КЦ'); ГГ(pg.v28); }
+          { ГГ('15КЦ'); ГГ(pg.s.v28); }
           putSep();
         }
       pg.v2D = 1;
@@ -7959,21 +7962,21 @@ void pgbody(void)
       /* pointer 75224 has left the start 75205 or its byte mask 74254 the */
       /* initial 74216 (RO resets both, PO moves them) */
       pg.v26 = tnl();
-      pg.v28 = tnl();
+      pg.s.v28 = tnl();
       putIarg(XTA, '75224');
       putIarg(aex, '75205');
-      putIarg('У1', pg.v28);
+      putIarg('У1', pg.s.v28);
       putIarg(XTA, '74254');
       putIarg(aex, '74216');
       putIarg('У0', pg.v26);
-      cmd(cLAB, pg.v28);
+      cmd(cLAB, pg.s.v28);
       putAlign('16ПВРR');
       cmd(cLAB, pg.v26);
     }
   else
     {
-      pg.lb0 = labN;
-      pg.lb1 = labB;
+      pg.s.lb0 = labN;
+      pg.s.lb1 = labB;
       labB = labN;
       getT();
       while (((tokKind != tk0)) || ((((prev != cbrace)) && ((prev != eofc)))))
@@ -7989,31 +7992,35 @@ void pgbody(void)
             }
           pg.v2D = pg.v2D + 1;
         }
-      labN = pg.lb0;
-      labB = pg.lb1;
+      labN = pg.s.lb0;
+      labB = pg.s.lb1;
     }
-  pg.v2D = mapai(pg.v2B);
-  if (pg.hiB > pg.v2D)
-    pg.v2B = mapia(pg.hiB);
+  pg.v2D = mapai(pg.s.v2B);
+  if (pg.s.hiB > pg.v2D)
+    pg.s.v2B = mapia(pg.s.hiB);
   /* the deepest block's words */
   L4225(1);
   align();
-  if (!pg.v2J)
+  if (!pg.s.v2J)
     ГГ('Е;К;');
-  (*pg.a21) = pg.v2B;
+  (*pg.s.a21) = pg.s.v2B;
 }
 void programme(unsigned *a21, struct ident **a22)
 {
-  struct pstate sv;
+  struct psave sv;
+  int nest;
   unsigned a210;
   struct ident *a220;
-  sv = pg;
+  nest = level > '1';            /* for a C function: keep the caller's */
+  if (nest)
+    sv = pg.s;
   a210 = *a21;
-  pg.a21 = &a210;
+  pg.s.a21 = &a210;
   a220 = *a22;
-  pg.a22 = &a220;
+  pg.s.a22 = &a220;
   pgbody();
-  pg = sv;
+  if (nest)
+    pg.s = sv;
   *a21 = a210;
   *a22 = a220;
 }

@@ -168,13 +168,18 @@ Write Git commit subjects in the past tense.
 - In cc.c nothing is nested in `programme` (p2c's `hoisted`, 2026-12-22):
   its locals and parameters are the fields of the global `struct pstate
   pg`, declared before the other globals for short addresses, its routines
-  and their prototypes are at file scope, and `programme` is a wrapper that
-  keeps its caller's pg in a local (`sv = pg; pgbody(); pg = sv;`, two
-  struct copies, loops of 5 instructions a word on М12, М16, М15) and runs
-  the body on a copy of its var parameter, which can point into the
-  caller's pg. Every function of cc.c is a level lower: 105 words smaller,
-  40K instructions more on the test compile (the copies, 2 x 32 words a C
-  function). The asm of inverse and putConst addresses level-2 frames.
+  and their prototypes are at file scope, and `programme` is a wrapper
+  around `pgbody`. For a C function (called from funDef, `level > '1'`) it
+  keeps its caller's `pg.s` in a local, `struct psave`, by two struct
+  copies (loops of 5 instructions a word on М12, М16, М15); not for the
+  file. pg.s holds the 15 fields a nested programme must leave as they
+  were (p2c's PSAVE, from `tools/pglive.py`, which lists the functions
+  using each field and whether they reach funDef); the rest are written
+  before they are read or come back through the var parameters, which the
+  body gets as copies, since funDef passes `&pg.v27`, `&pg.obj1`. Every
+  function of cc.c is a level lower: 95 words smaller, 14K instructions
+  more on the test compile (32 words copied with all of pg: 40K). The asm
+  of inverse and putConst addresses level-2 frames.
 - `code(...)` blocks address frames by nesting level (`4СЧ3` in `getId`), so
   keep those routines at the same depth.
 - The level-1 frame (C globals) lies where the translator was, so the

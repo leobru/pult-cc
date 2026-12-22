@@ -198,6 +198,7 @@ class P2C:
         self.glob_lines = []
         self.statics = {}               # routine name: the static declarations it takes
         self.pstate = []                # the fields of pg (hoisted)
+        self.psave = []                 # those of pg.s
         self.protos = []
         self.funcs = []           # finished function texts
         self.procs = {}           # norm -> dict(cname, params=[(norm, cname, type, var)], ret)
@@ -575,8 +576,7 @@ class P2C:
                 else:
                     cname = nm if norm(nm) not in C_RESERVED else 'k' + nm
                     if info.get('hoist'):
-                        self.pstate.append(self.decl(ty, cname) + ';')
-                        cname = 'pg.' + cname
+                        cname = self.pfield(norm(nm), self.decl(ty, cname) + ';', cname)
                     else:
                         info['locals'].append(self.decl(ty, cname) + ';')
                     self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
@@ -626,8 +626,7 @@ class P2C:
         sc = {}
         for (pn, cn, ty, var) in pinfo['params']:
             if info['hoist']:                            # a field of pg, see hoisted()
-                self.pstate.append(self.ctype(ty) + ('*' if var else '') + cn + ';')
-                cn = 'pg.' + cn
+                cn = self.pfield(pn, self.ctype(ty) + ('*' if var else '') + cn + ';', cn)
             sc[pn] = dict(cname=cn, type=ty, var=var, param=True)
         if pinfo['ret'] is not None:
             sc[nm] = dict(cname='rsl', type=pinfo['ret'], var=False, result=True)
@@ -688,30 +687,44 @@ class P2C:
         else:
             self.funcs.append(text)
 
+    def pfield(self, nm, decl, cname):
+        """A local or parameter of programme as a field of pg: in pg.s if a
+        nested programme must not change it (PSAVE)."""
+        if nm in PSAVE:
+            self.psave.append(decl)
+            return 'pg.s.' + cname
+        self.pstate.append(decl)
+        return 'pg.' + cname
+
     def hoisted(self, pinfo, body):
         """The routine everything is nested in (programme), at file scope:
         its locals and parameters are the fields of one global struct, pg,
         and its routines are at file scope too (two levels: more registers
         for pins, and the parts of a future split need it). It recurses once
-        for each C function, so it keeps its caller's pg in a local copy, a
-        struct assignment, which СИ makes a loop on registers. A var
-        parameter can point into the caller's pg (funDef passes &pg.v27), so
-        the body works on a copy and the result goes out after pg is back."""
-        self.glob_lines[0:0] = ['struct pstate {'] + ['  ' + l for l in self.pstate] + \
-            ['} pg;                            /* programme\'s frame */']
+        for each C function (from funDef), so it keeps its caller's pg.s in a
+        local copy, a struct assignment, which СИ makes a loop on registers;
+        not when it is called for the file (level 1 or below), where nothing
+        of the caller's pg is used afterwards. A var parameter can point
+        into the caller's pg (funDef passes &pg.v27, &pg.obj1), so the body
+        works on a copy, and the value goes out after pg.s is back."""
+        self.glob_lines[0:0] = ['struct psave {'] + ['  ' + l for l in self.psave] + ['};'] + \
+            ['struct pstate {', '  struct psave s;                /* kept across a nested programme */'] + \
+            ['  ' + l for l in self.pstate] + ['} pg;                            /* programme\'s frame */']
         ps = pinfo['params']
         sets, outs, keep = [], [], []
-        for (_, cn, ty, var) in ps:
+        for (pn, cn, ty, var) in ps:
+            f = ('pg.s.' if pn in PSAVE else 'pg.') + cn
             if var:
                 keep.append(f'  {self.ctype(ty)}{cn}0;')
-                sets.append(f'  {cn}0 = *{cn};\n  pg.{cn} = &{cn}0;')
+                sets.append(f'  {cn}0 = *{cn};\n  {f} = &{cn}0;')
                 outs.append(f'  *{cn} = {cn}0;')
             else:
-                sets.append(f'  pg.{cn} = {cn};')
+                sets.append(f'  {f} = {cn};')
         body_fn = f'void {HOIST_BODY}(void)\n{{\n' + body.lstrip()[1:].lstrip('\n')
-        wrap = (self.proto(pinfo) + '\n{\n  struct pstate sv;\n' + '\n'.join(keep) + '\n'
-                '  sv = pg;\n' + '\n'.join(sets) + f'\n  {HOIST_BODY}();\n  pg = sv;\n'
-                + '\n'.join(outs) + '\n}')
+        wrap = (self.proto(pinfo) + '\n{\n  struct psave sv;\n  int nest;\n' + '\n'.join(keep) + '\n'
+                "  nest = level > '1';            /* for a C function: keep the caller's */\n"
+                '  if (nest)\n    sv = pg.s;\n' + '\n'.join(sets) + f'\n  {HOIST_BODY}();\n'
+                '  if (nest)\n    pg.s = sv;\n' + '\n'.join(outs) + '\n}')
         return body_fn + '\n' + wrap
 
     def indent(self, text):
@@ -1522,6 +1535,15 @@ class P2C:
 
 HOIST = norm('programme')    # the routine everything is nested in
 HOIST_BODY = 'pgbody'
+# programme's locals and parameters that a nested programme (funDef's) must
+# leave as they were, found with tools/pglive.py: the state of the function
+# being compiled, which stmt, decl, L4225, exitL and the end of pgbody read
+# after a nested function, and funDef's own v2L, v25, v28, read after its
+# call. The rest are written before they are read (e1, e2, obj2, v26, v2D),
+# come back through the var parameters (v27, obj1), or funDef sets them
+# after the call (protoD).
+PSAVE = {norm(n) for n in ('a21', 'a22', 'v2B', 'v2V', 'v2T', 'lb0', 'lb1', 'v2J',
+                           'hiB', 'dSeen', 'swBase', 'swDef', 'v2L', 'v25', 'v28')}
 
 
 def path_uses(s, wp):
