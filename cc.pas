@@ -4358,11 +4358,14 @@ _( (* programme *)
 _);
 
 _function time:int;_( code(Э0634=,); time :=; _);
+% the driver's word 01120, still in page 33: drum 25 when СИПРЕП has run
+_function srcDsc:int;_( code(ИА67120=СЧ,); srcDsc :=; _);
 _(
   elapsed := time;
   code(ЗЧ75776=);
   tok := sp;
-  (*=a1*)writeln(' СИ-АВТОКОД 0.1');
+  (*=a1*)_if srcDsc = 250000B _then writeln(' ПРЕПРОЦЕССОР: 0 ОШИБОК')
+  _else writeln(' СИ-АВТОКОД 0.1');
   programme(tok, curId);
   _if errSeen _then 27721: fatal(1);
   (*=a0*)write('Н;66005,Е;!≡1400000000');

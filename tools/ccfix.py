@@ -164,6 +164,9 @@ FIXES = [
     ('''  asm("Э0634=,"); /* FIXME code(): registers */
   rsl = 0; /* FIXME A := ; */''',
      '''  asm("Э0634=,ПБВЫХ=,");                /* the time, returned in A */'''),
+    ('''  asm("ИА67120=СЧ,"); /* FIXME code(): registers */
+  rsl = 0; /* FIXME A := ; */''',
+     '''  asm("ИА67120=СЧ,ПБВЫХ=,");            /* the driver's word, in A */'''),
     ('''  asm("ЗЧ75776="); /* FIXME code(): registers */''',
      '''  asm("ЗЧ75776=,");                     /* A is still elapsed */'''),
     ('''  asm("ПБZ0="); /* FIXME code(): registers */''',

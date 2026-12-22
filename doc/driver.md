@@ -65,7 +65,9 @@ a source that has a directive:
   with `#` (`≠`, 034) it drops the autocode written so far, does what
   АДСИС does at the end of a program (74124: page 33 back from drum 17:37,
   М6 = 066000, М10 = 056000) and jumps to 067706. Stock ПАСК has a zero
-  there: error ЛЕКС=10. «СИ-АВТОКОД 0.1» is printed twice.
+  there: error ЛЕКС=10. The second run prints «ПРЕПРОЦЕССОР: 0 ОШИБОК»
+  in the place of «СИ-АВТОКОД 0.1»: the driver's word 01120, still in page
+  33 when СИТРАН starts, is then 0250000 (drum 25).
 - **01706-01732** of the driver look СИПРЕП up (filenm prints «СИПРЕП!» if
   it is not in the archive), load it as 00473 loads the translator, set
   OUTPUT to drum 25 (040 zones from 0) for it alone, and set the source

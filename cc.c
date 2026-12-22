@@ -8106,13 +8106,22 @@ int time(void)
   asm("Э0634=,ПБВЫХ=,");                /* the time, returned in A */
   return rsl;
 }
+int srcDsc(void)
+{
+  int rsl;
+  asm("ИА67120=СЧ,ПБВЫХ=,");            /* the driver's word, in A */
+  return rsl;
+}
 int main()
 {
   ich = getchar();                /* input@ */
   elapsed = time();
   asm("ЗЧ75776=,");                     /* A is still elapsed */
   tok = sp;
-  { putstr(/*=A1*/ " СИ-АВТОКОД 0.1"); putchar('\n'); }
+  if (srcDsc() == 0250000)
+    { putstr(/*=A1*/ " ПРЕПРОЦЕССОР: 0 ОШИБОК"); putchar('\n'); }
+  else
+    { putstr(" СИ-АВТОКОД 0.1"); putchar('\n'); }
   programme(&tok, &curId);
   if (errSeen)
     fatal(1);
