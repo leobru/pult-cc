@@ -61,93 +61,93 @@ FIXES = [
 }'''),
     # inverse: 1.0/real(i) + 2^47, then +1 cyclically; СИ converts i and
     # 1.0 itself, the division stays as in cc.pas (integer mode, РА3)
-    ('''    v32 = 1.0;
-    asm("PA3=3АД7,3АC5=ЦС13,"); /* FIXME code(): registers */
-    rsl = 0; /* FIXME A := ; */''',
-     '''    v32 = 1.0;
-    /* i is slot 6, rsl 7, v31 8, v32 9, v33 10 (Pascal: result 3, i 4) */
-    asm("3СЧ11=РА3,3АД12=3АС10,ЦС13=ПБВЫХ3,");'''),
-    ('''    asm("=15ПА15,ВИ15=СД/4/,MP=3ИК3,ЛС="); /* FIXME code(): registers */
-    (*a32) = 0; /* FIXME A := ; */''',
-     '''    (*a32) = (*a31) | 06400000000000000;  /* 015 shifted out through Y */'''),
+    ('''  v32 = 1.0;
+  asm("PA3=3АД7,3АC5=ЦС13,"); /* FIXME code(): registers */
+  rsl = 0; /* FIXME A := ; */''',
+     '''  v32 = 1.0;
+  /* i is slot 6, rsl 7, v31 8, v32 9, v33 10 (Pascal: result 3, i 4) */
+  asm("2СЧ11=РА3,2АД12=2АС10,ЦС13=ПБВЫХ,");'''),
+    ('''  asm("=15ПА15,ВИ15=СД/4/,MP=3ИК3,ЛС="); /* FIXME code(): registers */
+  (*a32) = 0; /* FIXME A := ; */''',
+     '''  (*a32) = (*a31) | 06400000000000000;  /* 015 shifted out through Y */'''),
     # putConst: the same word already in the pool, found by an asm loop as
     # the Pascal code(), but with cv stored past the end as a sentinel, so
     # that the loop needs no count: 5 КЦ steps М5 and jumps back (М5, an
-    # address, is never 0); cv is compared from i (frame word 3:10, after
+    # address, is never 0); cv is compared from i (frame word 2:10, after
     # offset and force), and an assignment leaves its value in A for the
     # asm after it. i gets the address М5 stopped at: the sentinel's means
     # a new word, which is already in place
-    ("""    if (!force)
-      {
-        poolStart = poolStart;
-        asm("=УИ5,"); /* FIXME code(): registers */
-        i = 9 - poolIdx;
-        asm("=УИ4,"); /* FIXME code(): registers */
-        cv = cv;
-        asm("ЗЧ1=,find:СЧ1=5CP,У0done=5CA1,4КЦfind="); /* FIXME code(): registers */
-      }
-    poolIdx = poolIdx + 1;
-    if (poolIdx >= 4096)
-      sysErr(23);
-    pool[poolIdx - 1] = cv.i;
+    ("""  if (!force)
+    {
+      poolStart = poolStart;
+      asm("=УИ5,"); /* FIXME code(): registers */
+      i = 9 - poolIdx;
+      asm("=УИ4,"); /* FIXME code(): registers */
+      cv = cv;
+      asm("ЗЧ1=,find:СЧ1=5CP,У0done=5CA1,4КЦfind="); /* FIXME code(): registers */
+    }
+  poolIdx = poolIdx + 1;
+  if (poolIdx >= 4096)
+    sysErr(23);
+  pool[poolIdx - 1] = cv.i;
 """,
-     """    pool[poolIdx] = cv.i;                 /* pool[poolIdx+1]: the sentinel */
-    if (!force)                           /* the same word already in the pool */
-      {
-        i = poolStart;
-        asm("УИ5=,");
-        i = cv.i;
-        asm("ПОИСК:3СЧ10=5СР,У0НАШЛИ=5КЦПОИСК,НАШЛИ:ВИ5=3ЗЧ10,");
-        i = i - poolAddr;
-        if (i <= poolIdx) {
-          (*offset) = mapia(i);
-          return;
-        }
+     """  pool[poolIdx] = cv.i;                 /* pool[poolIdx+1]: the sentinel */
+  if (!force)                           /* the same word already in the pool */
+    {
+      i = poolStart;
+      asm("УИ5=,");
+      i = cv.i;
+      asm("ПОИСК:2СЧ10=5СР,У0НАШЛИ=5КЦПОИСК,НАШЛИ:ВИ5=2ЗЧ10,");
+      i = i - poolAddr;
+      if (i <= poolIdx) {
+        (*offset) = mapia(i);
+        return;
       }
-    poolIdx = poolIdx + 1;
-    if (poolIdx >= 4096)
-      sysErr(23);
+    }
+  poolIdx = poolIdx + 1;
+  if (poolIdx >= 4096)
+    sysErr(23);
 """),
-    (re.compile(r'''    return;\n    asm\("done:ВИ5="\); /\* FIXME code\(\): registers \*/\n.*?\n  \}''', re.S),
-     '''  }'''),
-    ('''    asm("16ПВСТХТ=,"); /* FIXME code(): registers */''',
-     '''    asm("16ПВСТХТ=,");                    /* АДСИС: the source context */'''),
+    (re.compile(r'''  return;\n  asm\("done:ВИ5="\); /\* FIXME code\(\): registers \*/\n.*?\n\}''', re.S),
+     '''}'''),
+    ('''  asm("16ПВСТХТ=,"); /* FIXME code(): registers */''',
+     '''  asm("16ПВСТХТ=,");                    /* АДСИС: the source context */'''),
     # getId: ccidioms.c
     # folding: C operators do what the sets and shw did
-    ('''                    x.i = a;
-                    y.i = b;
-                    /* words as sets: ЛУ, ЛС */
-                    x.b = op == amp ? x.b * y.b : op == bar ? x.b + y.b : (x.b + y.b) - ((x.b * y.b));
-                    a = x.i;''',
-     '''                    a = op == amp ? a & b : op == bar ? a | b : a ^ b;'''),
-    (re.compile(r'''                      x\.i = shw\(a, 64 - b\);\n.*?\n                      a = x\.i;''', re.S),
-     '''                      if (us)
-                        a = (unsigned)a << b;
-                      else
-                        a = a << b;'''),
-    ('''                      a = shw(a, 64 + b);''', '''                      a = (unsigned)a >> b;'''),
+    ('''                  x.i = a;
+                  y.i = b;
+                  /* words as sets: ЛУ, ЛС */
+                  x.b = op == amp ? x.b * y.b : op == bar ? x.b + y.b : (x.b + y.b) - ((x.b * y.b));
+                  a = x.i;''',
+     '''                  a = op == amp ? a & b : op == bar ? a | b : a ^ b;'''),
+    (re.compile(r'''                    x\.i = shw\(a, 64 - b\);\n.*?\n                    a = x\.i;''', re.S),
+     '''                    if (us)
+                      a = (unsigned)a << b;
+                    else
+                      a = a << b;'''),
+    ('''                    a = shw(a, 64 + b);''', '''                    a = (unsigned)a >> b;'''),
     # pfx: the letter in front of a name, by C shifts and | on whole words
-    ('''            x.i = shw(x.i, 63);''', '''            x.i = (unsigned)x.i << 1;'''),
-    ('''        y.i = shw(y.i, 72);''', '''        y.i = (unsigned)y.i >> 8;'''),
-    ('''    z.i = shw(z.i, 64 - k);
-    x.b = x.b + z.b;''', '''    z.i = (unsigned)z.i << k;
-    x.i = x.i | z.i;'''),
+    ('''          x.i = shw(x.i, 63);''', '''          x.i = (unsigned)x.i << 1;'''),
+    ('''      y.i = shw(y.i, 72);''', '''      y.i = (unsigned)y.i >> 8;'''),
+    ('''  z.i = shw(z.i, 64 - k);
+  x.b = x.b + z.b;''', '''  z.i = (unsigned)z.i << k;
+  x.i = x.i | z.i;'''),
     # bitMask: all1 >> (48 - w), as pas2c
-    ('''    rsl = shw(all1, 112 - w);''', '''    rsl = (unsigned)all1 >> (48 - w);'''),
+    ('''  rsl = shw(all1, 112 - w);''', '''  rsl = (unsigned)all1 >> (48 - w);'''),
     # ~ of a constant: the complement of the word
     (re.compile(r'(\n +)x\.b = y\.b - x\.b;'), r'\1x.i = ~x.i;'),
     # Pascal's NIL is the word 064000, and the generated code takes it from here
-    ('''    pool[9 - 1] = 0;''', '''    pool[9 - 1] = 064000;                 /* Pascal's NIL, for the generated code */'''),
+    ('''  pool[9 - 1] = 0;''', '''  pool[9 - 1] = 064000;                 /* Pascal's NIL, for the generated code */'''),
     # the XOR chain of a sparse switch: Pascal's set difference of words
-    ('''                    cv.b = (wx.b + wy.b) - ((wx.b * wy.b));''',
-     '''                    cv.i = wx.i ^ wy.i;'''),
+    ('''                  cv.b = (wx.b + wy.b) - ((wx.b * wy.b));''',
+     '''                  cv.i = wx.i ^ wy.i;'''),
     # the error exit 27721 of prErr and error
-    ('''      goto L27721;
-  }''', '''      fatal(1);
-  }'''),
-    ('''    prErr(a31, a32);
-    goto L27721;''', '''    prErr(a31, a32);
-    fatal(1);'''),
+    ('''    goto L27721;
+}''', '''    fatal(1);
+}'''),
+    ('''  prErr(a31, a32);
+  goto L27721;''', '''  prErr(a31, a32);
+  fatal(1);'''),
     (re.compile(r'\n +L27721:\n'), '\n'),
     ('''  asm("Э0634=,"); /* FIXME code(): registers */
   rsl = 0; /* FIXME A := ; */''',

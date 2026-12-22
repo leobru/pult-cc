@@ -197,6 +197,7 @@ class P2C:
         self.type_lines = []
         self.glob_lines = []
         self.statics = {}               # routine name: the static declarations it takes
+        self.pstate = []                # the fields of pg (hoisted)
         self.protos = []
         self.funcs = []           # finished function texts
         self.procs = {}           # norm -> dict(cname, params=[(norm, cname, type, var)], ret)
@@ -573,7 +574,11 @@ class P2C:
                     self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
                 else:
                     cname = nm if norm(nm) not in C_RESERVED else 'k' + nm
-                    info['locals'].append(self.decl(ty, cname) + ';')
+                    if info.get('hoist'):
+                        self.pstate.append(self.decl(ty, cname) + ';')
+                        cname = 'pg.' + cname
+                    else:
+                        info['locals'].append(self.decl(ty, cname) + ';')
                     self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
 
     def routine(self, level):
@@ -608,15 +613,21 @@ class P2C:
             self.procs[nm] = pinfo
             self.scope_procs.append(nm)
             if forward:
-                (self.cur['protos'] if self.cur else self.protos).append(self.proto(pinfo) + ';')
+                (self.cur['protos'] if self.cur and not self.cur.get('hoist') else self.protos).append(
+                    self.proto(pinfo) + ';')
         if forward:
             return
         # body
         info = dict(pname=pinfo['cname'], locals=list(self.statics.pop(nm, [])), level=level,
-                    protos=[], nested=[], ret=pinfo['ret'], nm=nm)
+                    protos=[], nested=[], ret=pinfo['ret'], nm=nm, hoist=nm == HOIST)
+        if info['hoist']:                                # its routines call it
+            self.protos.append(self.proto(pinfo) + ';')
         outer_procs = len(self.scope_procs)
         sc = {}
         for (pn, cn, ty, var) in pinfo['params']:
+            if info['hoist']:                            # a field of pg, see hoisted()
+                self.pstate.append(self.ctype(ty) + ('*' if var else '') + cn + ';')
+                cn = 'pg.' + cn
             sc[pn] = dict(cname=cn, type=ty, var=var, param=True)
         if pinfo['ret'] is not None:
             sc[nm] = dict(cname='rsl', type=pinfo['ret'], var=False, result=True)
@@ -670,10 +681,38 @@ class P2C:
         text = head + '\n{\n' + loc + body.lstrip()[1:].lstrip('\n')
         if self.isop(';'):
             self.next()
-        if self.cur is not None:
+        if info['hoist']:
+            self.funcs.append(self.hoisted(pinfo, body))
+        elif self.cur is not None and not self.cur.get('hoist'):
             self.cur['nested'].append(text)
         else:
             self.funcs.append(text)
+
+    def hoisted(self, pinfo, body):
+        """The routine everything is nested in (programme), at file scope:
+        its locals and parameters are the fields of one global struct, pg,
+        and its routines are at file scope too (two levels: more registers
+        for pins, and the parts of a future split need it). It recurses once
+        for each C function, so it keeps its caller's pg in a local copy, a
+        struct assignment, which СИ makes a loop on registers. A var
+        parameter can point into the caller's pg (funDef passes &pg.v27), so
+        the body works on a copy and the result goes out after pg is back."""
+        self.glob_lines[0:0] = ['struct pstate {'] + ['  ' + l for l in self.pstate] + \
+            ['} pg;                            /* programme\'s frame */']
+        ps = pinfo['params']
+        sets, outs, keep = [], [], []
+        for (_, cn, ty, var) in ps:
+            if var:
+                keep.append(f'  {self.ctype(ty)}{cn}0;')
+                sets.append(f'  {cn}0 = *{cn};\n  pg.{cn} = &{cn}0;')
+                outs.append(f'  *{cn} = {cn}0;')
+            else:
+                sets.append(f'  pg.{cn} = {cn};')
+        body_fn = f'void {HOIST_BODY}(void)\n{{\n' + body.lstrip()[1:].lstrip('\n')
+        wrap = (self.proto(pinfo) + '\n{\n  struct pstate sv;\n' + '\n'.join(keep) + '\n'
+                '  sv = pg;\n' + '\n'.join(sets) + f'\n  {HOIST_BODY}();\n  pg = sv;\n'
+                + '\n'.join(outs) + '\n}')
+        return body_fn + '\n' + wrap
 
     def indent(self, text):
         return '\n'.join(('  ' + l) if l else l for l in text.split('\n'))
@@ -1479,6 +1518,10 @@ class P2C:
                 enc = e
             res.append(rest)
         return ''.join(res)
+
+
+HOIST = norm('programme')    # the routine everything is nested in
+HOIST_BODY = 'pgbody'
 
 
 def path_uses(s, wp):

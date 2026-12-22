@@ -165,6 +165,16 @@ Write Git commit subjects in the past tense.
   Монитор has the same bug (`e := [3, 0, inner(7), 5]` with `q@ := [v, 1,
   nil]` in inner gives e.iv = 0). Compute such elements into variables
   first.
+- In cc.c nothing is nested in `programme` (p2c's `hoisted`, 2026-12-22):
+  its locals and parameters are the fields of the global `struct pstate
+  pg`, declared before the other globals for short addresses, its routines
+  and their prototypes are at file scope, and `programme` is a wrapper that
+  keeps its caller's pg in a local (`sv = pg; pgbody(); pg = sv;`, two
+  struct copies, loops of 5 instructions a word on М12, М16, М15) and runs
+  the body on a copy of its var parameter, which can point into the
+  caller's pg. Every function of cc.c is a level lower: 105 words smaller,
+  40K instructions more on the test compile (the copies, 2 x 32 words a C
+  function). The asm of inverse and putConst addresses level-2 frames.
 - `code(...)` blocks address frames by nesting level (`4СЧ3` in `getId`), so
   keep those routines at the same depth.
 - The level-1 frame (C globals) lies where the translator was, so the
@@ -318,7 +328,8 @@ Write Git commit subjects in the past tense.
   ccfix now writes it in asm with cv stored past the end as a sentinel, so
   that `5 КЦ` steps the address with no count: 4 instructions an entry
   (33.89M in all; putConst 0.99M against the Pascal build's 1.21M). The asm
-  reads i at frame word 3:10, so putConst's parameters must stay as they are.
+  reads i at frame word 2:10 (3:10 while putConst was nested in programme),
+  so putConst's parameters must stay as they are.
   On 2026-12-18, with ZSV/ZRS (26 instructions a call) replaced by one ВМ
   and one ИК/ПА pair a register (3 to 9), the self-compiled compiler took
   29.57M against the Pascal-built one's 29.07M (31.83M before).
