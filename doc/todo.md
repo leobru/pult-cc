@@ -36,10 +36,15 @@ what СИ does now, and how it would go.
    reused after the block (blockStatement, exitScope; tests/c/39_scope).
 8. Done 2026-12-17: **several declarators with prototypes in one
    declaration**, `void a(int), b(int);`, `int v, f(int);` (declRun).
-   A prototype inside a top-level function declares a function nested in
-   it, defined further on (СИ's own source has such forward declarations);
-   since 2026-12-21 one inside a nested function is an error, ОПИС=30
-   (tests/c/99_innerproto). ccom: always an external routine.
+   A prototype inside a function declares a function of that function's
+   level, defined further on: cc.c needs this, as all of the compiler is
+   nested in `programme`, whose 16 forward declarations p2c writes so.
+   ccom (and C) make it the file's function. Not worth doing (tried on
+   2026-12-21): the file's functions from prototypes in functions, with
+   GNU C's `auto` for the nested ones, cost 175 words of the C-built
+   compiler and 178 of the Pascal-built one, and the C-built one no longer
+   fit (K9: its stack overwrote НАБЛ's cells; K10: the INPUT buffer).
+   Refusing prototypes in nested functions alone (ОПИС=30) cost 5 words.
 9. **`_Static_assert(c, "msg")`** (staticAssert). Small.
 
 ## 2. Types and expressions
