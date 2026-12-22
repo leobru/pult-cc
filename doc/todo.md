@@ -22,7 +22,10 @@ what СИ does now, and how it would go.
    is a global word under a local name; `static` at file scope changes
    nothing in a one-file program; `extern` declares and a later definition
    completes it; an unsized `extern` array; `extern` in a function names
-   the file's variable. СИ: neither keyword.
+   the file's variable. Done 2026-12-22: `static`, as ccom's (one
+   high-water mark, gTop, for the globals and the statics, addressed
+   through М1; tests/c/62_static), but its initializer is a constant or a
+   string, stored by the start-up, as СИ has no data image. Left: `extern`.
 4. **`const`, `volatile`, `_Noreturn` read and dropped** (`const`). Cheap;
    it lets header-style code through.
 5. Done 2026-12-20: **hex literals `0x...`**; an octal or hex literal with

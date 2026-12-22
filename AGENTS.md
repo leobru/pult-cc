@@ -66,6 +66,12 @@ Write Git commit subjects in the past tense.
   АДСИС's writers, a shim at 74715 for files) and INTEGER rewritten with
   a reciprocal multiply took 26K off that. ccfix breaks lines of cc.c longer than 500 characters at a space
   outside literals; keep cc.pas's lines under 512 too.
+- `% static in F` after a level-1 declaration of cc.pas makes p2c declare
+  it a `static` of routine F; `tools/globuse.py` lists the globals of cc.c
+  that one function alone uses. A static's words come after all the
+  globals, past 07777, so a scalar used often costs an `ИА` at each use
+  (stM, stA, stLog of dump: 28 words, 11K instructions); only arrays are
+  moved.
 - `tools/adscov.py COV... [--free RANGES]`: the words of page 36 that ran,
   from dispak --coverage maps (how the freed ranges were found).
 - `tests/pascal/*.pas`, `tests/c/*.c` with `.expected`: program output
@@ -215,7 +221,12 @@ Write Git commit subjects in the past tense.
   `/*=K9*/`): with 8K its stack ran through page 27, 80 words short of
   НАБЛ's cells at 57760-57777; overwritten, a program can no longer load
   СИАДС («СТОИТ МЛ»). So its heap must end above 057777, and the part in
-  that page stay unused. `tools/heapuse.py [SRC.c]` measures the fullest point while compiling
+  that page stay unused. The heap starts at ДХ plus the globals (012473
+  words on 2026-12-22), and until then it ended below 057760: the cells
+  survived only inside the level-1 programme frame's caseL/caseK, which
+  the stack reserved but did not write, and 100 more words of code broke
+  it. With those arrays global the heap ends near 060600, and the stack
+  has to stay below 066000, where ПАСК lies during the compile. `tools/heapuse.py [SRC.c]` measures the fullest point while compiling
   SRC (default cc.c) with an instrumented copy of cc.pas, and what is live
   there by NEW site: before that, on 2026-12-15, 7140 of 9216 words used, 2076 left
   (480 before pointer types were shared and the unused words of

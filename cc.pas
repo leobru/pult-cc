@@ -7,7 +7,7 @@ all1=7777777777777777T;            % every bit of the word, as pas2c's all1 = ~0
 label='label';for='for';while='while';do='do';if='if';else='else';goto='goto';
 in='in';case='case';end='end';
 % C keywords, truncated to 6 characters like every identifier
-kregis='regist';kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
+kregis='regist';kstati='static';kint='int';kchar='char';kvoid='void';kstruc='struct';ktyped='typede';kret='return';
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
 kenum='enum';kasm='asm';kunion='union';kunsig='unsign';kfloat='float';kdoubl='double';
 % token codes kept in prev for the multi-character operators and the braces
@@ -132,11 +132,23 @@ _var
    boolType, intType, realType, charType, alfaType, mainId:idptr;
    gInit:pInst;
    bytes:bool;                                  % the byte helpers are needed
+   % the globals' frame words, which static locals take too (gTop), and the
+   % values the start-up stores in them: a string into gsZ chars, or a
+   % constant (gsZ = 0); not types, which a static's function's heap held
+   gTop:alfa;
+   gsN:int; gsD, gsS: _array [1..32] _of alfa; gsZ: _array [1..32] _of int;
+   % the cases of the switches being compiled, the innermost last (from
+   % swBase+1), a nested function's above its parent's: not in programme's
+   % frame, 400 words a level of the stack
+   caseN:int;
+   caseL: _array [1..200] _of alfa;             % static in stmt
+   caseK: _array [1..200] _of int;              % static in stmt
    ivUns:bool;                                  % a tkInt with a bit above an int's 41: unsigned
    litEnc:int;                                  % literals: 0 ITM, 1 GOST
    labN, labB:int;                              % goto labels of the functions, those
                                                 % of the innermost above labB:
-   labNm, labA: _array [1..32] _of alfa;        % name, autocode label,
+   labNm: _array [1..32] _of alfa;              % name,
+   labA: _array [1..32] _of alfa;               % static in labRef: autocode label,
    labD: _array [1..32] _of bool;               % defined
    exitLab:alfa;                                % the end of main, for exit()
    heapUse:bool;                                % malloc is called: a heap at start
@@ -271,11 +283,8 @@ v2L, v25:idptr;
 % after funDef, whether it read a prototype
 hiB:int; dSeen, protoD:bool;
 % switch statements: case labels, constants and values of the open switches
-caseN, swBase:int; swDef:alfa;
-caseL: _array [1..200] _of alfa;
-caseK: _array [1..200] _of int;
+swBase:int; swDef:alfa;
 % initializers of global char arrays: destination, source, type
-gsN:int; gsD, gsS: _array [1..32] _of alfa; gsT: _array [1..32] _of idptr;
 (*=c+*)
 _function inverse(i:int):int;                   % for division by a constant
 _var v31:int;v32,v33:real;
@@ -726,7 +735,7 @@ _( (* init *)
  curRec := _NIL;
  gInit := _NIL;
  mainId := _NIL;
- bytes := F;
+ bytes := F; caseN := 0;
  alfaType := _NIL;
  realType := _NIL;
  setType := _NIL;
@@ -3600,7 +3609,7 @@ _( (* stmt *)
    _);
    _if prev = semi _then _( getT; exit _);
  _);
- _if isSpec _then _( decl; exit _);
+ _if isSpec | ((tokKind = tkIdent) & (tok = kstati)) _then _( decl; exit _);
  _if tokKind = tkIdent _then _(                 % name: a label
    skipB;
    _if input@ = colon _then _(
@@ -4069,14 +4078,16 @@ _var skip, sb, sc:alfa; pn, r, cf, r1, pu:int; p1, sm:idptr; _(
  getT;
  _);
 (*=c- L 3 *) _proced decl(* *)+
-_var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr; more:bool;
+_var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr; more, st:bool; b:alfa;
 (*=c+*)
 (* L 4 *) _proced addVar;
  _(
  _if old # _NIL _then prErr(sOPIS, 1);
  _if t2 = _NIL _then _( prErr(sOPIS, 2); t2 := intType _);
+ _if st | (level = '1') _then _( b := v2B; v2B := gTop _);    % a global word
  new(v; off);                                   % no trace: 7 words
  v@ := [nm, level, idTable[h], _NIL, cVar, t2, v2B];
+ _if st _then v@.lev := '1';
  lastVar := v;
  idTable[h] := v;
  alfAdd(v2B, t2@.sz);
@@ -4090,20 +4101,30 @@ _var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr; more:bool;
      _);
      e1 := [ek1, v@.off, level, t2, _NIL, 0];
      e2 := [ek1, tok, O, t2, _NIL, 0];
-     _if level = '1' _then _(
+     _if v@.lev = '1' _then _(
        _if gsN = 32 _then sysErr(25);
        gsN := gsN+1;
        gsD[gsN] := v@.off;
        gsS[gsN] := tok;
-       gsT[gsN] := t2;
+       gsZ[gsN] := t2@.rng@.hi+1;              % its length
      _) _else _( setAUInt; P13734(e1, e2) _);
      getT;
+     _if v@.lev = '1' _then _( gTop := v2B; v2B := b _);
      exit
    _);
    doExpr(e2);
    toInt(e2);
    e1 := [ek1, v@.off, level, t2, _NIL, 0];
-   _if level = '1' _then _(
+   _if st _then _(                              % once, at the start: a constant
+     _if (e2.ek # ekCONST) | (e2.in # _NIL) | (t2@.k = kArr) _then prErr(sOPIS, 30)
+     _else _(
+       _if gsN = 32 _then sysErr(25);
+       gsN := gsN+1;
+       gsD[gsN] := v@.off;
+       gsS[gsN] := e2.off;
+       gsZ[gsN] := 0;
+     _)
+   _) _else _if level = '1' _then _(
      load(e2);
      e1.in := e2.in;
      form2(fCMD, e1, ATX);
@@ -4114,7 +4135,8 @@ _var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr; more:bool;
      P13734(e1, e2);
      lastInit := true;                          % the value is still in A
    _)
- _)
+ _);
+ _if v@.lev = '1' _then _( gTop := v2B; v2B := b _)
  _);
 _(
  dSeen := true;
@@ -4129,6 +4151,8 @@ _(
    need(semi);
    exit
  _);
+ st := (tokKind = tkIdent) & (tok = kstati);                                  % static: a global word, unless
+ _if st _then _( getT; st := level # '1' _);    % in the file, where it is one
  spec(bt);
  _if (tokKind = tk0) & (prev = semi) _then _( getT; exit _);
  declr(bt, nm, t2, h, old);
@@ -4274,18 +4298,19 @@ _( (* programme *)
  v2V := O;
  v2T := O;
  hiB := 0;
- caseN := 0;
  swBase := -1;
- gsN := 0;
  curAU := 1;
  _if level = '1' _then _(
+   gsN := 0;
+   gTop := v2B;
    setup(scopeM);
    sharePtr(intType); sharePtr(charType); sharePtr(alfaType);    % int *, char *,
    sharePtr(realType); sharePtr(_NIL);          % unsigned *, double *, void *
    _while (tokKind # tk0) | (prev # eofc) _do _(
-     _if isSpec | ((tokKind = tkWord) & (tok = ktyped)) _then decl
+     _if isSpec | ((tokKind = tkWord) & (tok = ktyped)) | (tok = kstati) _then decl
      _else _( prErr(block, 1); skipSt _)
    _);
+   v2B := gTop;
    _if fwdProcList # intType _then prErr(block, 23);
    _if mainId = _NIL _then prErr(block, 24);
  _);
@@ -4315,9 +4340,12 @@ _( (* programme *)
      putSep;
    _);
    v2D := 1;
-   _while v2D <= gsN _do _(                     % global char arrays from strings
-     e1 := [ek1, gsD[v2D], level, gsT[v2D], _NIL, 0];
-     e2 := [ek1, gsS[v2D], O, gsT[v2D], _NIL, 0];
+   _while v2D <= gsN _do _(                     % strings and statics' constants
+     obj1 := intType;
+     _if gsZ[v2D] # 0 _then obj1 := mkArr(charType, gsZ[v2D]);
+     e1 := [ek1, gsD[v2D], level, obj1, _NIL, 0];
+     e2 := [ek1, gsS[v2D], O, obj1, _NIL, 0];
+     _if gsZ[v2D] = 0 _then e2.ek := ekCONST;
      P13734(e1, e2);
      v2D := v2D+1;
    _);

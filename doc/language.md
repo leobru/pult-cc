@@ -149,6 +149,11 @@ A source with a directive goes through СИПРЕП first (doc/driver.md).
   enums share this one name space. Errors: ОПИС=1 (a second body for a tag
   in the same scope), 5 (neither a tag nor a body), 6 (an undefined enum
   tag, or a member's type that is not a type name).
+- `static` in a function makes a variable a global word under a local
+  name: its words follow the globals declared so far, and it starts as 0
+  or as its initializer, a constant or, for a `char` array, a string,
+  which the program's start-up stores (anything else: ОПИС=30). At file
+  scope `static` changes nothing.
 - Parameters are passed by value and must be one word.
 - Nested functions, as in Pascal-autocode (and the GNU C extension): a
   function may be defined inside a function body, two deep at most: a

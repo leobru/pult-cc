@@ -20,6 +20,7 @@ enum {
   kcase = 'case',
   end = 'end',
   kregis = 'regist',
+  kstati = 'static',
   kint = 'int',
   kchar = 'char',
   kvoid = 'void',
@@ -384,12 +385,17 @@ struct ident *alfaType;
 struct ident *mainId;
 struct inst *gInit;
 int bytes;
+unsigned gTop;
+int gsN;
+unsigned gsD[32];
+unsigned gsS[32];
+int gsZ[32];
+int caseN;
 int ivUns;
 int litEnc;
 int labN;
 int labB;
 unsigned labNm[32];
-unsigned labA[32];
 int labD[32];
 unsigned exitLab;
 int heapUse;
@@ -548,15 +554,8 @@ void programme(unsigned *a21, struct ident **a22)
   int hiB;
   int dSeen;
   int protoD;
-  int caseN;
   int swBase;
   unsigned swDef;
-  unsigned caseL[200];
-  int caseK[200];
-  int gsN;
-  unsigned gsD[32];
-  unsigned gsS[32];
-  struct ident *gsT[32];
   void flush(void);
   void cmd(int a31, unsigned a32);
   void doExpr(struct expr *e);
@@ -1311,6 +1310,7 @@ void programme(unsigned *a21, struct ident **a22)
     gInit = 0;
     mainId = 0;
     bytes = F;
+    caseN = 0;
     alfaType = 0;
     realType = 0;
     setType = 0;
@@ -6503,6 +6503,7 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void labRef(unsigned nm, unsigned *lab, int def)
   {
+    static unsigned labA[32];
     int i;
     i = labB + 1;
     while (((i <= labN)) && ((labNm[i - 1] != nm)))
@@ -6540,6 +6541,8 @@ void programme(unsigned *a21, struct ident **a22)
   }
   void stmt(void)
   {
+    static unsigned caseL[200];
+    static int caseK[200];
     struct expr e1;
     struct expr e2;
     unsigned l1;
@@ -6676,7 +6679,7 @@ void programme(unsigned *a21, struct ident **a22)
             return;
           }
       }
-    if (isSpec())
+    if (isSpec() || ((((tokKind == tkIdent)) && ((tok == kstati)))))
       {
         decl();
         return;
@@ -7476,6 +7479,8 @@ void programme(unsigned *a21, struct ident **a22)
     struct expr e1;
     struct expr e2;
     int more;
+    int st;
+    unsigned b;
     void addVar(void)
     {
       if (old != 0)
@@ -7485,6 +7490,12 @@ void programme(unsigned *a21, struct ident **a22)
           prErr(sOPIS, 2);
           t2 = intType;
         }
+      if (st || ((level == '1')))
+        {
+          b = v2B;
+          v2B = gTop;
+        }
+      /* a global word */
       v = (struct ident *)malloc(7);
       /* no trace: 7 words */
       {
@@ -7497,6 +7508,8 @@ void programme(unsigned *a21, struct ident **a22)
         rp->sz = t2;
         rp->k = v2B;
       }
+      if (st)
+        v->lev = '1';
       lastVar = v;
       idTable[h] = v;
       alfAdd(&v2B, t2->sz);
@@ -7528,14 +7541,14 @@ void programme(unsigned *a21, struct ident **a22)
                 e2.in = 0;
                 e2.inv = 0;
               }
-              if (level == '1')
+              if (v->lev == '1')
                 {
                   if (gsN == 32)
                     sysErr(25);
                   gsN = gsN + 1;
                   gsD[gsN - 1] = v->off;
                   gsS[gsN - 1] = tok;
-                  gsT[gsN - 1] = t2;
+                  gsZ[gsN - 1] = t2->rng->hi + 1;
                 }
               else
                 {
@@ -7543,6 +7556,11 @@ void programme(unsigned *a21, struct ident **a22)
                   P13734(&e1, &e2);
                 }
               getT();
+              if (v->lev == '1')
+                {
+                  gTop = v2B;
+                  v2B = b;
+                }
               return;
             }
           doExpr(&e2);
@@ -7555,20 +7573,41 @@ void programme(unsigned *a21, struct ident **a22)
             e1.in = 0;
             e1.inv = 0;
           }
-          if (level == '1')
+          if (st)
             {
-              load(&e2);
-              e1.in = e2.in;
-              form2(fCMD, &e1, atx);
-              append(gInit, &e1.in);
-              gInit = e1.in;
+              /* once, at the start: a constant */
+              if ((((e2.ek != ekCONST)) || ((e2.in != 0))) || ((t2->k == kArr)))
+                prErr(sOPIS, 30);
+              else
+                {
+                  if (gsN == 32)
+                    sysErr(25);
+                  gsN = gsN + 1;
+                  gsD[gsN - 1] = v->off;
+                  gsS[gsN - 1] = e2.off;
+                  gsZ[gsN - 1] = 0;
+                }
             }
           else
-            {
-              setAUInt();
-              P13734(&e1, &e2);
-              lastInit = 1;
-            }
+            if (level == '1')
+              {
+                load(&e2);
+                e1.in = e2.in;
+                form2(fCMD, &e1, atx);
+                append(gInit, &e1.in);
+                gInit = e1.in;
+              }
+            else
+              {
+                setAUInt();
+                P13734(&e1, &e2);
+                lastInit = 1;
+              }
+        }
+      if (v->lev == '1')
+        {
+          gTop = v2B;
+          v2B = b;
         }
     }
     dSeen = 1;
@@ -7594,6 +7633,14 @@ void programme(unsigned *a21, struct ident **a22)
         need(semi);
         return;
       }
+    st = ((tokKind == tkIdent)) && ((tok == kstati));
+    /* static: a global word, unless */
+    if (st)
+      {
+        getT();
+        st = level != '1';
+      }
+    /* in the file, where it is one */
     spec(&bt);
     if (((tokKind == tk0)) && ((prev == semi)))
       {
@@ -7798,12 +7845,12 @@ void programme(unsigned *a21, struct ident **a22)
   v2V = O;
   v2T = O;
   hiB = 0;
-  caseN = 0;
   swBase = -1;
-  gsN = 0;
   curAU = 1;
   if (level == '1')
     {
+      gsN = 0;
+      gTop = v2B;
       scopeM = mark();
       sharePtr(intType);
       sharePtr(charType);
@@ -7814,7 +7861,7 @@ void programme(unsigned *a21, struct ident **a22)
       /* unsigned *, double *, void * */
       while (((tokKind != tk0)) || ((prev != eofc)))
         {
-          if (isSpec() || ((((tokKind == tkWord)) && ((tok == ktyped)))))
+          if ((isSpec() || ((((tokKind == tkWord)) && ((tok == ktyped))))) || ((tok == kstati)))
             decl();
           else
             {
@@ -7822,6 +7869,7 @@ void programme(unsigned *a21, struct ident **a22)
               skipSt();
             }
         }
+      v2B = gTop;
       if (fwdProcList != intType)
         prErr(block, 23);
       if (mainId == 0)
@@ -7858,12 +7906,15 @@ void programme(unsigned *a21, struct ident **a22)
       v2D = 1;
       while (v2D <= gsN)
         {
-          /* global char arrays from strings */
+          /* strings and statics' constants */
+          obj1 = intType;
+          if (gsZ[v2D - 1] != 0)
+            obj1 = mkArr(charType, gsZ[v2D - 1]);
           {
             e1.ek = ek1;
             e1.off = gsD[v2D - 1];
             e1.reg = level;
-            e1.ty = gsT[v2D - 1];
+            e1.ty = obj1;
             e1.in = 0;
             e1.inv = 0;
           }
@@ -7871,10 +7922,12 @@ void programme(unsigned *a21, struct ident **a22)
             e2.ek = ek1;
             e2.off = gsS[v2D - 1];
             e2.reg = O;
-            e2.ty = gsT[v2D - 1];
+            e2.ty = obj1;
             e2.in = 0;
             e2.inv = 0;
           }
+          if (gsZ[v2D - 1] == 0)
+            e2.ek = ekCONST;
           P13734(&e1, &e2);
           v2D = v2D + 1;
         }

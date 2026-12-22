@@ -196,6 +196,7 @@ class P2C:
         self.enum_lines = []      # (enc or None, text)
         self.type_lines = []
         self.glob_lines = []
+        self.statics = {}               # routine name: the static declarations it takes
         self.protos = []
         self.funcs = []           # finished function texts
         self.procs = {}           # norm -> dict(cname, params=[(norm, cname, type, var)], ret)
@@ -553,12 +554,22 @@ class P2C:
                 names.append(self.next().v)
             self.expect_op(':')
             ty = self.type_expr()
+            owner = None
             if self.isop(';'):
-                self.next()
+                semi = self.next()
+                # a global that one routine alone uses: `% static in NAME`
+                # on its line makes it a static of NAME (tools/globuse.py)
+                tk = self.t[self.i]
+                m = re.match(r'static in (\w+)', tk.v) if tk.k == 'com' and tk.line == semi.line else None
+                if m and level == 1:
+                    owner = norm(m.group(1))
             for nm in names:
                 if level == 1:
                     cname = self.fresh(nm)
-                    self.glob_lines.append(self.decl(ty, cname) + ';')
+                    if owner:
+                        self.statics.setdefault(owner, []).append('static ' + self.decl(ty, cname) + ';')
+                    else:
+                        self.glob_lines.append(self.decl(ty, cname) + ';')
                     self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
                 else:
                     cname = nm if norm(nm) not in C_RESERVED else 'k' + nm
@@ -601,8 +612,8 @@ class P2C:
         if forward:
             return
         # body
-        info = dict(pname=pinfo['cname'], locals=[], level=level, protos=[], nested=[],
-                    ret=pinfo['ret'], nm=nm)
+        info = dict(pname=pinfo['cname'], locals=list(self.statics.pop(nm, [])), level=level,
+                    protos=[], nested=[], ret=pinfo['ret'], nm=nm)
         outer_procs = len(self.scope_procs)
         sc = {}
         for (pn, cn, ty, var) in pinfo['params']:
