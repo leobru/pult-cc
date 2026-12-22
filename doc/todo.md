@@ -36,8 +36,10 @@ what СИ does now, and how it would go.
    reused after the block (blockStatement, exitScope; tests/c/39_scope).
 8. Done 2026-12-17: **several declarators with prototypes in one
    declaration**, `void a(int), b(int);`, `int v, f(int);` (declRun).
-   Left: a prototype inside a function still declares a function of its
-   level, not the file's (ccom: an external routine).
+   A prototype inside a top-level function declares a function nested in
+   it, defined further on (СИ's own source has such forward declarations);
+   since 2026-12-21 one inside a nested function is an error, ОПИС=30
+   (tests/c/99_innerproto). ccom: always an external routine.
 9. **`_Static_assert(c, "msg")`** (staticAssert). Small.
 
 ## 2. Types and expressions
@@ -95,12 +97,15 @@ what СИ does now, and how it would go.
     - Done 2026-12-21: `p[i]` is `ИК i; r СЧ`, and any word pointer may be
       one (`int *` too; not `char *`, `void *` or a function pointer; index,
       isWPtr; tests/c/57_regword).
-    - Not worth it: pinned to `&x`, the register loaded with x's address
-      directly (`r ПА x`), and `p++` as one `СА`. While СИ keeps the frame
-      word current each saves one instruction, and cc.c has no such place.
-      Without that word (ccom has none; `&p` is an error there) each
-      assignment to p would save its `ЗЧ`, 19K instructions in cc.c, but a
-      nested function reads its parent's `p` from it.
+    - Branch `regword` (2026-12-21, kept apart from main): no frame word
+      for a register pointer, as ccom; `p++` is one `СА`, `p = &x` one
+      `ПА`; a nested function that names the pointer keeps its word current.
+      It makes user loops 2–3 instructions shorter per iteration but the
+      compiler 158 words larger and 0.1% faster, so it is not merged.
+    - Done 2026-12-21 on main: `&p` of a register pointer is an error
+      (ВЫР=17), and so is assigning an outer function's register pointer
+      from a nested one (ВЫР=19), whose register would keep the old value
+      (tests/c/99_regadr, 99_regasg).
     - Done 2026-12-17: a formal may be one, `f(register T *p)`, pinned on
       entry (tests/c/38_regparm); p2c declares heavily used var record
       parameters and record pointers passed by value so.
