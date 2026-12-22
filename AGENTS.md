@@ -80,7 +80,9 @@ Write Git commit subjects in the past tense.
   АИТМ reads the linking loader from drum unit 010 zone 014
   (0010000000100014), where nothing is (АВОСТ 024), not from physical drum
   21 as re-aitm's 0406-0414 copy; the fake translator writes zagr there
-  first. The stock ПУЛЬТ job has no unit 067. ПАСК still says «БЫЛИ
+  first. pult.b6 orders no unit 067, but that is only our launcher: each
+  user could start ПУЛЬТ with the volumes they wanted, 067 included, so a
+  library on 067 needs no workaround. ПАСК still says «БЫЛИ
   ОШИБКИ В АВТОКОД ПРОГРАММЕ», since М3 is not 66005 after ЗАВЕР.
 - `tools/adscov.py COV... [--free RANGES]`: the words of page 36 that ran,
   from dispak --coverage maps (how the freed ranges were found).
