@@ -1052,6 +1052,7 @@ void L4225(int a31)
 void cmd(int a31, unsigned a32)
 {
   unsigned v31;
+  int i;
   /* R ПВ f; ПБ T: R ПА T; ПБ f, but not under modeX (base-relative code */
   /* for separate compilation), where T needs the base in M10 and f may not */
   if ((((a31 == cGOTO)) && ((holdA != O))) && (!modeX))
@@ -1149,25 +1150,39 @@ void cmd(int a31, unsigned a32)
     break;
   case cCOPY:
     {
+      /* a32+1 words from М12 to М14: through the stack, М17 for the while */
+      /* (kept in М16), so that a word is 3 instructions (ИА, СМ, КЦ), not 5; */
+      /* СМ puts A at М17 and loads the next word; the last loads the word */
+      /* after the source, which nothing uses */
       { ГГ('15ПА-'); ГГ(a32); }
+      putSep();
+      ГГ('17ПИ16');
+      putSep();
+      ГГ('14ПИ17');
+      putSep();
+      ГГ('12ИА');
+      putSep();
+      { ГГ('15СЧ'); ГГ(a32); }
       putSep();
       v31 = tnl();
       metka(v31);
-      putstr("12ИА=15СЧ");
-      ГГ(a32);
-      putstr(",16ИА=15ЗЧ");
+      i = mapai(a32);
+      a32 = mapia(i + 1);
+      putstr("12ИА=15СМ");
       ГГ(a32);
       putchar(icomma);
       if (modeX)
         {
           putstr("10ИА=15КЦ");
           ГГ(v31);
-          putchar(icomma);
+          putstr(",16ПИ17=,");
           return;
         }
       else
         {
           { ГГ('15КЦ'); ГГ(v31); }
+          putSep();
+          ГГ('16ПИ17');
         }
     }
     break;
@@ -3990,7 +4005,7 @@ void P13734(register struct expr *a31, struct expr *a32)
       v31 = v31 - 1;
       v32 = mapia(v31);
       form2(fSETREG, a32, '12');
-      form2(fSETREG, a31, '16');
+      form2(fSETREG, a31, '14');
       cmd(cCOPY, v32);
     }
 }

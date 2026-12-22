@@ -183,7 +183,7 @@ Write Git commit subjects in the past tense.
   and their prototypes are at file scope, and `programme` is a wrapper
   around `pgbody`. For a C function (called from funDef, `level > '1'`) it
   keeps its caller's `pg.s` in a local, `struct psave`, by two struct
-  copies (loops of 5 instructions a word on М12, М16, М15); not for the
+  copies (loops of 3 instructions a word, below); not for the
   file. pg.s holds the 15 fields a nested programme must leave as they
   were (p2c's PSAVE, from `tools/pglive.py`, which lists the functions
   using each field and whether they reach funDef); the rest are written
@@ -192,6 +192,13 @@ Write Git commit subjects in the past tense.
   function of cc.c is a level lower: 95 words smaller, 14K instructions
   more on the test compile (32 words copied with all of pg: 40K). The asm
   of inverse and putConst addresses level-2 frames.
+- A struct assignment (P13734, cmd(cCOPY)) copies through the stack:
+  М12 the source, М17 the destination for the while (kept in М16, set
+  from М14), the first word loaded, then `12 ИА; 15 СМ n; 15 КЦ` a word
+  (3 instructions, 5 with two ИА before, 2026-12-22): 10+3n against
+  5+5n. The last СМ reads the word after the source. 66 words of cc.c
+  (31 copies), 22 of cc.pas's code; on the test compile pg's copies took
+  8K and expr's 2K fewer, but writing the longer text cost as much.
 - `code(...)` blocks address frames by nesting level (`4СЧ3` in `getId`), so
   keep those routines at the same depth.
 - The level-1 frame (C globals) lies where the translator was, so the

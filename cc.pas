@@ -600,7 +600,7 @@ _var v31:alfa; v32:idptr; na:int; (*=c+*) _(
  _);
 (*=c- L 3 *) _proced cmd(* a31:int; a32:alfa *)+
 _label 4412, 4424, 4431;
-_var v31:alfa; (*=c+*) _(
+_var v31:alfa; i:int; (*=c+*) _(
  % R ПВ f; ПБ T: R ПА T; ПБ f, but not under modeX (base-relative code
  % for separate compilation), where T needs the base in M10 and f may not
  _if (a31 = cGOTO) & (holdA # O) & ~modeX _then _(
@@ -659,11 +659,18 @@ _);
 _);
 13: _goto 4431;
 cCOPY: _(
- ГГ('15ПА-', a32); putSep; TNL(v31); metka(v31);
- write('12ИА=15СЧ'); ГГ(a32); write(',16ИА=15ЗЧ'); ГГ(a32);
+ % a32+1 words from М12 to М14: through the stack, М17 for the while
+ % (kept in М16), so that a word is 3 instructions (ИА, СМ, КЦ), not 5;
+ % СМ puts A at М17 and loads the next word; the last loads the word
+ % after the source, which nothing uses
+ ГГ('15ПА-', a32); putSep; ГГ('17ПИ16'); putSep; ГГ('14ПИ17'); putSep;
+ ГГ('12ИА'); putSep; ГГ('15СЧ', a32); putSep;
+ TNL(v31); metka(v31);
+ mapai(a32, i); mapia(i+1, a32);
+ write('12ИА=15СМ'); ГГ(a32);
  write(icomma);
- _if modeX _then _( write('10ИА=15КЦ'); ГГ(v31); write(icomma); exit _)
- _else _( ГГ('15КЦ', v31); _)
+ _if modeX _then _( write('10ИА=15КЦ'); ГГ(v31); write(',16ПИ17=,'); exit _)
+ _else _( ГГ('15КЦ', v31); putSep; ГГ('16ПИ17'); _)
 _)
 _end;
  putSep;
@@ -2094,7 +2101,7 @@ _var v31:int; v32:alfa; v33, v34:pinst; _(
   v31 := v31-1;
   mapia(v31, v32);
   form2(fSETREG, a32, '12');
-  form2(fSETREG, a31, '16');
+  form2(fSETREG, a31, '14');
   cmd(cCOPY, v32);                               % multi-word copy
  _)
 _);
