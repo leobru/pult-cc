@@ -24,6 +24,7 @@ FIXME. Done mechanically:
 code(...) becomes asm("...") and x := ; after other code a FIXME.
 """
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -186,8 +187,16 @@ INT, CHAR, BOOL, ALFA, REAL = (T(k) for k in ('int', 'char', 'bool', 'alfa', 're
 
 
 class P2C:
-    def __init__(self, toks):
+    def __init__(self, toks, share=None):
         self.t = toks
+        # routines nested in another (but programme, hoisted()) go to file
+        # scope too, taking what they use of their parent's frame as var
+        # parameters (OUTER); share is the first pass's answer, name -> [the
+        # parent's names], with what the siblings they call need
+        self.share = share
+        self.uses = {}            # first pass: nested routine -> its parent's names it uses
+        self.calls = {}           # first pass: nested routine -> the routines it calls
+        self.rstack = []          # the routines being translated, a scope each
         self.i = 0
         self.types = {norm(k): v for k, v in (('integer', INT), ('int', INT), ('char', CHAR),
                                                 ('boolean', BOOL), ('bool', BOOL),
@@ -199,11 +208,14 @@ class P2C:
         self.statics = {}               # routine name: the static declarations it takes
         self.pstate = []                # the fields of pg (hoisted)
         self.psave = []                 # those of pg.s
+        self.sglobs = []                # SHARED variables, after pg
         self.protos = []
         self.funcs = []           # finished function texts
         self.procs = {}           # norm -> dict(cname, params=[(norm, cname, type, var)], ret)
         self.scopes = [{}]        # norm -> dict(cname, type, var, arr)
         self.used_names = set(BUILTINS)
+        self.fn_names = set()     # norm() of the C functions' names
+        self.protod = set()       # parents of moved routines, given a prototype
         self.out_enc = 1
         self.withs = []
         self.cur = None           # current routine info
@@ -264,7 +276,7 @@ class P2C:
         if norm(base) in C_RESERVED:
             base = 'k' + base
         cand, k = base, 0
-        while norm(cand) in self.used_names:
+        while norm(cand) in self.used_names or norm(cand) in self.fn_names:
             k += 1
             cand = (base[:5 - len(str(k))] if len(base) > 5 - len(str(k)) else base) + 'Ж' + str(k)
         self.used_names.add(norm(cand))
@@ -272,10 +284,20 @@ class P2C:
 
     def lookup(self, name):
         nm = norm(name)
-        for sc in reversed(self.scopes):
-            if nm in sc:
-                return sc[nm]
+        for k in range(len(self.scopes) - 1, -1, -1):
+            if nm in self.scopes[k]:
+                if self.share is None and 1 <= k < len(self.scopes) - 1 and self.nested_out() \
+                        and not self.scopes[k][nm]['cname'].startswith('pg.') \
+                        and not self.scopes[k][nm].get('static'):
+                    self.uses.setdefault(self.cur['nm'], set()).add(nm)
+                return self.scopes[k][nm]
         return None
+
+    def nested_out(self, info=None):
+        """Is the routine a nested one that goes to file scope?"""
+        info = info or self.cur
+        return info is not None and info.get('parent') is not None and \
+            not info['parent'].get('hoist') and info['nm'] not in KEEP
 
     # -- literals
     def lit(self, tok, want=None):
@@ -575,11 +597,15 @@ class P2C:
                     self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
                 else:
                     cname = nm if norm(nm) not in C_RESERVED else 'k' + nm
+                    st = norm(nm) in SHARED.get(info['nm'], ())
                     if info.get('hoist'):
                         cname = self.pfield(norm(nm), self.decl(ty, cname) + ';', cname)
+                    elif st:                         # see SHARED
+                        cname = self.fresh(cname)
+                        self.sglobs.append(self.decl(ty, cname) + ';')
                     else:
                         info['locals'].append(self.decl(ty, cname) + ';')
-                    self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False)
+                    self.scopes[-1][norm(nm)] = dict(cname=cname, type=ty, var=False, static=st)
 
     def routine(self, level):
         kind = self.next().v
@@ -609,17 +635,32 @@ class P2C:
             pinfo = self.procs[nm]
         else:
             cname = name if norm(name) not in C_RESERVED | BUILTINS else 'k' + name
-            pinfo = dict(cname=cname, params=params or [], ret=ret, level=level)
+            out = self.cur is not None and not self.cur.get('hoist') and nm not in KEEP
+            if out and (norm(cname) in self.fn_names or norm(cname) in self.used_names):
+                cname = self.fresh(cname)
+            params = list(params or [])
+            extra = []
+            if out and self.share is not None:
+                for n in self.share.get(nm, ()):
+                    v = self.lookup(n)
+                    params.append((n, v['cname'], v['type'], True))
+                    extra.append(n)
+            pinfo = dict(cname=cname, params=params, ret=ret, level=level, nm=nm, extra=extra)
+            if out and self.cur['nm'] not in self.protod:      # it may call its parent
+                self.protod.add(self.cur['nm'])
+                self.protos.append(self.proto(self.procs[self.cur['nm']]) + ';')
+            self.fn_names.add(norm(cname))
             self.procs[nm] = pinfo
             self.scope_procs.append(nm)
             if forward:
-                (self.cur['protos'] if self.cur and not self.cur.get('hoist') else self.protos).append(
-                    self.proto(pinfo) + ';')
+                (self.cur['protos'] if self.cur and not self.cur.get('hoist') and not out
+                 else self.protos).append(self.proto(pinfo) + ';')
         if forward:
             return
         # body
         info = dict(pname=pinfo['cname'], locals=list(self.statics.pop(nm, [])), level=level,
-                    protos=[], nested=[], ret=pinfo['ret'], nm=nm, hoist=nm == HOIST)
+                    protos=[], nested=[], ret=pinfo['ret'], nm=nm, hoist=nm == HOIST,
+                    parent=self.cur)
         if info['hoist']:                                # its routines call it
             self.protos.append(self.proto(pinfo) + ';')
         outer_procs = len(self.scope_procs)
@@ -628,6 +669,15 @@ class P2C:
             if info['hoist']:                            # a field of pg, see hoisted()
                 cn = self.pfield(pn, self.ctype(ty) + ('*' if var else '') + cn + ';', cn)
             sc[pn] = dict(cname=cn, type=ty, var=var, param=True)
+            if pn in pinfo.get('extra', ()):
+                src = self.lookup(pn)
+                sc[pn]['result'] = src.get('result')
+                sc[pn]['var'] = ty.kind != 'arr'
+        if self.nested_out(info):                        # the parent's scratch, its own here
+            for n in OWN.get(nm, ()):
+                v = self.lookup(n)
+                info['locals'].append(self.decl(v['type'], v['cname']) + ';')
+                sc[n] = dict(cname=v['cname'], type=v['type'], var=False)
         if pinfo['ret'] is not None:
             sc[nm] = dict(cname='rsl', type=pinfo['ret'], var=False, result=True)
         self.scopes.append(sc)
@@ -682,6 +732,8 @@ class P2C:
             self.next()
         if info['hoist']:
             self.funcs.append(self.hoisted(pinfo, body))
+        elif self.nested_out(info):
+            self.funcs.append(text)
         elif self.cur is not None and not self.cur.get('hoist'):
             self.cur['nested'].append(text)
         else:
@@ -707,6 +759,7 @@ class P2C:
         of the caller's pg is used afterwards. A var parameter can point
         into the caller's pg (funDef passes &pg.v27, &pg.obj1), so the body
         works on a copy, and the value goes out after pg.s is back."""
+        self.glob_lines[0:0] = self.sglobs
         self.glob_lines[0:0] = ['struct psave {'] + ['  ' + l for l in self.psave] + ['};'] + \
             ['struct pstate {', '  struct psave s;                /* kept across a nested programme */'] + \
             ['  ' + l for l in self.pstate] + ['} pg;                            /* programme\'s frame */']
@@ -1261,6 +1314,8 @@ class P2C:
 
     def call(self, p):
         a = self.args()
+        if self.share is None and self.cur is not None:
+            self.calls.setdefault(self.cur['nm'], set()).add(p.get('nm'))
         texts = []
         for k, (e, ty, w, t0) in enumerate(a):
             if k < len(p['params']) and p['params'][k][3] and p['params'][k][2].kind != 'arr':
@@ -1270,6 +1325,12 @@ class P2C:
                     texts.append('&' + e)
             else:
                 texts.append(e)
+        for n in p.get('extra', ()):                # the parent's variables it uses
+            v = self.lookup(n)
+            if v.get('var') or v['type'].kind == 'arr':
+                texts.append(v['cname'])
+            else:
+                texts.append('&' + v['cname'])
         return f'{p["cname"]}({", ".join(texts)})'
 
     # -- expressions: (text, type), Pascal precedence, C output with parentheses
@@ -1542,6 +1603,22 @@ HOIST_BODY = 'pgbody'
 # call. The rest are written before they are read (e1, e2, obj2, v26, v2D),
 # come back through the var parameters (v27, obj1), or funDef sets them
 # after the call (protoD).
+# the parent's variables that a routine moved out of it writes before it
+# reads them, and that the parent does not read after the call: its own
+OWN = {norm(r): {norm(v) for v in vs} for r, vs in
+       (('rtFun', ['i']), ('declStFun', ['i']), ('lineMk', ['m']), ('getId', ['c']),
+        ('put1', ['c']))}
+# a parent's variables that the routines moved out of it share as file
+# statics, not var parameters: the parent does not read them after a
+# recursive call (decl's end after funDef's definition; typeCheck returns
+# what chain gave; form1's recursion is its last statement; form2 does not
+# recurse). Placed after pg, for short addresses
+SHARED = {norm(r): {norm(v) for v in vs} for r, vs in
+          (('decl', ['b', 'e1', 'e2', 'h', 'nm', 'old', 'st', 't2', 'v']),
+           ('typeCheck', ['v31', 'v32', 'v33']),
+           ('form1', ['cur']), ('form2', ['cur']))}
+# routines left nested in their parent
+KEEP = {norm(n) for n in os.environ.get('P2C_KEEP', '').split(',') if n}
 PSAVE = {norm(n) for n in ('a21', 'a22', 'v2B', 'v2V', 'v2T', 'lb0', 'lb1', 'v2J',
                            'hiB', 'dSeen', 'swBase', 'swDef', 'v2L', 'v25', 'v28')}
 
@@ -1570,7 +1647,24 @@ def main():
     args = ap.parse_args()
     text = Path(args.src).read_text()
     toks = lex(text)
-    p = P2C(toks)
+    first = P2C(toks)                            # what the nested routines use
+    try:
+        first.program()
+    except SyntaxError as e:
+        sys.exit(f'{args.src}: {e}')
+    share = {}
+    for r, ns in first.uses.items():
+        share[r] = set(ns) - OWN.get(r, set())
+    changed = True                               # and what the siblings they call use
+    while changed:
+        changed = False
+        for r, cs in first.calls.items():
+            for c in cs:
+                if c in share and r in share and c != r and not share[c] <= share[r]:
+                    share[r] |= share[c]
+                    changed = True
+    share = {r: sorted(ns) for r, ns in share.items()}
+    p = P2C(toks, share)
     m = re.match(r'\(\*=[^*]*?\bk(\d+)', text)
     # 1K more than cc.pas's: the C-built compiler is smaller, and its stack,
     # which lies above the heap, has to start above 057777. НАБЛ's cells at

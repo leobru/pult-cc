@@ -165,6 +165,21 @@ Write Git commit subjects in the past tense.
   Монитор has the same bug (`e := [3, 0, inner(7), 5]` with `q@ := [v, 1,
   nil]` in inner gives e.iv = 0). Compute such elements into variables
   first.
+- cc.c has no nested functions (2026-12-22). A routine nested in another
+  (but programme, below) goes to file scope and takes what it uses of its
+  parent's frame as var parameters: p2c finds them in a first pass (uses
+  and calls of each nested routine, closed over the siblings it calls),
+  and every call passes them (`extra`). p2c's OWN lists the parent's
+  variables a moved routine writes before reading and the parent does not
+  read after the call (its own locals there: init's i, getT's m and c,
+  bValue's c), SHARED those the parent and its moved routines share as
+  file statics after pg (decl's, for addVar; typeCheck's v31-v33; form1's
+  and form2's cur), where the parent does not read them after a recursive
+  call. A var parameter costs a pointer at each use (each of chain,
+  readTg, addInst, put1, addVar so: 22 to 40 words); with SHARED, 23 words
+  more than with programme's routines alone moved, and 156K instructions
+  fewer on the test compile. `P2C_KEEP=a,b` leaves routines nested, to
+  measure. Two moved routines of one name get fresh names (addIЖ1).
 - In cc.c nothing is nested in `programme` (p2c's `hoisted`, 2026-12-22):
   its locals and parameters are the fields of the global `struct pstate
   pg`, declared before the other globals for short addresses, its routines
@@ -239,7 +254,12 @@ Write Git commit subjects in the past tense.
 - tools/pult.py squeezes a C source before it goes into the archive
   (`squeeze_c`: no indentation or comments, one space only where tokens
   would merge, line breaks kept so that СТР.= still matches).
-- The compiler's heap is `k8` (cc.pas option). The stack lies above it and
+- The compiler's heap is `k9` (cc.pas option) since 2026-12-22, when the
+  routines nested in others went to file scope in cc.c (their names and
+  parameters live as long as the file) and k8 ran out in stmt (SУS=0, NEW
+  gave NIL); the C-built one gets `/*=K10*/`. Both pass every check, the
+  stack no longer reaching INPUT now that caseL/caseK are global. Before:
+  `k8`. The stack lies above it and
   has to end below 070000, the INPUT buffer: when it does not, the source
   text is overwritten (errors with names like `Q0000` late in cc.c), as
   happened on 2026-12-21 with k9, which the first cc.c had needed. On that
