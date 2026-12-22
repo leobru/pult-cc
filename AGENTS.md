@@ -251,6 +251,8 @@ Write Git commit subjects in the past tense.
   compilation; СИ has no option for it yet) a held call is only written
   out: `R ПА T` would miss the base in M10, and `ПБ f` would get it for
   an absolute АДСИС f; returns stay an absolute `ПБ ВЫХ`, as before.
+  `?:` whose arms both end in an instruction that leaves the logical omega
+  marks its join so (zeroT): `if (c ? a : b)` needs no `СР 0`.
   `prevOp` is the last instruction written, if `dump` or `cmd(cGOTO)` wrote
   it (`putSep`, labels and asm make it O): after a ПБ, cmd drops a jump as
   unreachable. A held call never follows a ИК/ИА prefix, whose C its

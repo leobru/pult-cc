@@ -2271,6 +2271,8 @@ _var r, e2b:expr; x:word; n:int; _(
 % or computed in A by an instruction that leaves it (СЧ, ЛУ, ЛС, СР, СД,
 % ВИ), so the jump (or ! as a value) needs no СР 0 first. Not a char
 % (false at 0377), a bit field or a real
+(* L 3 *) _function omegaL(op:alfa):bool;
+ _( omegaL := (op = XTA) | (op = aax) | (op = aox) | (op = aex) | (op = asn) | (op = ita) _);
 (* L 3 *) _function zeroT(_var e:expr):bool;
 _var ok:bool; op:alfa; _(
  zeroT := false;
@@ -2279,8 +2281,7 @@ _var ok:bool; op:alfa; _(
  _if (e.ty@.k = kSc) | (e.ty@.k = kPtr) _then _(
    ok := e.ek = ek1;
    _if (e.ek = ek3) & (e.in # _NIL) _then _(
-     op := e.in@.op;
-     ok := (op = XTA) | (op = aax) | (op = aox) | (op = aex) | (op = asn) | (op = ita)
+     ok := omegaL(e.in@.op)
    _);
    _if ok _then _(
      _if e.ek = ek1 _then form1(fLD, e);
@@ -3216,7 +3217,7 @@ _var u:bool; _(
 % after the condition e: ? a : b, a list: e, if false to l1; a; to l2;
 % l1: b; l2:. Both operands may be void calls.
 (* L 3 *) _proced condRest(_var e:expr);
-_var a, b:expr; l1, l2:alfa; _(
+_var a, b:expr; l1, l2, op:alfa; _(
  _if (tokKind # tk0) | (prev # qmark) _then exit;
  getT;
  toCond(e);
@@ -3237,11 +3238,19 @@ _var a, b:expr; l1, l2:alfa; _(
      _if b.ty@.k = kPtr _then a.ty := b.ty
      _else _if (a.ty # charType) | (b.ty # charType) _then a.ty := intType;
  _);
+ op := O;                                       % both leave the logical omega:
+ _if (a.in # _NIL) & (b.in # _NIL) _then _(     % so does the join (zeroT)
+   op := a.in@.op;
+   _if b.in@.op # op _then
+     _if ~omegaL(op) | ~omegaL(b.in@.op) _then op := O
+ _);
+ _if ~omegaL(op) _then op := O;
  form2(fGOTO, a, l2);
  form2(fLAB, a, l1);
  append(e.in, a.in);
  append(a.in, b.in);
  form2(fLAB, b, l2);
+ b.in@.op := op;
  e := [ek3, O, O, a.ty, b.in, 0];
 _);
 % an expression: a conditional one, or an assignment, = or op=

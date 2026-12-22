@@ -4336,6 +4336,12 @@ void programme(unsigned *a21, struct ident **a22)
                 if ((*e).ty->k == kRec)
                   prErr(sVYR, 3);
   }
+  int omegaL(unsigned op)
+  {
+    int rsl;
+    rsl = ((((((op == XTA)) || ((op == aax))) || ((op == aox))) || ((op == aex))) || ((op == asn))) || ((op == ita));
+    return rsl;
+  }
   int zeroT(register struct expr *e)
   {
     int rsl;
@@ -4349,8 +4355,7 @@ void programme(unsigned *a21, struct ident **a22)
             ok = (*e).ek == ek1;
             if ((((*e).ek == ek3)) && (((*e).in != 0)))
               {
-                op = (*e).in->op;
-                ok = ((((((op == XTA)) || ((op == aax))) || ((op == aox))) || ((op == aex))) || ((op == asn))) || ((op == ita));
+                ok = omegaL((*e).in->op);
               }
             if (ok)
               {
@@ -6147,6 +6152,7 @@ void programme(unsigned *a21, struct ident **a22)
     struct expr b;
     unsigned l1;
     unsigned l2;
+    unsigned op;
     if (((tokKind != tk0)) || ((prev != qmark)))
       return;
     getT();
@@ -6181,11 +6187,24 @@ void programme(unsigned *a21, struct ident **a22)
               if (((a.ty != charType)) || ((b.ty != charType)))
                 a.ty = intType;
         }
+    op = O;
+    /* both leave the logical omega: */
+    if (((a.in != 0)) && ((b.in != 0)))
+      {
+        /* so does the join (zeroT) */
+        op = a.in->op;
+        if (b.in->op != op)
+          if ((!omegaL(op)) || (!omegaL(b.in->op)))
+            op = O;
+      }
+    if (!omegaL(op))
+      op = O;
     form2(fGOTO, &a, l2);
     form2(fLAB, &a, l1);
     append((*e).in, &a.in);
     append(a.in, &b.in);
     form2(fLAB, &b, l2);
+    b.in->op = op;
     {
       register struct expr *rp = e;
       rp->ek = ek3;
