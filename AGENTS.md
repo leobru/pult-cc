@@ -72,6 +72,16 @@ Write Git commit subjects in the past tense.
   globals, past 07777, so a scalar used often costs an `ИА` at each use
   (stM, stA, stLog of dump: 28 words, 11K instructions); only arrays are
   moved.
+- `tools/modprobe.py TEXT.itm [--lib VOL] [--zagr IMG]` (tests/modprobe):
+  AITM's module library inside ПУЛЬТ. A fake СИТРАН prints TEXT; the job
+  mounts VOL on unit 067. On 2026-12-22 ПАСК's АИТМ (2248:01007-01013)
+  stored modules with key `РАНГК,ИМЯ!`, and re-aitm's zagr linked them and
+  stored the program (`РАГК,ПРОГ:ГЛАВ(ПРОБ)!`, «ЗАГР: ЗАПИСАНО ПРОГ»). This
+  АИТМ reads the linking loader from drum unit 010 zone 014
+  (0010000000100014), where nothing is (АВОСТ 024), not from physical drum
+  21 as re-aitm's 0406-0414 copy; the fake translator writes zagr there
+  first. The stock ПУЛЬТ job has no unit 067. ПАСК still says «БЫЛИ
+  ОШИБКИ В АВТОКОД ПРОГРАММЕ», since М3 is not 66005 after ЗАВЕР.
 - `tools/adscov.py COV... [--free RANGES]`: the words of page 36 that ran,
   from dispak --coverage maps (how the freed ranges were found).
 - `tests/pascal/*.pas`, `tests/c/*.c` with `.expected`: program output
