@@ -299,7 +299,10 @@ _(
   mapia(val+i, ret);
 _);
 (* L 3 *) _proced flush;+
-(* L 3 *) _proced putSep; _(
+% the text a (none if O: ГГ prints at least one character), then the
+% separator after an instruction
+(* L 3 *) _proced putSep(a:alfa); _(
+ _if a # O _then ГГ(a);
  prevOp := O;
  curLab := O;
  _if leftInsn _then _( leftInsn := false; output@ := ieq _)
@@ -308,8 +311,7 @@ _);
  _);
  _proced putInsn(a31:alfa); _(
  flush;
- ГГ(a31);
- putSep;
+ putSep(a31);
  _);
 (* L 3 *) _proced modBase; _(
  _if modeX _then putInsn(BPUTC);
@@ -323,8 +325,8 @@ _proced basInsn(a31:alfa); _(
  _);
  _proced putIarg(a31, a32:alfa); _(
  flush;
- ГГ(a31, a32);
- putSep;
+ ГГ(a31);
+ putSep(a32);
  _);
 (* L 3 *) _proced align;
  _(
@@ -333,8 +335,7 @@ _proced basInsn(a31:alfa); _(
 (* L 3 *) _proced putAlign(a31:alfa);
  _(
  flush;
- ГГ(a31);
- putSep;
+ putSep(a31);
  align;
  _);
 % the held call, written where it was due
@@ -464,14 +465,13 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
      (K@.op # WTC) _then _(
    ГГ(UTC);
    _if K@.a # O _then putInsn(K@.a);
-   ГГ(K@.op);
-   pl := false
+   pl := false;
+   putSep(K@.op)
  _) _else _(
    ГГ(K@.op);
-   _if K@.a # O _then  ГГ(K@.a);
-   pl := true
+   pl := true;
+   putSep(K@.a)
  _);
- putSep;
  _if pl _then _(
    prevOp := K@.op;
    _if K@.op = ATX _then _(
@@ -537,7 +537,7 @@ _var v31:alfa; v32:idptr; na:int; (*=c+*) _(
    _if ~modeX _then _( cmd(cGOTO, exitL); exit _);
    _if prevOp = uj _then exit;
    flush;                                       % modeX: an absolute ПБ, as before
-   ГГ(UJ, exitL); putSep;
+   ГГ(UJ); putSep(exitL);
    prevOp := uj;
    exit
  _);
@@ -577,10 +577,10 @@ _var v31:alfa; v32:idptr; na:int; (*=c+*) _(
    fnL[fnN] := v32@.orignm;
    mapai(level, a31);
    fnF[fnN] := a31*8;
-   _if na = 1 _then _( ГГ('17ЗЧ', v31); putSep _)
+   _if na = 1 _then _( ГГ('17ЗЧ'); putSep(v31) _)
    _else _if na > 1 _then _(
      fnF[fnN] := fnF[fnN]+4;
-     ГГ('ВМ13'); putSep; ГГ('17СА', v31); putSep; ГГ('РА3'); putSep
+     putSep('ВМ13'); ГГ('17СА'); putSep(v31); putSep('РА3')
    _);
    v31 := pfx('Z', v32@.orignm)
  _);
@@ -590,13 +590,13 @@ _var v31:alfa; v32:idptr; na:int; (*=c+*) _(
  curAU := 1;
  a31 := pinB+1;                               % the register formals (funDef)
  _while a31 <= pinN _do _(
-   putSep; ГГ(level, XTA, pinV[a31]@.off);
-   mapia(ord(pinV[a31]@.bas), v31); putSep; ГГ('УИ', v31);
+   putSep(O); ГГ(level, XTA, pinV[a31]@.off);
+   mapia(ord(pinV[a31]@.bas), v31); putSep(O); ГГ('УИ', v31);
    a31 := a31+1
  _);
  _)
  end;
- putSep;
+ putSep(O);
  _);
 (*=c- L 3 *) _proced cmd(* a31:int; a32:alfa *)+
 _label 4412, 4424, 4431;
@@ -604,7 +604,7 @@ _var v31:alfa; i:int; (*=c+*) _(
  % R ПВ f; ПБ T: R ПА T; ПБ f, but not under modeX (base-relative code
  % for separate compilation), where T needs the base in M10 and f may not
  _if (a31 = cGOTO) & (holdA # O) & ~modeX _then _(
-   ГГ(holdM, vtm, a32); putSep;
+   ГГ(holdM, vtm); putSep(a32);
    a32 := holdA; holdA := O                     % curAU is 1 after hold
  _) _else _(
    _if (a31 = cGOTO) & (prevOp = uj) _then exit; % after a jump: unreachable
@@ -663,17 +663,17 @@ cCOPY: _(
  % (kept in М16), so that a word is 3 instructions (ИА, СМ, КЦ), not 5;
  % СМ puts A at М17 and loads the next word; the last loads the word
  % after the source, which nothing uses
- ГГ('15ПА-', a32); putSep; ГГ('17ПИ16'); putSep; ГГ('14ПИ17'); putSep;
- ГГ('12ИА'); putSep; ГГ('15СЧ', a32); putSep;
+ ГГ('15ПА-'); putSep(a32); putSep('17ПИ16'); putSep('14ПИ17');
+ putSep('12ИА'); ГГ('15СЧ'); putSep(a32);
  TNL(v31); metka(v31);
  mapai(a32, i); mapia(i+1, a32);
  write('12ИА=15СМ'); ГГ(a32);
  write(icomma);
  _if modeX _then _( write('10ИА=15КЦ'); ГГ(v31); write(',16ПИ17=,'); exit _)
- _else _( ГГ('15КЦ', v31); putSep; ГГ('16ПИ17'); _)
+ _else _( ГГ('15КЦ'); putSep(v31); ГГ('16ПИ17'); _)
 _)
 _end;
- putSep;
+ putSep(O);
  _if a31 = cGOTO _then prevOp := uj;
 _);
 (* L 3 *) _proced P4511(a31:int; a32, a33:alfa);
@@ -683,11 +683,11 @@ _);
  a31 = 5: _(
  align; modBase;
  ГГ('15ПА', a32); write('=ВИ15,СД'); ГГ(a33);
- write('=13ЛС1,13ЗЧ1'); putSep;
+ write('=13ЛС1,13ЗЧ1'); putSep(O);
  _);
  a31 = 6: _(
- ГГ('12ПА-', a33); putSep; modBase;
- ГГ('15ПА', a32); putSep; hold('14', 'ГТ');      % puts' only caller
+ ГГ('12ПА-'); putSep(a33); modBase;
+ ГГ('15ПА'); putSep(a32); hold('14', 'ГТ');      % puts' only caller
  _);
  T: ГГ('Э;', a32, icolon, a33, ',К;')
  _end
@@ -3862,7 +3862,7 @@ _( (* stmt *)
          l1 := dl;
          i := swBase+1;
          _while i <= caseN _do _( _if caseK[i] = j _then l1 := caseL[i]; i := i+1 _);
-         _if ~ds _then _( putIarg(uj, l1); putSep _)  % ПБ L=,
+         _if ~ds _then _( putIarg(uj, l1); putSep(O) _)  % ПБ L=,
          _else _if (j-lo) _mod 2 = 0 _then putIarg(uza, l1) _else putIarg(uj, l1);
          j := j+1
        _);
@@ -4279,8 +4279,7 @@ _( (* header *)
   write(icomma);
   printOct(getDate);
   write(icomma, 'Н;5,Л;ДХ,Н;7,К;10ПВУРЕГ=');
-  ГГ(UTC);
-  putSep;
+  putSep(UTC);
   write('10СА-10=10ПБАД,');
   P4511(7, UTM, v33);
 _);
@@ -4336,15 +4335,15 @@ _( (* programme *)
    _if v2D > 0 _then _(
      putIarg(XTA, zero);
      mapia(v2D, v26);
-     ГГ('15ПА-', v26);
-     putSep;
+     ГГ('15ПА-');
+     putSep(v26);
      TNL(v28);
      metka(v28);
      mapia(v2D+10, v26);
      putIarg('1ИА', v26);
      putInsn('15ЗЧ');
-     ГГ('15КЦ', v28);
-     putSep;
+     ГГ('15КЦ');
+     putSep(v28);
    _);
    v2D := 1;
    _while v2D <= gsN _do _(                     % strings and statics' constants

@@ -595,11 +595,14 @@ void alfAdd(unsigned *ret, int val)
   i = mapai((*ret));
   (*ret) = mapia(val + i);
 }
-/* the separator after an instruction: = after a left half, , after a
-   right one; a constant in each branch, so that putchar needs no '\n' test
-   at run time */
-void putSep(void)
+/* the text a (none if O: ГГ prints at least one character), then the
+   separator after an instruction: = after a left half, , after a right
+   one; a constant in each branch, so that putchar needs no '\n' test at
+   run time */
+void putSep(unsigned a)
 {
+  if (a != O)
+    ГГ(a);
   prevOp = curLab = O;
   if (leftInsn) {
     leftInsn = 0;
@@ -612,8 +615,7 @@ void putSep(void)
 void putInsn(unsigned a31)
 {
   flush();
-  ГГ(a31);
-  putSep();
+  putSep(a31);
 }
 void modBase(void)
 {
@@ -633,8 +635,8 @@ void basInsn(unsigned a31)
 void putIarg(unsigned a31, unsigned a32)
 {
   flush();
-  { ГГ(a31); ГГ(a32); }
-  putSep();
+  ГГ(a31);
+  putSep(a32);
 }
 void align(void)
 {
@@ -647,8 +649,7 @@ void align(void)
 void putAlign(unsigned a31)
 {
   flush();
-  ГГ(a31);
-  putSep();
+  putSep(a31);
   align();
 }
 void flush(void)
@@ -846,17 +847,15 @@ void dump(register struct inst *K)
             ГГ(utc);
             if (K->a != O)
               putInsn(K->a);
-            ГГ(K->op);
             pl = 0;
+            putSep(K->op);
           }
         else
           {
             ГГ(K->op);
-            if (K->a != O)
-              ГГ(K->a);
             pl = 1;
+            putSep(K->a);
           }
-        putSep();
         if (pl)
           {
             prevOp = K->op;
@@ -960,8 +959,8 @@ void L4225(int a31)
         return;
       flush();
       /* modeX: an absolute ПБ, as before */
-      { ГГ(uj); ГГ(exitL()); }
-      putSep();
+      ГГ(uj);
+      putSep(exitL());
       prevOp = uj;
       return;
     }
@@ -1012,19 +1011,17 @@ void L4225(int a31)
           fnF[fnN - 1] = a31 * 8;
           if (na == 1)
             {
-              { ГГ('17ЗЧ'); ГГ(v31); }
-              putSep();
+              ГГ('17ЗЧ');
+              putSep(v31);
             }
           else
             if (na > 1)
               {
                 fnF[fnN - 1] = fnF[fnN - 1] + 4;
-                ГГ('ВМ13');
-                putSep();
-                { ГГ('17СА'); ГГ(v31); }
-                putSep();
-                ГГ('РА3');
-                putSep();
+                putSep('ВМ13');
+                ГГ('17СА');
+                putSep(v31);
+                putSep('РА3');
               }
           v31 = pfx('Z', v32->orignm);
         }
@@ -1037,17 +1034,17 @@ void L4225(int a31)
       /* the register formals (funDef) */
       while (a31 <= pinN)
         {
-          putSep();
+          putSep(O);
           { ГГ(level); ГГ(XTA); ГГ(pinV[a31 - 1]->off); }
           v31 = mapia(pinV[a31 - 1]->bas);
-          putSep();
+          putSep(O);
           { ГГ('УИ'); ГГ(v31); }
           a31 = a31 + 1;
         }
     }
     break;
   }
-  putSep();
+  putSep(O);
 }
 void cmd(int a31, unsigned a32)
 {
@@ -1057,8 +1054,8 @@ void cmd(int a31, unsigned a32)
   /* for separate compilation), where T needs the base in M10 and f may not */
   if ((((a31 == cGOTO)) && ((holdA != O))) && (!modeX))
     {
-      { ГГ(holdM); ГГ(vtm); ГГ(a32); }
-      putSep();
+      { ГГ(holdM); ГГ(vtm); }
+      putSep(a32);
       a32 = holdA;
       holdA = O;
       /* curAU is 1 after hold */
@@ -1154,16 +1151,13 @@ void cmd(int a31, unsigned a32)
       /* (kept in М16), so that a word is 3 instructions (ИА, СМ, КЦ), not 5; */
       /* СМ puts A at М17 and loads the next word; the last loads the word */
       /* after the source, which nothing uses */
-      { ГГ('15ПА-'); ГГ(a32); }
-      putSep();
-      ГГ('17ПИ16');
-      putSep();
-      ГГ('14ПИ17');
-      putSep();
-      ГГ('12ИА');
-      putSep();
-      { ГГ('15СЧ'); ГГ(a32); }
-      putSep();
+      ГГ('15ПА-');
+      putSep(a32);
+      putSep('17ПИ16');
+      putSep('14ПИ17');
+      putSep('12ИА');
+      ГГ('15СЧ');
+      putSep(a32);
       v31 = tnl();
       metka(v31);
       i = mapai(a32);
@@ -1180,14 +1174,14 @@ void cmd(int a31, unsigned a32)
         }
       else
         {
-          { ГГ('15КЦ'); ГГ(v31); }
-          putSep();
+          ГГ('15КЦ');
+          putSep(v31);
           ГГ('16ПИ17');
         }
     }
     break;
   }
-  putSep();
+  putSep(O);
   if (a31 == cGOTO)
     prevOp = uj;
 }
@@ -1202,15 +1196,15 @@ void P4511(int a31, unsigned a32, unsigned a33)
       putstr("=ВИ15,СД");
       ГГ(a33);
       putstr("=13ЛС1,13ЗЧ1");
-      putSep();
+      putSep(O);
     }
   else if (a31 == 6)
     {
-      { ГГ('12ПА-'); ГГ(a33); }
-      putSep();
+      ГГ('12ПА-');
+      putSep(a33);
       modBase();
-      { ГГ('15ПА'); ГГ(a32); }
-      putSep();
+      ГГ('15ПА');
+      putSep(a32);
       hold('14', 'ГТ');
     }
   else
@@ -7087,7 +7081,7 @@ void stmt(void)
                   if (!ds)
                     {
                       putIarg(uj, l1);
-                      putSep();
+                      putSep(O);
                     }
                   else
                     if (((j - lo)) % 2 == 0)
@@ -7836,8 +7830,7 @@ void header(void)
   putchar(icomma);
   printOct(getDate());
   printf("\126\061Н;5,Л;ДХ,Н;7,К;10ПВУРЕГ=", icomma);
-  ГГ(utc);
-  putSep();
+  putSep(utc);
   putstr("10СА-10=10ПБАД,");
   P4511(7, utm, v33);
 }
@@ -7922,15 +7915,15 @@ void pgbody(void)
         {
           putIarg(XTA, zero);
           pg.v26 = mapia(pg.v2D);
-          { ГГ('15ПА-'); ГГ(pg.v26); }
-          putSep();
+          ГГ('15ПА-');
+          putSep(pg.v26);
           pg.s.v28 = tnl();
           metka(pg.s.v28);
           pg.v26 = mapia(pg.v2D + 10);
           putIarg('1ИА', pg.v26);
           putInsn('15ЗЧ');
-          { ГГ('15КЦ'); ГГ(pg.s.v28); }
-          putSep();
+          ГГ('15КЦ');
+          putSep(pg.s.v28);
         }
       pg.v2D = 1;
       while (pg.v2D <= gsN)

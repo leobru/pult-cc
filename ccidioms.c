@@ -6,12 +6,15 @@
    ccfix.py --crc NAME), so that a change of NAME in cc.pas stops ccfix
    until this version follows it. cc.pas stays the master for the rest. */
 
-/*= putSep 39e3774b */
-/* the separator after an instruction: = after a left half, , after a
-   right one; a constant in each branch, so that putchar needs no '\n' test
-   at run time */
-void putSep(void)
+/*= putSep 4b23da93 */
+/* the text a (none if O: ГГ prints at least one character), then the
+   separator after an instruction: = after a left half, , after a right
+   one; a constant in each branch, so that putchar needs no '\n' test at
+   run time */
+void putSep(unsigned a)
 {
+  if (a != O)
+    ГГ(a);
   prevOp = curLab = O;
   if (leftInsn) {
     leftInsn = 0;
