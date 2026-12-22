@@ -772,6 +772,14 @@ class P2C:
                     self.next()
                     s2, _ = self.statement(ind + '  ')
                     out += f'\n{ind}else\n{s2 or ind + "  ;"}'
+                    # both branches assign the same variable: one store of
+                    # c ? a : b (an else-if chain is already one by then);
+                    # its address once, so no call in it
+                    m1 = re.fullmatch(re.escape(ind + '  ') + r'([^=\n]+?) = ([^\n]*);', s1 or '')
+                    m2 = re.fullmatch(re.escape(ind + '  ') + r'([^=\n]+?) = ([^\n]*);', s2 or '')
+                    if m1 and m2 and m1[1] == m2[1] and not re.search(r'\w\s*\(', m1[1]) \
+                            and '/*' not in m1[2] + m2[2] and m1[1] != 'ich':
+                        return f'{ind}{m1[1]} = {c} ? {m1[2]} : {m2[2]};', None
                 return out, None
             if v == 'while':
                 self.next()

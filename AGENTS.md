@@ -54,7 +54,9 @@ Write Git commit subjects in the past tense.
   printf (literals in the format, `x:0` %d, a char %c, a string %s; in an
   ITM literal the conversions are octal escapes, since СИАДС reads them in
   GOST), or one putstr when all are literals (split at 400 characters);
-  a `writeln` of literals is one puts, as in C; literal text of 2 to 6
+  `if c then x := a else x := b` (and else-if chains of the same x, with
+  no call in x) becomes `x = c ? a : b;` with one store: 25 words of cc.c
+  on 2026-12-21; a `writeln` of literals is one puts, as in C; literal text of 2 to 6
   characters is one word for `ГГ` (a load and a
   call instead of putstr's 1.5 words and its string), unless it holds a
   line end or starts with code 0, which ГГ would drop.

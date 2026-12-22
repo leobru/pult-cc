@@ -926,10 +926,7 @@ void programme(unsigned *a21, struct ident **a22)
     unsigned rsl;
     if (level == /*=A0*/ '1')
       {
-        if (v2V != O)
-          rsl = 'ЕF';
-        else
-          rsl = 'Е';
+        rsl = v2V != O ? 'ЕF' : 'Е';
       }
     else
       rsl = pfx('X', fnL[curFn - 1]);
@@ -1592,10 +1589,7 @@ void programme(unsigned *a21, struct ident **a22)
             n = 10 * n + ich;
             ich = getchar();
           }
-        if (neg)
-          ex = ex - n;
-        else
-          ex = ex + n;
+        ex = neg ? ex - n : ex + n;
       }
     if (ex != 0)
       {
@@ -1615,10 +1609,7 @@ void programme(unsigned *a21, struct ident **a22)
           if (ex != 0)
             f = f * f;
         } while (!(ex == 0));
-        if (neg)
-          rval = rval / p;
-        else
-          rval = rval * p;
+        rval = neg ? rval / p : rval * p;
       }
   }
   void skipB(void)
@@ -1657,28 +1648,7 @@ void programme(unsigned *a21, struct ident **a22)
     int hexDig(void)
     {
       int rsl;
-      if (ich <= '9')
-        rsl = ich;
-      else
-        if (ich == chA)
-          rsl = 10;
-        else
-          if (ich == chB)
-            rsl = 11;
-          else
-            if (ich == chC)
-              rsl = 12;
-            else
-              if (ich == chD)
-                rsl = 13;
-              else
-                if (ich == chE)
-                  rsl = 14;
-                else
-                  if (ich == chF)
-                    rsl = 15;
-                  else
-                    rsl = -1;
+      rsl = ich <= '9' ? ich : ich == chA ? 10 : ich == chB ? 11 : ich == chC ? 12 : ich == chD ? 13 : ich == chE ? 14 : ich == chF ? 15 : -1;
       return rsl;
     }
     /* a name: letters, digits and _, the first 6 kept; a _ before ( or ) is
@@ -1859,10 +1829,7 @@ void programme(unsigned *a21, struct ident **a22)
         /* ordinary name can meet it there, nor it one */
         if (lk == 4)
           {
-            if (hash >= 64)
-              hash = hash - 64;
-            else
-              hash = hash + 64;
+            hash = hash >= 64 ? hash - 64 : hash + 64;
             lk = 1;
           }
         switch (lk) {
@@ -2108,10 +2075,7 @@ void programme(unsigned *a21, struct ident **a22)
     case 7710:
       {
         /* << >>, <<= >>= */
-        if (c == lt)
-          prev = oSHL;
-        else
-          prev = oSHR;
+        prev = c == lt ? oSHL : oSHR;
         ich = getchar();
         if (ich == eq)
           {
@@ -2805,10 +2769,7 @@ void programme(unsigned *a21, struct ident **a22)
                               else
                                 {
                                   bl = 0;
-                                  if (un)
-                                    bs = 0;
-                                  else
-                                    bs = sz;
+                                  bs = un ? 0 : sz;
                                   /* the offset of this member */
                                   if (((fn == O)) && ((ft2->k == kRec)))
                                     {
@@ -2928,16 +2889,7 @@ void programme(unsigned *a21, struct ident **a22)
     if (p != 0)
       if (((((((p->op == uza)) || ((p->op == u1a))) || ((p->op == 'И0'))) || ((p->op == 'И1')))) && ((p->a == (*e).off)))
         {
-          if (p->op == uza)
-            p->op = u1a;
-          else
-            if (p->op == u1a)
-              p->op = uza;
-            else
-              if (p->op == 'И0')
-                p->op = 'И1';
-              else
-                p->op = 'И0';
+          p->op = p->op == uza ? u1a : p->op == u1a ? uza : p->op == 'И0' ? 'И1' : 'И0';
           p->a = lab;
           rsl = 1;
         }
@@ -3796,18 +3748,12 @@ void programme(unsigned *a21, struct ident **a22)
         {
           form1(fLD, a32);
          L13261:
-          if ((*a32).inv == 0)
-            v32 = 3;
-          else
-            v32 = 2;
+          v32 = (*a32).inv == 0 ? 3 : 2;
           v31 = tnl();
           form2(v32, a32, v31);
           if ((*a33).ek == ek1)
             form1(fLD, a33);
-          if ((*a33).inv == 0)
-            v32 = 3;
-          else
-            v32 = 2;
+          v32 = (*a33).inv == 0 ? 3 : 2;
           form2(v32, a33, v31);
           appInst(a32, a33);
           (*a32).in = (*a33).in;
@@ -3821,10 +3767,7 @@ void programme(unsigned *a21, struct ident **a22)
       case ek3:
        L13323:
         {
-          if ((*a32).inv == 0)
-            v32 = 3;
-          else
-            v32 = 2;
+          v32 = (*a32).inv == 0 ? 3 : 2;
           if ((*a33).inv == 0)
             {
               if ((*a32).ek == ek1)
@@ -4251,10 +4194,7 @@ void programme(unsigned *a21, struct ident **a22)
         if ((((*e).ek == ekCONST)) && (((*e).in == 0)))
           {
             x.i = getConst((*e).off);
-            if (x.r < 0.0)
-              n = -(int)(-x.r);
-            else
-              n = (int)(x.r);
+            n = x.r < 0.0 ? -(int)(-x.r) : (int)(x.r);
             cnst(e, n, intType);
           }
         else
@@ -4420,22 +4360,7 @@ void programme(unsigned *a21, struct ident **a22)
         toReal(e);
         toReal(r);
       }
-    if (op == oneЖ1)
-      oc = 0;
-    else
-      if (op == oEQ)
-        oc = 1;
-      else
-        if (op == lt)
-          oc = 2;
-        else
-          if (op == 79)
-            oc = 3;
-          else
-            if (op == gt)
-              oc = 4;
-            else
-              oc = 5;
+    oc = op == oneЖ1 ? 0 : op == oEQ ? 1 : op == lt ? 2 : op == 79 ? 3 : op == gt ? 4 : 5;
     switch (oc) {
     case 0:
     case 1:
@@ -4494,10 +4419,7 @@ void programme(unsigned *a21, struct ident **a22)
         return;
       }
     toInt(e);
-    if ((*e).ty == charType)
-      n = 255;
-    else
-      n = 0;
+    n = (*e).ty == charType ? 255 : 0;
     if ((*e).ek == ekCONST)
       {
         (*e).inv = getConst((*e).off) != n;
@@ -4633,13 +4555,7 @@ void programme(unsigned *a21, struct ident **a22)
               else
                 if ((((op == amp)) || ((op == bar))) || ((op == caret)))
                   {
-                    if (op == amp)
-                      a = a & b;
-                    else
-                      if (op == bar)
-                        a = a | b;
-                      else
-                        a = a ^ b;
+                    a = op == amp ? a & b : op == bar ? a | b : a ^ b;
                   }
                 else
                   if (op == oSHL)
@@ -4657,26 +4573,8 @@ void programme(unsigned *a21, struct ident **a22)
                       if (((((((op == oEQ)) || ((op == oneЖ1))) || ((op == lt))) || ((op == gt))) || ((op == 78))) || ((op == 79)))
                         {
                           /* not ord(a = b): pasauto leaves such a condition unnormalized */
-                          if (op == oEQ)
-                            ok = a == b;
-                          else
-                            if (op == oneЖ1)
-                              ok = a != b;
-                            else
-                              if (op == lt)
-                                ok = a < b;
-                              else
-                                if (op == gt)
-                                  ok = a > b;
-                                else
-                                  if (op == 78)
-                                    ok = a <= b;
-                                  else
-                                    ok = a >= b;
-                          if (ok)
-                            a = 1;
-                          else
-                            a = 0;
+                          ok = op == oEQ ? a == b : op == oneЖ1 ? a != b : op == lt ? a < b : op == gt ? a > b : op == 78 ? a <= b : a >= b;
+                          a = ok ? 1 : 0;
                           ok = T;
                         }
                       else
@@ -4715,10 +4613,7 @@ void programme(unsigned *a21, struct ident **a22)
             }
           else
             {
-              if (op == star)
-                op = oSHL;
-              else
-                op = oSHR;
+              op = op == star ? oSHL : oSHR;
               cnst(r, a, intType);
             }
       }
@@ -4843,13 +4738,7 @@ void programme(unsigned *a21, struct ident **a22)
                         rel(op, e, r);
                         return;
                       }
-    if (pt != 0)
-      (*e).ty = pt;
-    else
-      if (us)
-        (*e).ty = alfaType;
-      else
-        (*e).ty = intType;
+    (*e).ty = pt != 0 ? pt : us ? alfaType : intType;
     (*e).inv = 0;
   }
   void deref(register struct expr *e)
@@ -4874,10 +4763,7 @@ void programme(unsigned *a21, struct ident **a22)
           pt = (*e).ty->bas;
         }
       else
-        if ((*e).ty->k != kPtr)
-          pt = 0;
-        else
-          pt = (*e).ty->bas;
+        pt = (*e).ty->k != kPtr ? 0 : (*e).ty->bas;
     if (pt == 0)
       {
         prErr(sVYR, 4);
@@ -5267,10 +5153,7 @@ void programme(unsigned *a21, struct ident **a22)
       }
       break;
     }
-    if (((n == 8)) || ((n == 12)))
-      (*e).ty = charType;
-    else
-      (*e).ty = intType;
+    (*e).ty = ((n == 8)) || ((n == 12)) ? charType : intType;
     (*e).ek = ek3;
     (*e).off = O;
     (*e).reg = O;
@@ -5458,13 +5341,7 @@ void programme(unsigned *a21, struct ident **a22)
     struct word x;
     if (((tokKind == tkInt)) || ((tokKind == tkChar)))
       {
-        if (tokKind == tkChar)
-          ct = charType;
-        else
-          if (ivUns)
-            ct = alfaType;
-          else
-            ct = intType;
+        ct = tokKind == tkChar ? charType : ivUns ? alfaType : intType;
         cnst(e, ival, ct);
         getT();
       }
@@ -5806,10 +5683,7 @@ void programme(unsigned *a21, struct ident **a22)
           opAsg(minus, e, &c);
         if (post)
           {
-            if (inc)
-              opn = sub;
-            else
-              opn = add;
+            opn = inc ? sub : add;
             emit(e, auFL, O, opn, c.off);
           }
         return;
@@ -5829,19 +5703,13 @@ void programme(unsigned *a21, struct ident **a22)
         if (post)
           {
             cnst(&c, k, intType);
-            if (inc)
-              opn = sub;
-            else
-              opn = add;
+            opn = inc ? sub : add;
             emit(e, auINT, O, opn, c.off);
           }
         return;
       }
     cnst(&c, k, intType);
-    if (inc)
-      opn = add;
-    else
-      opn = sub;
+    opn = inc ? add : sub;
     pr = pinReg(e);
     /* before the list makes e.in */
     if (pinB > 0)
@@ -5853,10 +5721,7 @@ void programme(unsigned *a21, struct ident **a22)
       emit(e, auANY, O, 'УИ', pr);
     if (post)
       {
-        if (inc)
-          opn = sub;
-        else
-          opn = add;
+        opn = inc ? sub : add;
         emit(e, auINT, O, opn, c.off);
       }
     (*e).ek = ek3;
@@ -6060,37 +5925,7 @@ void programme(unsigned *a21, struct ident **a22)
   int prec(int c)
   {
     int rsl;
-    if (c == oORL)
-      rsl = 1;
-    else
-      if (c == oANDL)
-        rsl = 2;
-      else
-        if (c == bar)
-          rsl = 3;
-        else
-          if (c == caret)
-            rsl = 4;
-          else
-            if (c == amp)
-              rsl = 5;
-            else
-              if (((c == oEQ)) || ((c == oneЖ1)))
-                rsl = 6;
-              else
-                if (((((c == lt)) || ((c == gt))) || ((c == 78))) || ((c == 79)))
-                  rsl = 7;
-                else
-                  if (((c == oSHL)) || ((c == oSHR)))
-                    rsl = 8;
-                  else
-                    if (((c == plus)) || ((c == minus)))
-                      rsl = 9;
-                    else
-                      if ((((c == star)) || ((c == slash))) || ((c == percnt)))
-                        rsl = 10;
-                      else
-                        rsl = 0;
+    rsl = c == oORL ? 1 : c == oANDL ? 2 : c == bar ? 3 : c == caret ? 4 : c == amp ? 5 : ((c == oEQ)) || ((c == oneЖ1)) ? 6 : ((((c == lt)) || ((c == gt))) || ((c == 78))) || ((c == 79)) ? 7 : ((c == oSHL)) || ((c == oSHR)) ? 8 : ((c == plus)) || ((c == minus)) ? 9 : (((c == star)) || ((c == slash))) || ((c == percnt)) ? 10 : 0;
     return rsl;
   }
   void binRest(struct expr *e, int minp)
@@ -6547,10 +6382,7 @@ void programme(unsigned *a21, struct ident **a22)
                       else
                         {
                           /* putchar: '\n' prints the line */
-                          if (e.ek == ekCONST)
-                            n = getConst(e.off);
-                          else
-                            n = -1;
+                          n = e.ek == ekCONST ? getConst(e.off) : -1;
                           L12635(&e);
                           if (n == 125)
                             hold('16', 'РR');
@@ -6601,10 +6433,7 @@ void programme(unsigned *a21, struct ident **a22)
         op = prev;
         getT();
         unary(&e1);
-        if (op == oINC)
-          op = plus;
-        else
-          op = minus;
+        op = op == oINC ? plus : minus;
         cnst(&e2, 1, intType);
         compnd(op, &e1, &e2);
         return;
@@ -6627,10 +6456,7 @@ void programme(unsigned *a21, struct ident **a22)
       else
         if (((tokKind == tk0)) && ((((prev == oINC)) || ((prev == oDEC)))))
           {
-            if (prev == oINC)
-              op = plus;
-            else
-              op = minus;
+            op = prev == oINC ? plus : minus;
             getT();
             cnst(&e2, 1, intType);
             compnd(op, &e1, &e2);

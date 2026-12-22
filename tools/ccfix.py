@@ -117,21 +117,9 @@ FIXES = [
     ('''                    x.i = a;
                     y.i = b;
                     /* words as sets: ЛУ, ЛС */
-                    if (op == amp)
-                      x.b = x.b * y.b;
-                    else
-                      if (op == bar)
-                        x.b = x.b + y.b;
-                      else
-                        x.b = (x.b + y.b) - ((x.b * y.b));
+                    x.b = op == amp ? x.b * y.b : op == bar ? x.b + y.b : (x.b + y.b) - ((x.b * y.b));
                     a = x.i;''',
-     '''                    if (op == amp)
-                      a = a & b;
-                    else
-                      if (op == bar)
-                        a = a | b;
-                      else
-                        a = a ^ b;'''),
+     '''                    a = op == amp ? a & b : op == bar ? a | b : a ^ b;'''),
     (re.compile(r'''                      x\.i = shw\(a, 64 - b\);\n.*?\n                      a = x\.i;''', re.S),
      '''                      if (us)
                         a = (unsigned)a << b;
