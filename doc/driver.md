@@ -33,9 +33,15 @@ same lookup as for source files). СИ makes `комп СИТРАН` the default
 | address | ПАСК | СИ |
 |---|---|---|
 | 00472 (rdpasc) | `сч 1116(6); по 526(6)` | `пб 1700(6)` |
+| 00656 | `сч 1243(6); зп 4` | `сч 1243(6); мода`: no РАSСАL in word 4 |
 | 01144 | КВСЕ | СИТРАН |
 | 01145 | 400101 | 0: not looked up |
 | 01700-01705 | zero (`пам 310`) | hook, below |
+
+ПАСК puts the signature РАSСАL in word 4 of the program before it starts it.
+СБОЙ reads it on a crash and walks the stack as Pascal frames, printing
+each as «БЕЗ РМД» for a СИ program, whose frames are not Pascal's. Without
+the signature it prints the АВОСТ alone.
 
 ```
 01700  сч 1116(6)  ; по 526(6)     no translation (нтп): skip, as ПАСК did

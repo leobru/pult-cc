@@ -95,6 +95,11 @@ PATCHES = [
     (0o0472, insn(0o30101116, 0o32600526), insn(0o33001700, 0o02200000)),
     (0o1144, gost("КВСЕ"), gost(TRANSLATOR)),
     (0o1145, 0o400101, 0),
+    # ПАСК puts the signature РАSСАL (its 01243) in word 4 before it starts
+    # the program, and on a crash СБОЙ then walks the stack as Pascal frames,
+    # which a СИ program does not have: the store goes, and СБОЙ prints the
+    # АВОСТ alone.
+    (0o0656, insn(0o30101243, 0o00000004), insn(0o30101243, NOP)),
     (0o1700, 0, insn(0o30101116, 0o32600526)),   # сч 1116(6); по 526(6)  no translation
     (0o1701, 0, insn(0o30101145, 0o32700473)),   # сч 1145(6); пе 473(6)  комп given
     (0o1702, 0, insn(0o30101144, 0o30000032)),   # сч 1144(6); зп 32(6)   CMD
