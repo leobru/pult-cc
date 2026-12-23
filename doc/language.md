@@ -483,12 +483,16 @@ from the archive file СИАДС.
   REAL did (` 2.50Е+00`); ftoa must not call printf or the file functions,
   whose cells printf is using.
 - `tmpfile()`: a FILE on drum zones, as Pascal's internal files: written
-  first, `rewind(f)` then reads it from its start (`rewind` of another
-  FILE does nothing), `fclose` gives its zones back. The zones are the 64
+  first, `rewind(f)` then reads it from its start, and `fclose` gives its
+  zones back. The zones are the 64
   of the pool from 010:000 (6144 characters each), shared by all
   tmpfiles. When a zone is wanted and none is left, the program stops with
   ОШ.АДСИС=07, as a Pascal program's internal file does
   (tests/c/75_tmppool). NULL if no FILE is free.
+- `rewind(f)`: f is read from its start, whether it was read or written
+  (a written file first gets its end, as from fclose: rewind does not
+  switch back to writing). f not open: the program stops with
+  ОШ.АДСИС=00, as АДСИС's file error (tests/c/76_rewind).
 - `fopen(name, mode)`: `name` is an archive file of the current archive
   (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
   file's beginning and stays within its zones. Up to 3 files are open at

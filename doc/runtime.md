@@ -108,12 +108,12 @@ before every call through a pointer, which may reach the runtime).
 |---|---|---|---|---|
 | `int printf(char *fmt, ...)` | РRNТF | 74413 ЕПЧ | 74035 | VR |
 | `int fprintf(FILE *f, char *fmt, ...)` | FРRNТ | 74407 ЕФП | 74042 | RF |
-| `FILE *fopen(char *name, char *mode)` | FОРЕN | 75675 ЕОТ | 74064 | RWF |
-| `int fclose(FILE *f)` | FСLОS | 75573 ЕЗК | 74066 | Ф |
+| `FILE *fopen(char *name, char *mode)` | FОРЕN | 75674 ЕОТ | 74064 | RWF |
+| `int fclose(FILE *f)` | FСLОS | 75547 ЕЗК | 74066 | Ф |
 | `int getc(FILE *f)`, `fgetc` | GЕТС | 74723 ЕЧТ | 74055 | RC |
-| `int putc(int c, FILE *f)`, `fputc` | РUТС | 75000 ЕЗП | 74040 | PF |
-| `FILE *tmpfile()` | ТМРFL | 75511 ЕТФ | — | |
-| `int rewind(FILE *f)` | RЕWND | 75566 ЕРВ | — | |
+| `int putc(int c, FILE *f)`, `fputc` | РUТС | 75002 ЕЗП | 74040 | PF |
+| `FILE *tmpfile()` | ТМРFL | 75056 ЕТФ | — | |
+| `int rewind(FILE *f)` | RЕWND | 75541 ЕРВ | — | |
 
 - They are called as C functions: one parameter in A; two with the six
   link words reserved, the first pushed and the second in A; `printf`'s
@@ -233,16 +233,21 @@ most of it is the same for every call.
   stack, pairs (link, zone) for 64 zones from 010:000 (75213-75215),
   their head in 75222, and the stack then stays above them. A tmpfile's
   FILE has in word 0 the descriptor of its zone into page 33 (0330000000000
-  and the zone) and in word 1 its chain's first pair <<15 and the current
-  pair; an archive file's word 1, the zones left, is below 0100000, which
-  is how getc and putc tell them apart at a zone's end. putc there takes
+  and the zone) and in word 1 bit 48, its chain's first pair <<15 and the
+  current pair; an archive file's word 1 has the zones left after the
+  current one, and their number at fopen <<15. Bit 48 is how getc, putc
+  and rewind tell them apart. putc there takes
   a pair from the pool and links it after the current one; getc goes to
   the next pair, or EOF. With the pool empty, tmpfile and putc stop the
   program with ОШ.АДСИС=07 (74323 with М15 7), as АДСИС does for a Pascal
   internal file (74421).
   rewind does fclose's writing (the end code, the last zone), makes the
-  first pair current and the mode reading; fclose then gives every pair
-  back to the pool.
+  first zone current (a tmpfile's first pair; an archive file's word 0
+  back by the zones passed, word 1 its count at fopen) and the mode
+  reading, and drops page 33 if the file owned it, so that its zone is
+  read again. fclose of a tmpfile then gives every pair back to the pool.
+  rewind of a FILE not open stops the program with ОШ.АДСИС=00, as
+  АДСИС's file error (74662).
 
 ## Checks
 

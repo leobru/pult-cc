@@ -23,8 +23,8 @@
 Н;74013,С;ЧПФ:0,                      % ftoa, the program's (was: free a file's zone chain)
 Н;74015,К;РА3=ПБЖОШ,                  % was: RSR
 Н;74035,К;РА3=ПБЖОШ,                  % was VR
-Н;74040,К;РА3=ПБЖОШ,РА3=ПБЖОШ,РА3=ПБЖОШ,   % were PF, GF, RF
-Н;74055,К;РА3=ПБЖОШ,                  % was RC
+Н;74040,С;ЧШВ:0,Ч12:0,ЧФБ:0,          % the shim's cells, where PF, GF, RF were
+Н;74055,С;ЧДК:0,                      % a file's Э70 descriptor, where RC was
 Н;74076,К;РА3=ПБЖОШ,                  % was WR: reals are the program's ftoa's
 Н;74105,К;РА3=ПБЖОШ,                  % was OWR
 % Compiled C calls the runtime's entries directly (cc.pas's header), so the
@@ -279,11 +279,13 @@
 СЧ2=СРБ2000,
 У1ФЧ2=РА3,
 ИКЧТФ=СЧ1,                            % the zone is read: the next one
-СД117=У0ФЧ5,                          % (a tmpfile's: by its chain, ФТЧ)
+ЛУБФЛ=У0ФЧ5,                          % (a tmpfile's: by its chain, ФТЧ)
 ПБФТЧ=,
 ФЧ5:ИКЧТФ=СЧ1,
-АВЕД=У1ФЕФ,
-ИКЧТФ=ЗЧ1,
+ЛУБАД=У0ФЕФ,                          % no zone left
+ИКЧТФ=СЧ1,
+АВЕД=ИКЧТФ,
+ЗЧ1=,
 ИКЧТФ=СЧ,
 ЦСЕД=ИКЧТФ,
 ЗЧ=ЛСБЧТ,
@@ -347,11 +349,13 @@
 РА3=СЧ,
 ИКЧТФ=ЗЧ2,
 ИКЧТФ=СЧ1,
-СД117=У0ФП6,                          % (a tmpfile's: a zone of the pool, ФТП)
+ЛУБФЛ=У0ФП6,                          % (a tmpfile's: a zone of the pool, ФТП)
 ПБФТП=,
 ФП6:ИКЧТФ=СЧ1,
-АВЕД=У1ФП7,
-ИКЧТФ=ЗЧ1,
+ЛУБАД=У0ФП7,                          % no zone left
+ИКЧТФ=СЧ1,
+АВЕД=ИКЧТФ,
+ЗЧ1=,
 ИКЧТФ=СЧ,
 ЦСЕД=ИКЧТФ,
 ЗЧ=ПБФП8,
@@ -359,13 +363,12 @@
 ЗЧ4=,
 ФП8:СЧЧСИ=12ПБ,
 ФП9:СЧБЕОФ=12ПБ,
-С;ЧШВ:0,Ч12:0,ЧФБ:0,                  % the shim's
 %
 % fopen(name, mode): mode r or w; the name, at most 6 characters, is
 % looked up in the archive by СБОЙ's loader 76006 (only the descriptor:
 % 77774 = the word at 76000), which reads the catalog into page 34, the
 % INPUT buffer: INPUT's current zone is read again after it
-Н;75675,К;
+Н;75674,К;
 ЕОТ:ЗЧЧТМ=ВИ16,
 ЗЧЧВЗ=17СЧ-1,
 ЗЧЧСТ=17СА-7,
@@ -408,13 +411,14 @@
 СЧ77775=ЛУБНЧ,
 ИКЧТФ=ЗЧ,
 РА3=СЧ77773,
-АВЕД=ИКЧТФ,
-ЗЧ1=СЧ,
-ИКЧТФ=ЗЧ2,
-ИКЧТФ=ЗЧ3,
-ИКЧТФ=ЗЧ5,
-СЧЧНУ=ИКЧТФ,
-ЗЧ4=,
+АВЕД=ЗЧЧТМ,                           % the zones after the first, and
+СД61=ЛСЧТМ,                           % (for rewind) their number <<15
+ИКЧТФ=ЗЧ1,
+СЧ=ИКЧТФ,
+ЗЧ2=ИКЧТФ,
+ЗЧ3=ИКЧТФ,
+ЗЧ5=СЧЧНУ,
+ИКЧТФ=ЗЧ4,
 СЧ74221=ЦС75211,
 ЗЧЧДК=Э070ЧДК,
 СЧЧВЗ=УИ16,
@@ -483,7 +487,7 @@
 % ---- data, in the smaller freed ranges ----
 % (fopen's cells are printf's: ЧЧС the name, ЧФЛ the end seen, ЧНУ the
 % mode, ЧШИ and ЧЗН М1 and М11 over 76006; ЧВЗ the return of every entry)
-Н;75650,С;ФТ:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,ЧДК:0,ФДЕ:0,
+Н;75650,С;ФТ:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,ФДЕ:0,
 Л;ДЧФБ,
 Н;75400,С;ДИН6:4002525252525253,ДИН3:4005252525252526,БНЧ:7767777777777777,
 Б66:66000,Б14:14,Б16:16,Б31:31,Б45:45,Б55:55,Б56:56,Б61:61,Б63:63,
@@ -588,33 +592,10 @@
 % the program calls tmpfile, makes the list of free ones on the stack, at
 % 75222, each a pair (link, zone), 64 zones from 010:000. A tmpfile takes
 % a pair a zone and links it into its chain. Its FILE has in word 0 the
-% descriptor of the zone into page 33 (Б33 and the zone), in word 1 the
-% chain's first pair <<15 and the current pair (an archive file's word 1,
-% the zones left, is less than 0100000).
-% tmpfile(): a FILE to write, NULL if no FILE is free
-ЕТФ:ВИ16=ЗЧЧВЗ,
-15ПАФТ=12ПА77776,                     % a free FILE, of 3
-ФТ3:15СЧ4=У0ФТ4,
-15СА6=12КЦФТ3,
-ПБФТН=,
-ФТ4:СЧ75222=У0ФТЕ,                    % a zone
-УИ12=12СЧ,
-ЗЧ75222=СЧ,
-12ЗЧ=12СЧ1,                           % the pair ends the chain
-ЛСБ33=15ЗЧ,                           % its descriptor
-ВИ12=СД61,
-ЗЧЧТМ=ВИ12,
-ЛСЧТМ=15ЗЧ1,
-СЧ=15ЗЧ2,
-15ЗЧ3=15ЗЧ5,
-СЧБ2=15ЗЧ4,                           % to write
-СЧЧВЗ=УИ16,
-ВИ15=16ПБ,
-ФТН:СЧЧВЗ=УИ16,
-СЧ=16ПБ,
-% no zone left in the pool: ОШ.АДСИС=07 and the end, as АДСИС does for a
-% Pascal internal file (74421)
-ФТЕ:15ПА7=ПБ74323,
+% descriptor of the zone into page 33 (Б33 and the zone), in word 1 БФЛ
+% (bit 48), the chain's first pair <<15 and the current pair. An archive
+% file's word 1 has the zones left after the current one, and their
+% number at fopen <<15, which rewind goes back to.
 % getc at a zone's end: the next pair of the chain, or EOF
 ФТЧ:ИКЧТФ=СЧ1,
 УИ15=15СЧ,
@@ -644,14 +625,15 @@
 ЛСБ33=ИКЧТФ,
 ЗЧ=ПБФП8,
 % fclose(f): a written file gets the end code, zeros to the word's end
-% and its last zone; a tmpfile's pairs go back to the pool. rewind(f) of a
-% tmpfile does the same writing, then reads from its first zone; of
-% another FILE nothing
+% and its last zone; a tmpfile's pairs go back to the pool. rewind(f)
+% does the same writing, then reads f from its first zone; f not open:
+% ОШ.АДСИС=00, as АДСИС's file error (74662)
 ЕРВ:ЗЧЧТФ=ВИ16,
 ЗЧЧВЗ=ИКЧТФ,
-СЧ1=СД117,
-У0ФК6=СЧЕД,
-ЗЧЧРВ=ПБФК0,
+СЧ4=У0ФКО,                            % not open: ОШ.АДСИС=00
+СЧЕД=ЗЧЧРВ,
+ПБФК0=,
+ФКО:15ПА=ПБ74323,
 ЕЗК:ЗЧЧТФ=ВИ16,
 ЗЧЧВЗ=СЧ,
 ЗЧЧРВ=,
@@ -669,21 +651,36 @@
 СЧ=ЗЧЧДК,
 Э070ЧДК=,
 ФК5:ИКЧТФ=СЧ1,
-СД117=У0ФК7,                          % not a tmpfile; else its first pair
-УИ15=СЧЧРВ,
-У1ФКР=,
+ЛУБФЛ=У1ФК9,                          % a tmpfile: ФК9
+СЧЧРВ=У0ФК7,                          % fclose: closed
+ИКЧТФ=СЧ1,                            % rewind: back to the first zone
+ЛУБАД=ЗЧЧТМ,                          % the zones left
+ИКЧТФ=СЧ1,
+СД117=АВЧТМ,                          % those passed since the first
+ЗЧЧТМ=ИКЧТФ,
+СЧ=АВЧТМ,
+ИКЧТФ=ЗЧ,
+ИКЧТФ=СЧ1,
+СД117=ЗЧЧТМ,
+СД61=ЛСЧТМ,
+ИКЧТФ=ЗЧ1,
+ПБФКС=,
+ФК9:ИКЧТФ=СЧ1,
+СД117=УИ15,                           % its first pair
+СЧЧРВ=У1ФКР,
 ФК8:15И0ФК7=15СЧ,                     % the pairs back to the pool
 ЗЧЧТМ=СЧ75222,
 15ЗЧ=ВИ15,
 ЗЧ75222=СЧЧТМ,
 УИ15=ПБФК8,
 ФКР:ВИ15=СД61,                        % rewind: the first pair current
-ЗЧЧТМ=ВИ15,
-ЛСЧТМ=ИКЧТФ,
-ЗЧ1=15СЧ1,
-ЛСБ33=ИКЧТФ,
-ЗЧ=СЧ,
-ИКЧТФ=ЗЧ2,
+ЛСБФЛ=ЗЧЧТМ,
+ВИ15=ЛСЧТМ,
+ИКЧТФ=ЗЧ1,
+15СЧ1=ЛСБ33,
+ИКЧТФ=ЗЧ,
+ФКС:СЧ=ИКЧТФ,
+ЗЧ2=,
 ИКЧТФ=ЗЧ3,
 ИКЧТФ=ЗЧ5,
 СЧЕД=ИКЧТФ,
@@ -696,7 +693,35 @@
 ЗЧЧВЛ=,
 ФК6:СЧЧВЗ=УИ16,
 СЧ=16ПБ,
-Н;74651,С;ЧРВ:0,Б33:330000000000,      % tmpfile's, in words left free
+Н;74651,С;ЧРВ:0,Б33:330000000000,БФЛ:4000000000000000,   % tmpfile's and rewind's,
+Н;75472,С;БАД:77777,                  % in words left free
+Н;75056,К;
+% tmpfile(): a FILE to write, NULL if no FILE is free
+ЕТФ:ВИ16=ЗЧЧВЗ,
+15ПАФТ=12ПА77776,                     % a free FILE, of 3
+ФТ3:15СЧ4=У0ФТ4,
+15СА6=12КЦФТ3,
+ПБФК6=,                               % none: NULL
+ФТ4:СЧ75222=У0ФТЕ,                    % a zone
+УИ12=12СЧ,
+ЗЧ75222=СЧ,
+12ЗЧ=12СЧ1,                           % the pair ends the chain
+ЛСБ33=15ЗЧ,                           % its descriptor
+ВИ12=СД61,
+ЛСБФЛ=ЗЧЧТМ,
+ВИ12=ЛСЧТМ,
+ПБФТ5=,
+Н;74643,К;
+ФТ5:15ЗЧ1=СЧ,
+15ЗЧ2=15ЗЧ3,
+15ЗЧ5=СЧБ2,
+15ЗЧ4=СЧЧВЗ,                          % to write
+УИ16=ВИ15,
+16ПБ=,
+Н;75350,К;
+% no zone left in the pool: ОШ.АДСИС=07 and the end, as АДСИС does for a
+% Pascal internal file (74421)
+ФТЕ:15ПА7=ПБ74323,
 Н;НАЧ,
 Е;
 !
