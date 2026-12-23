@@ -5915,10 +5915,26 @@ int prec(int c)
   rsl = c == oORL ? 1 : c == oANDL ? 2 : c == bar ? 3 : c == caret ? 4 : c == amp ? 5 : ((c == oEQ)) || ((c == oneЖ1)) ? 6 : ((((c == lt)) || ((c == gt))) || ((c == 78))) || ((c == 79)) ? 7 : ((c == oSHL)) || ((c == oSHR)) ? 8 : ((c == plus)) || ((c == minus)) ? 9 : (((c == star)) || ((c == slash))) || ((c == percnt)) ? 10 : 0;
   return rsl;
 }
-void binRest(struct expr *e, int minp)
+void cmpC(register struct expr *e, int m)
+{
+  int k;
+  if ((((((*e).ek == ekCONST)) && (((*e).in == 0))) && ((poolIdx > m))) && (((*e).ty != boolType)))
+    if ((*e).ty->k != kPtr)
+      {
+        k = mapai((*e).off);
+        if (((poolIdx > m + 1)) || ((k != m + 1)))
+          {
+            cv.i = getConst((*e).off);
+            poolIdx = m;
+            putConst(&(*e).off, F);
+          }
+      }
+}
+void binRest(struct expr *e, int minp, int m)
 {
   int op;
   int p;
+  int mr;
   struct expr r;
  loop:
   if (tokKind == tk0)
@@ -5928,9 +5944,11 @@ void binRest(struct expr *e, int minp)
       if (((p == 0)) || ((p < minp)))
         return;
       getT();
+      mr = poolIdx;
       unary(&r);
-      binRest(&r, p + 1);
+      binRest(&r, p + 1, mr);
       binop(op, e, &r);
+      cmpC(e, m);
       goto loop;
     }
  loopX: ;
@@ -5986,7 +6004,8 @@ void condRest(struct expr *e)
   /* c ? a, b : d is C's */
   need(colon);
   unary(&b);
-  binRest(&b, 1);
+  binRest(&b, 1, poolIdx);
+  /* b's own words stay */
   condRest(&b);
   if (((a.ty == realType)) || ((b.ty == realType)))
     {
@@ -6041,9 +6060,12 @@ void doExpr(struct expr *e)
 {
   struct expr r;
   int op;
+  int m;
+  m = poolIdx;
   unary(e);
-  binRest(e, 1);
+  binRest(e, 1, m);
   condRest(e);
+  cmpC(e, m);
   if (tokKind != tk0)
     return;
   if (prev == eq)
@@ -6451,7 +6473,7 @@ void simp1(void)
       else
         if (((tokKind == tk0)) && ((((prec(prev) > 0)) || ((prev == '\136')))))
           {
-            binRest(&e1, 1);
+            binRest(&e1, 1, poolIdx);
             /* p && f(), c ? f() : g() */
             condRest(&e1);
             if (e1.ty != 0)

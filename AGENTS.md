@@ -66,6 +66,15 @@ Write Git commit subjects in the past tense.
   АДСИС's writers, a shim at 74715 for files) and INTEGER rewritten with
   a reciprocal multiply took 26K off that. ccfix breaks lines of cc.c longer than 500 characters at a space
   outside literals; keep cc.pas's lines under 512 too.
+- A constant in an expression is the address of its pool word (cnst puts
+  it there at once), so every fold left a pool word of its result: `1+1+
+  ...+1` filled the pool's 4096 words at about 4090 terms (ОШ.SУS=23).
+  cmpC (2026-12-22): when a constant's evaluation ends, in doExpr and after
+  each fold in binRest, the pool goes back to its size when that
+  evaluation began (binRest's m, its left operand's), and the value is
+  looked for below it or put just after it: nothing it added can be in an
+  instruction, since a constant has no list. Strings stay. On cc.c 12
+  pool words fewer, for 22 of code.
 - `% static in F` after a level-1 declaration of cc.pas makes p2c declare
   it a `static` of routine F; `tools/globuse.py` lists the globals of cc.c
   that one function alone uses. A static's words come after all the

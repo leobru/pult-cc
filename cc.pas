@@ -3200,16 +3200,36 @@ _);
  _else prec := 0;
  _);
 % the binary operators after the operand e, of precedence minp and above
-(* L 3 *) _proced binRest(_var e:expr; minp:int);
-_var op:char; p:int; r:expr; _(
+% A constant e leaves no pool words of its partial results: those added
+% since m, the pool's size when e's evaluation began, go, and its value is
+% looked for below m, or put just after it (unless the words added are just
+% the value's own). A string is a constant too, but its words stay
+(* L 3 *) _proced cmpC(_var e:expr; m:int);
+_var k:int; _(
+ _if (e.ek = ekCONST) & (e.in = _NIL) & (poolIdx > m) & (e.ty # boolType) _then
+   _if e.ty@.k # kPtr _then _(
+     mapai(e.off, k);
+     _if (poolIdx > m+1) | (k # m+1) _then _(
+       cv.i := getConst(e.off);
+       poolIdx := m;
+       putConst(e.off, F)
+     _)
+   _)
+_);
+% binary operators of precedence minp or more after e, whose evaluation
+% began with the pool's size m
+(* L 3 *) _proced binRest(_var e:expr; minp, m:int);
+_var op:char; p, mr:int; r:expr; _(
  (loop) _if tokKind = tk0 _then _(
    op := prev;
    p := prec(op);
    _if (p = 0) | (p < minp) _then exit;
    getT;
+   mr := poolIdx;
    unary(r);
-   binRest(r, p+1);
+   binRest(r, p+1, mr);
    binop(op, e, r);
+   cmpC(e, m);
    _goto loop;
  _)
 _);
@@ -3242,7 +3262,7 @@ _var a, b:expr; l1, l2, op:alfa; _(
  commaExpr(a);                                  % c ? a, b : d is C's
  need(colon);
  unary(b);
- binRest(b, 1);
+ binRest(b, 1, poolIdx);                         % b's own words stay
  condRest(b);
  _if (a.ty = realType) | (b.ty = realType) _then _(
    toReal(a); toReal(b);
@@ -3269,12 +3289,15 @@ _var a, b:expr; l1, l2, op:alfa; _(
  b.in@.op := op;
  e := [ek3, O, O, a.ty, b.in, 0];
 _);
-% an expression: a conditional one, or an assignment, = or op=
+% an expression: a conditional one, or an assignment, = or op=; a
+% constant one leaves no pool words of its partial results (cmpC)
 (* L 3 *) _proced doExpr(* _var e:expr *)+
-_var r:expr; op:char; _(
+_var r:expr; op:char; m:int; _(
+ m := poolIdx;
  unary(e);
- binRest(e, 1);
+ binRest(e, 1, m);
  condRest(e);
+ cmpC(e, m);
  _if tokKind # tk0 _then exit;
  _if prev = eq _then _( getT; doExpr(r); asgVal(e, r) _)
  _else _if prev = oASG _then _( op := asgOp; getT; doExpr(r); opAsg(op, e, r) _);
@@ -3494,7 +3517,7 @@ _var e1, e2:expr; op:char; _(
    cnst(e2, 1, intType);
    compnd(op, e1, e2);
  _) _else _if (tokKind = tk0) & ((prec(prev) > 0) | (prev = '≡136')) _then _(
-   binRest(e1, 1);                              % p && f(), c ? f() : g()
+   binRest(e1, 1, poolIdx);                     % p && f(), c ? f() : g()
    condRest(e1);
    _if e1.ty # _NIL _then _( toInt(e1); load(e1) _);
    dump(e1.in);
