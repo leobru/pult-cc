@@ -95,16 +95,21 @@ behave as before.
 ## Calls
 
 The runtime's functions are predeclared file-level functions (`rtFun` in
-cc.pas). Their labels are vector entries, which the header defines:
+cc.pas). The header defines their labels as the entries themselves, not
+the vector slots, which jump there as before: a call costs no jump. The
+slot also set РА3; now the call does, through its instruction's `auINT`,
+and only when the caller's mode is not known to be integer already (and
+before every call through a pointer, which may reach the runtime).
+`tools/mkrt.py` stops if an entry and the address cc.pas gives it differ.
 
-| function | label | slot | was |
-|---|---|---|---|
-| `int printf(char *fmt, ...)` | РRNТF | 74035 | VR |
-| `int fprintf(FILE *f, char *fmt, ...)` | FРRNТ | 74042 | RF |
-| `FILE *fopen(char *name, char *mode)` | FОРЕN | 74064 | RWF |
-| `int fclose(FILE *f)` | FСLОS | 74066 | Ф |
-| `int getc(FILE *f)`, `fgetc` | GЕТС | 74055 | RC |
-| `int putc(int c, FILE *f)`, `fputc` | РUТС | 74040 | PF |
+| function | label | entry | slot | was |
+|---|---|---|---|---|
+| `int printf(char *fmt, ...)` | РRNТF | 74413 ЕПЧ | 74035 | VR |
+| `int fprintf(FILE *f, char *fmt, ...)` | FРRNТ | 74407 ЕФП | 74042 | RF |
+| `FILE *fopen(char *name, char *mode)` | FОРЕN | 75675 ЕОТ | 74064 | RWF |
+| `int fclose(FILE *f)` | FСLОS | 75044 ЕЗК | 74066 | Ф |
+| `int getc(FILE *f)`, `fgetc` | GЕТС | 74723 ЕЧТ | 74055 | RC |
+| `int putc(int c, FILE *f)`, `fputc` | РUТС | 74775 ЕЗП | 74040 | PF |
 
 - They are called as C functions: one parameter in A; two with the six
   link words reserved, the first pushed and the second in A; `printf`'s

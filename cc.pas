@@ -807,7 +807,8 @@ _( (* init *)
  p@ := ['va_lis', 0, idTable[i], ptrType, cType, 1, kAlias];
  idTable[i] := p;
  % the СИ runtime's functions (siads.itm): file-level functions whose labels
- % are its vector entries, with rtMk for lbl; FILE is an int, EOF -1
+ % are their entries, called directly (tools/mkrt.py checks the addresses
+ % that the header gives them), with rtMk for lbl; FILE is an int, EOF -1
  rtFun('printf', (*=a0*)'РRNТF'(*=a1*), 1+vaF, intType);
  rtFun('fprint', (*=a0*)'FРRNТ'(*=a1*), 2+vaF, intType);
  rtFun('fopen', (*=a0*)'FОРЕN'(*=a1*), 2, ptrType);
@@ -2830,7 +2831,7 @@ _);
 % after the call: our pinned registers back, the result in A
 (* L 3 *) _proced callEnd(a31:idptr; _var v31, ret:expr);
  _(
-  v31.in@.au := auSETINT;
+  _if v31.in@.au # auINT _then v31.in@.au := auSETINT;
   % the result is in A; the callee has given back the display register it
   % set (Zik saves it, ВЫХi restores it) and the registers above it that
   % it pins or its asm may use (Zik/ВЫХiSk, as ccom's entry): our pins
@@ -2842,6 +2843,7 @@ _var v31:expr; m:int; _(
  _if a31@.lbl = rtMk _then rtUse := true;
  callArg(a31, v31, m);
  form2(fBCALL, v31, a31@.orignm);
+ _if a31@.lbl = rtMk _then v31.in@.au := auINT;  % the runtime wants РА3
  _if m > 0 _then popArg(m, v31);
  callEnd(a31, v31, ret);
 _);
@@ -2865,6 +2867,7 @@ _var v31:expr; sig:idptr; m:int; _(
    emit(v31, auANY, '14', 'ИА', O);
  _);
  form2(fCALL, v31, O);
+ v31.in@.au := auINT;                           % it may be the runtime's
  _if m > 0 _then popArg(m, v31);
  callEnd(sig, v31, e);
 _);
@@ -4226,7 +4229,7 @@ _( (* header *)
   getT;
   _if modeL _then ГГ('ПВ;``К') _else ГГ('В;` `К');
   write('Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,',
-    'РRNТF=74035,РUТС=74040,FРRNТ=74042,GЕТС=74055,FОРЕN=74064,FСLОS=74066,',
+    'РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,',
     'Н;КД,К;');
   programme(v33, prog);
   P3330;

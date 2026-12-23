@@ -1400,7 +1400,8 @@ void init(void)
   }
   idTable[i] = p;
   /* the СИ runtime's functions (siads.itm): file-level functions whose labels */
-  /* are its vector entries, with rtMk for lbl; FILE is an int, EOF -1 */
+  /* are their entries, called directly (tools/mkrt.py checks the addresses */
+  /* that the header gives them), with rtMk for lbl; FILE is an int, EOF -1 */
   rtFun('printf', /*=A0*/ 'РRNТF', 1 + vaF, intType);
   rtFun(/*=A1*/ 'fprint', /*=A0*/ 'FРRNТ', 2 + vaF, intType);
   rtFun(/*=A1*/ 'fopen', /*=A0*/ 'FОРЕN', 2, ptrType);
@@ -5238,7 +5239,8 @@ void popArg(int m, struct expr *v31)
 }
 void callEnd(struct ident *a31, struct expr *v31, struct expr *ret)
 {
-  (*v31).in->au = auSETINT;
+  if ((*v31).in->au != auINT)
+    (*v31).in->au = auSETINT;
   /* the result is in A; the callee has given back the display register it */
   /* set (Zik saves it, ВЫХi restores it) and the registers above it that */
   /* it pins or its asm may use (Zik/ВЫХiSk, as ccom's entry): our pins */
@@ -5261,6 +5263,9 @@ void actCall(struct ident *a31, struct expr *ret)
     rtUse = 1;
   callArg(a31, &v31, &m);
   form2(fBCALL, &v31, a31->orignm);
+  if (a31->lbl == rtMk)
+    v31.in->au = auINT;
+  /* the runtime wants РА3 */
   if (m > 0)
     popArg(m, &v31);
   callEnd(a31, &v31, ret);
@@ -5291,6 +5296,8 @@ void indCal(register struct expr *e)
       emit(&v31, auANY, '14', 'ИА', O);
     }
   form2(fCALL, &v31, O);
+  v31.in->au = auINT;
+  /* it may be the runtime's */
   if (m > 0)
     popArg(m, &v31);
   callEnd(sig, &v31, e);
@@ -7724,7 +7731,7 @@ void header(void)
   else
     ГГ('В;` `К');
   { putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,С");
-      putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,РRNТF=74035,РUТС=74040,FРRNТ=74042,GЕТС=74055,FОРЕN=74064,FСLОS=74066,Н;КД,К;"); }
+      putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,Н;КД,К;"); }
   programme(&v33, &prog);
   P3330();
   /* ВЫХ, ВЫХi: return from a C function of level 2, i with the result in A, */

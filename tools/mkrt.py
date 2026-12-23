@@ -43,9 +43,8 @@ DISPAK = os.environ.get("DISPAK", "dispak")
 # and booleans; the index error OV (СИ never checks bounds); the REAL
 # comparisons with a tolerance (СР, АВ, ОВ: СИ compares reals itself).
 # What stays: СПЛ, СПТ (74666-74714) and 74654, which ПАСК calls; 75074
-# (real printing reads it); 75245-75250 (75255 prints 75250); 75317-75350
-# and the slots 74071, 74100: OWA (74102), which СБОЙ's dump calls, prints
-# through them, as WA does; 75273-75274 (G75273, the return of 75323);
+# (real printing reads it); 75245-75250 (75255 prints 75250); 75273-75274
+# (G75273, the return of 75323, WA's printer, which is freed: unchecked);
 # 75770-75777, where ПАСК keeps a word (75777). 75416-75417 (the boolean
 # texts) and 75673-75674 are free: only freed code read them. INTEGER
 # (75422, 75424-75472) is rewritten in place, its entry 75442 kept; 75420,
@@ -168,7 +167,26 @@ def assemble(src):
     if errs or not end or end[-1] != "00100":
         sys.exit("mkrt: АИТМ failed\n" + "\n".join(errs) + "\n" + out[-3000:])
     words.pop(0o100, None)                      # the start for АИТМ
+    check_entries(out)
     return words
+
+
+# the runtime's entries and the names cc.pas's header gives their addresses
+# under (`РRNТF=74413,...`): compiled C calls them directly, not through a
+# vector slot, so they must not move unnoticed
+ENTRIES = {'ЕПЧ': 'РRNТF', 'ЕЗП': 'РUТС', 'ЕФП': 'FРRNТ', 'ЕЧТ': 'GЕТС', 'ЕОТ': 'FОРЕN', 'ЕЗК': 'FСLОS'}
+
+
+def check_entries(out):
+    text = (ROOT / "cc.pas").read_text(encoding="utf-8")
+    bad = []
+    for label, name in ENTRIES.items():
+        m = re.search(r"(?:^|\s)%s: .*?(\d{5})  \d\d \d" % label, out, re.M)
+        n = re.search(re.escape(name) + r"=(\d{5})", text)
+        if not m or not n or m.group(1) != n.group(1):
+            bad.append("%s=%s (%s)" % (name, m and m.group(1), label))
+    if bad:
+        sys.exit("mkrt: cc.pas must give " + ", ".join(bad))
 
 
 def main():
