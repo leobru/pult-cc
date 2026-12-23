@@ -68,6 +68,11 @@ VECTOR = [0o74071, 0o74073, 0o74100, 0o74102, 0o74076, 0o74105,
 
 # the 2148 АИТМ from ЛЕНТ 40(2148), as ~/.claude/skills/itm-autocode's
 # itmjob.py loads it; the text follows А0
+# The text goes to memory from 07000 and cell 3 gets 06776 + N, N its words:
+# the translator then copies it to the drum itself, whatever its length
+# (re-aitm tools/itmdeck.py). The usual entry, text at 020000 and one Э70
+# to drum 23 zone 0, keeps only 02000 words: past some 6100 characters the
+# text wrapped round, and АИТМ reported errors (02, 06, 40, 41) all over it.
 HEADER = """ШИФР 419900000012^
 АЦП 10^
 ТРАК 32^
@@ -76,18 +81,20 @@ HEADER = """ШИФР 419900000012^
 ФИЗО МБ21^
 РОСП 0^
 ЛЕНТ 40(2148)^
-ВРЕМ 240^
+ВРЕМ 600^
 СПЕЦ^
 Е
+В 3
+С %s
 В 4237
-К 00 070 4245
+К 00 000 0000
 К 00 010 4243 00 050 0112
 К 00 070 4244
 К 00 010 0003 00 30 06770
 С 0000 0000 0040 0010
 С 4014 0301 0021 0111
 С 0000 1000 0023 0000
-В 20000
+В 7000
 А0
 """
 
@@ -150,7 +157,10 @@ def assemble(src):
     text = re.sub(r"\n\s*\n", "\n", text).strip()
     with tempfile.TemporaryDirectory() as d:
         job = Path(d) / "rt.b6"
-        job.write_text(HEADER + "П\n" + text + "_$\nЕКОНЕЦ\n", encoding="utf-8")
+        body = "П\n" + text
+        n = "%016o" % (0o6776 + len(body) // 6 + 0o100)   # with a margin
+        job.write_text(HEADER % " ".join(n[i:i + 4] for i in range(0, 16, 4))
+                       + body + "_$\nЕКОНЕЦ\n", encoding="utf-8")
         r = subprocess.run(["timeout", "120", DISPAK, str(job)], capture_output=True)
     out = r.stdout.decode("utf-8", errors="replace")
     errs = [l for l in out.splitlines() if "ОШИБКА" in l]
@@ -175,7 +185,7 @@ def assemble(src):
 # the runtime's entries and the names cc.pas's header gives their addresses
 # under (`РRNТF=74413,...`): compiled C calls them directly, not through a
 # vector slot, so they must not move unnoticed
-ENTRIES = {'ЧПФ': 'ПФ', 'ТЕ': 'Ф', 'ЕПЧ': 'РRNТF', 'ЕЗП': 'РUТС', 'ЕФП': 'FРRNТ', 'ЕЧТ': 'GЕТС', 'ЕОТ': 'FОРЕN', 'ЕЗК': 'FСLОS'}
+ENTRIES = {'ЕТФ': 'ТМРFL', 'ЕРВ': 'RЕWND', 'ЧПФ': 'ПФ', 'ТЕ': 'Ф', 'ЕПЧ': 'РRNТF', 'ЕЗП': 'РUТС', 'ЕФП': 'FРRNТ', 'ЕЧТ': 'GЕТС', 'ЕОТ': 'FОРЕN', 'ЕЗК': 'FСLОS'}
 
 
 def check_entries(out):

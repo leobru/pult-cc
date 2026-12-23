@@ -329,6 +329,7 @@ unsigned fileNm;
 int sjUse;
 int ljUse;
 int rtUse;
+int tmpUse;
 double rval;
 int ptrN;
 struct ident *ptrB[48];
@@ -1278,6 +1279,7 @@ void init(void)
   sjUse = F;
   ljUse = F;
   rtUse = F;
+  tmpUse = F;
   pinN = 0;
   pinR = 0;
   pinB = 0;
@@ -1413,6 +1415,8 @@ void init(void)
   rtFun(/*=A1*/ 'getc', /*=A0*/ 'GЕТС', 1, intType);
   rtFun(/*=A1*/ 'fgetc', /*=A0*/ 'GЕТС', 1, intType);
   rtFun(/*=A1*/ 'putc', /*=A0*/ 'РUТС', 2, intType);
+  rtFun(/*=A1*/ 'tmpfil', /*=A0*/ 'ТМРFL', 0, ptrType);
+  rtFun(/*=A1*/ 'rewind', /*=A0*/ 'RЕWND', 1, intType);
   rtFun(/*=A1*/ 'fputc', /*=A0*/ 'РUТС', 2, intType);
   p = (struct ident *)malloc(7);
   i = ((/*=A1*/ 'FILE' ^ /*=A1*/ 'FILE' >> 5 ^ /*=A1*/ 'FILE' >> 13) & 0177);
@@ -5259,12 +5263,14 @@ void callEnd(struct ident *a31, struct expr *v31, struct expr *ret)
     rp->inv = 0;
   }
 }
-void actCall(struct ident *a31, struct expr *ret)
+void actCall(register struct ident *a31, struct expr *ret)
 {
   struct expr v31;
   int m;
   if (a31->lbl == rtMk)
     rtUse = 1;
+  if (a31->nm == /*=A1*/ 'tmpfil')
+    tmpUse = 1;
   callArg(a31, &v31, &m);
   form2(fBCALL, &v31, a31->orignm);
   if (a31->lbl == rtMk)
@@ -5280,7 +5286,7 @@ void indCal(register struct expr *e)
   struct ident *sig;
   int m;
   sig = (*e).ty->bas->bas;
-  if ((((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg != O))) && (((*e).reg != '17')))
+  if ((((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg != O))) && (((*e).reg != /*=A0*/ '17')))
     {
       callArg(sig, &v31, &m);
       emit(&v31, auANY, (*e).reg, 'ИК', (*e).off);
@@ -7755,7 +7761,7 @@ void header(void)
   else
     ГГ('В;` `К');
   { putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,С");
-      putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,ПФ=74013,РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,Н;КД,К;"); }
+      putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,ПФ=74013,РRNТF=74413,РUТС=75000,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75572,ТМРFL=75511,RЕWND=75565,Н;КД,К;"); }
   programme(&v33, &prog);
   P3330();
   /* ВЫХ, ВЫХi: return from a C function of level 2, i with the result in A, */
@@ -7992,6 +7998,10 @@ void pgbody(void)
           putInsn('ВИ15');
           putInsn('ЗЧПФ');
         }
+      /* tmpfile's zones: СПТ makes the list of the free ones on the stack, as */
+      /* a Pascal program with files does at its start */
+      if (tmpUse)
+        cmd(call16, 'СПТ');
       if (mainId != 0)
         cmd(call16, mainId->orignm);
       if (exitLab != O)

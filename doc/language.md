@@ -463,8 +463,8 @@ run their `ВЫХ`.
 
 ## The runtime: printf and files
 
-A program may call `printf`, `fprintf`, `fopen`, `fclose`, `getc`,
-`fgetc`, `putc` and `fputc`, with the type `FILE` and the constant `EOF`.
+A program may call `printf`, `fprintf`, `fopen`, `tmpfile`, `rewind`,
+`fclose`, `getc`, `fgetc`, `putc` and `fputc`, with the type `FILE` and the constant `EOF`.
 They are not built-ins: they are file-level functions of СИАДС, the СИ
 variant of АДСИС (doc/runtime.md), which the program loads at its start
 from the archive file СИАДС.
@@ -482,6 +482,12 @@ from the archive file СИАДС.
   their argument. tests/c/48_printf has an `ftoa` that writes as АДСИС's
   REAL did (` 2.50Е+00`); ftoa must not call printf or the file functions,
   whose cells printf is using.
+- `tmpfile()`: a FILE on drum zones, as Pascal's internal files: written
+  first, `rewind(f)` then reads it from its start (`rewind` of another
+  FILE does nothing), `fclose` gives its zones back. The zones are the 64
+  of the pool from 010:000 (6144 characters each), shared by all
+  tmpfiles; when none is left, `putc` gives EOF. NULL if no FILE or zone
+  is free.
 - `fopen(name, mode)`: `name` is an archive file of the current archive
   (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
   file's beginning and stays within its zones. Up to 3 files are open at

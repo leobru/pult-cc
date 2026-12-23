@@ -98,9 +98,7 @@ behave as before.
 The runtime's functions are predeclared file-level functions (`rtFun` in
 cc.pas). The header defines their labels as the entries themselves, not
 the vector slots: a call costs no jump. The slots (74035, 74040, 74042,
-74055) are no longer written and keep АДСИС's jumps into code given up;
-nothing calls them (siads.itm writes as few words as it can: see AGENTS.md
-on the size АИТМ takes). The
+74055) go to АДСИС's error, as the other slots given up. The
 slot also set РА3; now the call does, through its instruction's `auINT`,
 and only when the caller's mode is not known to be integer already (and
 before every call through a pointer, which may reach the runtime).
@@ -111,9 +109,11 @@ before every call through a pointer, which may reach the runtime).
 | `int printf(char *fmt, ...)` | РRNТF | 74413 ЕПЧ | 74035 | VR |
 | `int fprintf(FILE *f, char *fmt, ...)` | FРRNТ | 74407 ЕФП | 74042 | RF |
 | `FILE *fopen(char *name, char *mode)` | FОРЕN | 75675 ЕОТ | 74064 | RWF |
-| `int fclose(FILE *f)` | FСLОS | 75044 ЕЗК | 74066 | Ф |
+| `int fclose(FILE *f)` | FСLОS | 75572 ЕЗК | 74066 | Ф |
 | `int getc(FILE *f)`, `fgetc` | GЕТС | 74723 ЕЧТ | 74055 | RC |
-| `int putc(int c, FILE *f)`, `fputc` | РUТС | 74775 ЕЗП | 74040 | PF |
+| `int putc(int c, FILE *f)`, `fputc` | РUТС | 75000 ЕЗП | 74040 | PF |
+| `FILE *tmpfile()` | ТМРFL | 75511 ЕТФ | — | |
+| `int rewind(FILE *f)` | RЕWND | 75565 ЕРВ | — | |
 
 - They are called as C functions: one parameter in A; two with the six
   link words reserved, the first pushed and the second in A; `printf`'s
@@ -226,6 +226,21 @@ most of it is the same for every call.
     writes the last zone. Nothing else writes it: the end of the program
     does not close files, so a written file that is not closed loses its
     last zone and has no end code.
+- **tmpfile** takes its zones from the pool of internal zones, as a Pascal
+  program's internal files do. The start-up of a program that calls
+  tmpfile calls СПТ (74676, through its slot 74036) before main, after
+  the globals and the heap: it pushes the list of free zones on the
+  stack, pairs (link, zone) for 64 zones from 010:000 (75213-75215),
+  their head in 75222, and the stack then stays above them. A tmpfile's
+  FILE has in word 0 the descriptor of its zone into page 33 (0330000000000
+  and the zone) and in word 1 its chain's first pair <<15 and the current
+  pair; an archive file's word 1, the zones left, is below 0100000, which
+  is how getc and putc tell them apart at a zone's end. putc there takes
+  a pair from the pool and links it after the current one (none: as at
+  an archive file's last zone, EOF); getc goes to the next pair, or EOF.
+  rewind does fclose's writing (the end code, the last zone), makes the
+  first pair current and the mode reading; fclose then gives every pair
+  back to the pool.
 
 ## Checks
 

@@ -90,6 +90,7 @@ _var
    ppDone:bool; fileNm:alfa;
    sjUse, ljUse:bool;                           % setjmp, longjmp: SJ, LJ wanted
    rtUse:bool;                                  % the СИ runtime is called: Z1 loads it
+   tmpUse:bool;                                 % tmpfile is called: the start-up calls СПТ
    rval:real;                                   % the value of a tkReal
    % the register variables of the blocks open in the current function, as
    % ccom: a pointer to words (isWPtr) is pinned in the register ord(bas),
@@ -731,7 +732,7 @@ _( (* init *)
  reqAU := 0; lookup := 0; nLex := 0; ppDone := F; fileNm := O;
  errSeen := F; silent := F; modeX := F; modeC := F; modeL := F; litEnc := 1;
  labN := 0; labB := 0;
- ptrN := 0; holdA := O; prevOp := O; fnN := 0; curFn := 0; pinMx := 0; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; rtUse := F; pinN := 0; pinR := 0; pinB := 0;
+ ptrN := 0; holdA := O; prevOp := O; fnN := 0; curFn := 0; pinMx := 0; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; rtUse := F; tmpUse := F; pinN := 0; pinR := 0; pinB := 0;
  basReg := O; brkLab := O; contLab := O; contU := false;
  XTA := 'СЧ';
  endl := chr(175B);
@@ -817,6 +818,8 @@ _( (* init *)
  rtFun('getc', (*=a0*)'GЕТС'(*=a1*), 1, intType);
  rtFun('fgetc', (*=a0*)'GЕТС'(*=a1*), 1, intType);
  rtFun('putc', (*=a0*)'РUТС'(*=a1*), 2, intType);
+ rtFun('tmpfil', (*=a0*)'ТМРFL'(*=a1*), 0, ptrType);
+ rtFun('rewind', (*=a0*)'RЕWND'(*=a1*), 1, intType);
  rtFun('fputc', (*=a0*)'РUТС'(*=a1*), 2, intType);
  new(p; k);
  i := hashNm('FILE');
@@ -2842,6 +2845,7 @@ _);
 (* L 3 *) _proced actCall(a31:idptr; _var ret:expr);
 _var v31:expr; m:int; _(
  _if a31@.lbl = rtMk _then rtUse := true;
+ (*=a1*)_if a31@.nm = 'tmpfil' _then tmpUse := true;(*=a0*)
  callArg(a31, v31, m);
  form2(fBCALL, v31, a31@.orignm);
  _if a31@.lbl = rtMk _then v31.in@.au := auINT;  % the runtime wants РА3
@@ -4237,7 +4241,7 @@ _( (* header *)
   getT;
   _if modeL _then ГГ('ПВ;``К') _else ГГ('В;` `К');
   write('Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,ПФ=74013,',
-    'РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,',
+    'РRNТF=74413,РUТС=75000,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75572,ТМРFL=75511,RЕWND=75565,',
     'Н;КД,К;');
   programme(v33, prog);
   P3330;
@@ -4402,6 +4406,9 @@ _( (* programme *)
      ГГ('15ПА'); putSep(ftoaId@.orignm);
      putInsn('ВИ15'); putInsn('ЗЧПФ')
    _);
+   % tmpfile's zones: СПТ makes the list of the free ones on the stack, as
+   % a Pascal program with files does at its start
+   _if tmpUse _then cmd(call16, 'СПТ');
    _if mainId # _NIL _then cmd(call16, mainId@.orignm);
    _if exitLab # O _then cmd(cLAB, exitLab);    % exit(): M13 = M1 already
    curAU := 0;

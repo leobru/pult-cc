@@ -22,6 +22,9 @@
 % ---- the vector: slots of the Pascal entries given up ----
 Н;74013,С;ЧПФ:0,                      % ftoa, the program's (was: free a file's zone chain)
 Н;74015,К;РА3=ПБЖОШ,                  % was: RSR
+Н;74035,К;РА3=ПБЖОШ,                  % was VR
+Н;74040,К;РА3=ПБЖОШ,РА3=ПБЖОШ,РА3=ПБЖОШ,   % were PF, GF, RF
+Н;74055,К;РА3=ПБЖОШ,                  % was RC
 Н;74076,К;РА3=ПБЖОШ,                  % was WR: reals are the program's ftoa's
 Н;74105,К;РА3=ПБЖОШ,                  % was OWR
 % Compiled C calls the runtime's entries directly (cc.pas's header), so the
@@ -276,12 +279,15 @@
 СЧ2=СРБ2000,
 У1ФЧ2=РА3,
 ИКЧТФ=СЧ1,                            % the zone is read: the next one
+СД117=У0ФЧ5,                          % (a tmpfile's: by its chain, ФТЧ)
+ПБФТЧ=,
+ФЧ5:ИКЧТФ=СЧ1,
 АВЕД=У1ФЕФ,
 ИКЧТФ=ЗЧ1,
 ИКЧТФ=СЧ,
 ЦСЕД=ИКЧТФ,
 ЗЧ=ЛСБЧТ,
-ЗЧЧДК=Э070ЧДК,
+ФЧ6:ЗЧЧДК=Э070ЧДК,
 РА3=СЧ,
 ИКЧТФ=ЗЧ2,
 ФЧ2:РА3=ИКЧТФ,
@@ -341,6 +347,9 @@
 РА3=СЧ,
 ИКЧТФ=ЗЧ2,
 ИКЧТФ=СЧ1,
+СД117=У0ФП6,                          % (a tmpfile's: a zone of the pool, ФТП)
+ПБФТП=,
+ФП6:ИКЧТФ=СЧ1,
 АВЕД=У1ФП7,
 ИКЧТФ=ЗЧ1,
 ИКЧТФ=СЧ,
@@ -350,29 +359,6 @@
 ЗЧ4=,
 ФП8:СЧЧСИ=12ПБ,
 ФП9:СЧБЕОФ=12ПБ,
-% fclose(f): a written file gets the end code, zeros to the word's end
-% and its last zone
-ЕЗК:ЗЧЧТФ=ВИ16,
-ЗЧЧВЗ=ИКЧТФ,
-СЧ4=СРБ2,
-У1ФК5=СЧБ172,
-12ПВФПТ=,
-ФК1:ИКЧТФ=СЧ4,
-СРБ2=У1ФК5,
-ИКЧТФ=СЧ3,
-У0ФК2=СЧ,
-12ПВФПТ=,
-ПБФК1=,
-ФК2:ИКЧТФ=СЧ2,
-У0ФК5=ИКЧТФ,
-СЧ=ЗЧЧДК,
-Э070ЧДК=,
-ФК5:СЧ=ИКЧТФ,
-ЗЧ4=СЧЧВЛ,
-СРЧТФ=У1ФК6,
-ЗЧЧВЛ=,
-ФК6:СЧЧВЗ=УИ16,
-СЧ=16ПБ,
 С;ЧШВ:0,Ч12:0,ЧФБ:0,                  % the shim's
 %
 % fopen(name, mode): mode r or w; the name, at most 6 characters, is
@@ -574,10 +560,13 @@
 ВИ12=ЗЧ74356,
 ПБ74244=,
 %
-% ---- printf's %e and %f, in the place of АДСИС's REAL printing ----
 Н;75473,К;
-% %e, %f: the program's char *ftoa(float x, int precision), whose address
-% the start-up puts in ЧПФ when the program defines it, makes the text,
+% two constants that lay in АДСИС's REAL printing
+С;Б10:10,Б12:12,
+К;
+% ---- printf's %e and %f, in the place of АДСИС's REAL printing ----
+% The program's char *ftoa(float x, int precision), whose address the
+% start-up puts in ЧПФ when the program defines it, makes the text,
 % printed as %s is, in one more than the width (14 if none), as АДСИС's
 % REAL wrote a number; without ftoa, as an unknown conversion: %e
 ДЕ:14ПВДАР=,
@@ -592,8 +581,119 @@
 ПБДС0=,
 ДЕ0:СЧБ126=14ПВДВС,
 ПБДПЦ=,
-% two constants that lay in АДСИС's REAL printing
-С;Б10:10,Б12:12,
+%
+% ---- tmpfile, rewind, fclose ----
+% A tmpfile's zones come from the pool of internal zones, as a Pascal
+% program's internal files' do: СПТ (74676), which the start-up calls when
+% the program calls tmpfile, makes the list of free ones on the stack, at
+% 75222, each a pair (link, zone), 64 zones from 010:000. A tmpfile takes
+% a pair a zone and links it into its chain. Its FILE has in word 0 the
+% descriptor of the zone into page 33 (Б33 and the zone), in word 1 the
+% chain's first pair <<15 and the current pair (an archive file's word 1,
+% the zones left, is less than 0100000).
+% tmpfile(): a FILE to write, NULL if no FILE or zone is free
+ЕТФ:ВИ16=ЗЧЧВЗ,
+15ПАФТ=12ПА77776,                     % a free FILE, of 3
+ФТ3:15СЧ4=У0ФТ4,
+15СА6=12КЦФТ3,
+ПБФТН=,
+ФТ4:СЧ75222=У0ФТН,                    % a zone
+УИ12=12СЧ,
+ЗЧ75222=СЧ,
+12ЗЧ=12СЧ1,                           % the pair ends the chain
+ЛСБ33=15ЗЧ,                           % its descriptor
+ВИ12=СД61,
+ЗЧЧТМ=ВИ12,
+ЛСЧТМ=15ЗЧ1,
+СЧ=15ЗЧ2,
+15ЗЧ3=15ЗЧ5,
+СЧБ2=15ЗЧ4,                           % to write
+СЧЧВЗ=УИ16,
+ВИ15=16ПБ,
+ФТН:СЧЧВЗ=УИ16,
+СЧ=16ПБ,
+% getc at a zone's end: the next pair of the chain, or EOF
+ФТЧ:ИКЧТФ=СЧ1,
+УИ15=15СЧ,
+У0ФЕФ=ЗЧЧТМ,
+ИКЧТФ=СЧ1,
+СД117=СД61,
+ЛСЧТМ=ИКЧТФ,
+ЗЧ1=СЧЧТМ,
+УИ15=15СЧ1,
+ЛСБ33=ИКЧТФ,
+ЗЧ=ЛСБЧТ,
+ПБФЧ6=,
+% putc at a zone's end (written out): a pair of the pool after the
+% current one, or none left, as at an archive file's last zone; М12 is
+% ФПТ's link, so the pair is in М14
+ФТП:СЧ75222=У0ФП7,
+УИ14=14СЧ,
+ЗЧ75222=СЧ,
+14ЗЧ=ИКЧТФ,
+СЧ1=УИ15,
+ВИ14=15ЗЧ,
+ИКЧТФ=СЧ1,
+СД117=СД61,
+ЗЧЧТМ=ВИ14,
+ЛСЧТМ=ИКЧТФ,
+ЗЧ1=14СЧ1,
+ЛСБ33=ИКЧТФ,
+ЗЧ=ПБФП8,
+% fclose(f): a written file gets the end code, zeros to the word's end
+% and its last zone; a tmpfile's pairs go back to the pool. rewind(f) of a
+% tmpfile does the same writing, then reads from its first zone; of
+% another FILE nothing
+ЕРВ:ЗЧЧТФ=ВИ16,
+ЗЧЧВЗ=ИКЧТФ,
+СЧ1=СД117,
+У0ФК6=СЧЕД,
+ЗЧЧРВ=ПБФК0,
+ЕЗК:ЗЧЧТФ=ВИ16,
+ЗЧЧВЗ=СЧ,
+ЗЧЧРВ=,
+ФК0:ИКЧТФ=СЧ4,
+СРБ2=У1ФК5,
+СЧБ172=12ПВФПТ,
+ФК1:ИКЧТФ=СЧ4,
+СРБ2=У1ФК5,
+ИКЧТФ=СЧ3,
+У0ФК2=СЧ,
+12ПВФПТ=,
+ПБФК1=,
+ФК2:ИКЧТФ=СЧ2,
+У0ФК5=ИКЧТФ,
+СЧ=ЗЧЧДК,
+Э070ЧДК=,
+ФК5:ИКЧТФ=СЧ1,
+СД117=У0ФК7,                          % not a tmpfile; else its first pair
+УИ15=СЧЧРВ,
+У1ФКР=,
+ФК8:15И0ФК7=15СЧ,                     % the pairs back to the pool
+ЗЧЧТМ=СЧ75222,
+15ЗЧ=ВИ15,
+ЗЧ75222=СЧЧТМ,
+УИ15=ПБФК8,
+ФКР:ВИ15=СД61,                        % rewind: the first pair current
+ЗЧЧТМ=ВИ15,
+ЛСЧТМ=ИКЧТФ,
+ЗЧ1=15СЧ1,
+ЛСБ33=ИКЧТФ,
+ЗЧ=СЧ,
+ИКЧТФ=ЗЧ2,
+ИКЧТФ=ЗЧ3,
+ИКЧТФ=ЗЧ5,
+СЧЕД=ИКЧТФ,
+ЗЧ4=СЧЧВЛ,                            % to read; its zone read again
+СРЧТФ=У1ФК6,
+ЗЧЧВЛ=ПБФК6,
+ФК7:СЧ=ИКЧТФ,
+ЗЧ4=СЧЧВЛ,
+СРЧТФ=У1ФК6,
+ЗЧЧВЛ=,
+ФК6:СЧЧВЗ=УИ16,
+СЧ=16ПБ,
+С;ЧРВ:0,Б33:330000000000,
 Н;НАЧ,
 Е;
 !
