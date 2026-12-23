@@ -1180,7 +1180,7 @@ void preDecl(unsigned a41, struct ident **a42)
   struct ident *v42;
   v42 = (struct ident *)malloc(9);
   /* predeclared objects are made of same size 9 */
-  v41 = mapai((a41 & '177'));
+  v41 = ((a41 ^ a41 >> 5 ^ a41 >> 13) & 0177);
   {
     register struct ident *rp = v42;
     rp->nm = a41;
@@ -1199,7 +1199,7 @@ void rtFun(unsigned name, unsigned lab, int n, struct ident *t)
   int i;
   struct ident *p;
   p = (struct ident *)malloc(11);
-  i = mapai((name & '177'));
+  i = ((name ^ name >> 5 ^ name >> 13) & 0177);
   {
     register struct ident *rp = p;
     rp->nm = name;
@@ -1221,7 +1221,7 @@ void declStFun(unsigned name)
   int i;
   struct ident *p;
   p = (struct ident *)malloc(6);
-  i = mapai((name & '177'));
+  i = ((name ^ name >> 5 ^ name >> 13) & 0177);
   {
     register struct ident *rp = p;
     rp->nm = name;
@@ -1387,7 +1387,7 @@ void init(void)
   /* 21, a statement that does nothing */
   p = (struct ident *)malloc(7);
   /* va_list: a pointer */
-  i = mapai(('va_lis' & '177'));
+  i = (('va_lis' ^ 'va_lis' >> 5 ^ 'va_lis' >> 13) & 0177);
   {
     register struct ident *rp = p;
     rp->nm = 'va_lis';
@@ -1410,7 +1410,7 @@ void init(void)
   rtFun(/*=A1*/ 'putc', /*=A0*/ 'РUТС', 2, intType);
   rtFun(/*=A1*/ 'fputc', /*=A0*/ 'РUТС', 2, intType);
   p = (struct ident *)malloc(7);
-  i = mapai((/*=A1*/ 'FILE' & '177'));
+  i = ((/*=A1*/ 'FILE' ^ /*=A1*/ 'FILE' >> 5 ^ /*=A1*/ 'FILE' >> 13) & 0177);
   {
     register struct ident *rp = p;
     rp->nm = 'FILE';
@@ -1426,7 +1426,7 @@ void init(void)
   /* EOF: an enum constant */
   pool[poolIdx - 1] = -1;
   p = (struct ident *)malloc(6);
-  i = mapai(('EOF' & '177'));
+  i = (('EOF' ^ 'EOF' >> 5 ^ 'EOF' >> 13) & 0177);
   {
     register struct ident *rp = p;
     rp->nm = 'EOF';
@@ -1629,7 +1629,8 @@ int hexDig(void)
    next character. _ (0132) is above the letters (040-0114), and what
    usually ends a name (space, ( ) = ;) below them, so only an end above
    0114 costs the test for _; a letter takes the two tests of the Pascal
-   loop, and the goto spares it a jump */
+   loop, and the goto spares it a jump. Unlike cc.pas's, it leaves the
+   name's bucket to getT, which needs it only for a name (tools/ccfix.py) */
 void getId(void)
 {
   unsigned t = O;
@@ -1810,7 +1811,7 @@ void getT(void)
         goto L3;
       tokKind = tkIdent;
       known = F;
-      hash = mapai((tok & '000177'));
+      hash = (tok ^ tok >> 5 ^ tok >> 13) & 0177;
       /* a tag lives in idTable's mirror bucket, as ccom's (hash ^ 0100): no */
       /* ordinary name can meet it there, nor it one */
       if (lk == 4)

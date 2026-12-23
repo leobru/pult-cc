@@ -51,13 +51,14 @@ void dumpConst(int *an, int *ak)
   }
 }
 
-/*= getId da9ac0f7 */
+/*= getId 01197bfb */
 /* a name: letters, digits and _, the first 6 kept; a _ before ( or ) is
    not the name's but the start of _( or _), whose code it leaves as the
    next character. _ (0132) is above the letters (040-0114), and what
    usually ends a name (space, ( ) = ;) below them, so only an end above
    0114 costs the test for _; a letter takes the two tests of the Pascal
-   loop, and the goto spares it a jump */
+   loop, and the goto spares it a jump. Unlike cc.pas's, it leaves the
+   name's bucket to getT, which needs it only for a name (tools/ccfix.py) */
 void getId(void)
 {
   unsigned t = O;

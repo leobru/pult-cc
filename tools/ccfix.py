@@ -44,6 +44,11 @@ FIXES = [
   asm("Э050114=,2СБ7=2РБ10,СД120=2ЗЧ7,МР=СД70,2ЗЧ10=МР,2СМ10=СД140,17ЛС=2СМ7,СД60=17ЛС,ПБВЫХ=,");'''),
     # shw: the C shifts do it
     (re.compile(r'int shw\(int w, int k\)\n\{\n.*?\n\}\n', re.S), ''),
+    # hashNm at its calls, which name a variable or a constant: no call
+    (re.compile(r'int hashNm\(unsigned w\)\n\{\n.*?\n\}\n', re.S), ''),
+    (re.compile(r'hashNm\((\w+|(?:/\*=A[01]\*/ )?\'\w+\')\)'), r'((\1 ^ \1 >> 5 ^ \1 >> 13) & 0177)', 6),
+    # getId (ccidioms.c) leaves the bucket to here, past the keywords
+    ('''      /* getId has set hash */''', '''      hash = (tok ^ tok >> 5 ^ tok >> 13) & 0177;'''),
     ('''void printOct(unsigned v)
 {
   asm("=11ПА-17,qqq1:2СЧ3=СД/-3/,2ЗЧ3=МР,"); /* FIXME code(): registers */
@@ -236,15 +241,16 @@ def main():
         print(crc(s[a:b]))
         return
     s = idioms(s)
-    for k, (old, new) in enumerate(FIXES):
+    for k, (old, new, *want) in enumerate(FIXES):   # want: matches, if not 1
+        want = want[0] if want else 1
         if isinstance(old, str):
             n = s.count(old)
-            if n != 1:
+            if n != want:
                 sys.exit(f'fix {k}: {n} matches for {old[:70]!r}')
             s = s.replace(old, new)
         else:
             s, n = old.subn(new, s)
-            if n != 1:
+            if n != want:
                 sys.exit(f'fix {k}: {n} matches for {old.pattern[:70]!r}')
     s = s.replace('/* cc.c: СИ in C, translated from cc.pas by tools/p2c.py and then by hand */',
                   '/* cc.c: СИ in C, made from cc.pas by tools/p2c.py and tools/ccfix.py */')

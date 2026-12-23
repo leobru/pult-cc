@@ -360,6 +360,15 @@ Write Git commit subjects in the past tense.
   and one ИК/ПА pair a register (3 to 9), the self-compiled compiler took
   29.57M against the Pascal-built one's 29.07M (31.83M before).
   dispak's --profile is on its branch `profile` (205e9f1).
+- The name hash (2026-12-22) is `(w ^ w >> 5 ^ w >> 13) & 127` of the
+  name's word (`hashNm`; getId computes it in place with code(), and in
+  cc.c getT after the keywords, ccfix writing it out at every call): the
+  old `mapai(w & '177')` took 7 bits of the last three characters only.
+  `tools/hashstat.py` measures it on a source's names: on cc.c 7.05 names
+  compared a lookup before, 3.97 after (3.22 ideal); compiling cc.c took
+  107K instructions fewer C-built, 47K fewer Pascal-built. `w % 127` would
+  spread them a little better but is a call to MOD in reals, and a name's
+  48 bits do not fit the 40-bit mantissa.
 - Scopes, as ccom's blockStatement/exitScope/lookDef: a block takes a heap
   mark (`setup`), and at its brace `trim` drops the names made since then
   from idTable and idTabA (the newest head each chain), if `dSeen` says a

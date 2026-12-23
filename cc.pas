@@ -244,6 +244,11 @@ _);
 % shifts left s bits, 64+s right, all 48 bits of the word
 _function shw(w, k:int):int;
 _( code(=2СЧ4,2ИК5=СД,); shw := ; _);
+% a name's idTable bucket: (w ^ w >> 5 ^ w >> 13) & 127, every character of
+% the word in it (tools/hashstat.py); the last two shifts keep 7 bits
+_function hashNm(w:alfa):int;
+_var t:int;
+_( code(=2СЧ4,СД105=2СР4,2ЗЧ5=2СЧ4,СД115=2СР5,СД27=СД151,); hashNm := ; _);
 _procedure printOct(v:alfa);
 _(
   code(=11ПА-17,qqq1:2СЧ3=СД/-3/,2ЗЧ3=МР,); output@:=;put(output);code(11КЦqqq1=)
@@ -693,21 +698,21 @@ _var i, j:int; p:idptr;
 (* L 4 *) _proced preDecl(a41:alfa; _var a42:idptr);
 _var v41:int; v42:idptr; _(
  new(v42; lstoff);                              % predeclared objects are made of same size 9
- (*=c-*)mapai(a41 & '177', v41);(*=c+*)
+ v41 := hashNm(a41);
  v42@ := [a41, 0, idTable[v41], _NIL, 0, 1, 0];
  idTable[v41] := v42; a42 := v42;
  _);
 (* L 4 *) _proced rtFun(name, lab:alfa; n:int; t:idptr);
 _var p:idptr; _(
  new(p; chain);
- (*=c-*)mapai(name & '177', i);(*=c+*)
+ i := hashNm(name);
  p@ := [name, '1', idTable[i], _NIL, cFun, t, _NIL, rtMk, lab, n, _NIL];
  idTable[i] := p;
  _);
 (* L 4 *) _proced declStFun(name:alfa);
 _var p:idptr; _(
  new(p; fty);
- (*=c-*)mapai(name & '177', i);(*=c+*)
+ i := hashNm(name);
  p@ := [name, 0, idTable[i], , cFun, curId];
  p@.bas := ptr(ival);
  ival := ival+1;
@@ -798,7 +803,7 @@ _( (* init *)
  declStFun('va_arg');  % 20, va_arg(ap, T), a value
  declStFun('va_end');  % 21, a statement that does nothing
  new(p; k);                                     % va_list: a pointer
- (*=c-*)mapai('va_lis' & '177', i);(*=c+*)
+ i := hashNm('va_lis');
  p@ := ['va_lis', 0, idTable[i], ptrType, cType, 1, kAlias];
  idTable[i] := p;
  % the СИ runtime's functions (siads.itm): file-level functions whose labels
@@ -812,13 +817,13 @@ _( (* init *)
  rtFun('putc', (*=a0*)'РUТС'(*=a1*), 2, intType);
  rtFun('fputc', (*=a0*)'РUТС'(*=a1*), 2, intType);
  new(p; k);
- (*=c-*)mapai('FILE' & '177', i);(*=c+*)
+ i := hashNm('FILE');
  p@ := ['FILE', 0, idTable[i], intType, cType, 1, kAlias];
  idTable[i] := p;
  poolIdx := poolIdx+1;                          % EOF: an enum constant
  pool[poolIdx] := -1;
  new(p; eoff);
- (*=c-*)mapai('EOF' & '177', i);(*=c+*)
+ i := hashNm('EOF');
  p@ := ['EOF', 0, idTable[i], _NIL, cConst];
  mapia(poolIdx, p@.eoff);
  idTable[i] := p;
@@ -991,7 +996,8 @@ _var t:alfa; i:int; _(
      _goto 1
    _)
  _);
- tok := t;
+ tok := t;                                      % hash := hashNm(t), in place
+ code(4СЧ3=СД/5/,4СР3=4ЗЧ4,4СЧ3=СД/15/,4СР4=СД/-51/,СД/51/=,); hash := ;
 _);
 (* L 4 *) _proced skipCm;                       % after /*; /*=L requests a listing
 _label 1;
@@ -1064,8 +1070,7 @@ _( (* getT *)
    | (tok = kunion) | (tok = kunsig) | (tok = kfloat) | (tok = kdoubl)
    _then _goto 3;
    tokKind := tkIdent;
-   known := F;
-   (*=c-*)mapai(tok & '000177', hash);(*=c+*)
+   known := F;                                  % getId has set hash
    % a tag lives in idTable's mirror bucket, as ccom's (hash ^ 0100): no
    % ordinary name can meet it there, nor it one
    _if lk = 4 _then _(
