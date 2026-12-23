@@ -802,6 +802,7 @@ _( (* init *)
  declStFun('va_sta');  % 19, va_start(ap, last), a statement
  declStFun('va_arg');  % 20, va_arg(ap, T), a value
  declStFun('va_end');  % 21, a statement that does nothing
+ declStFun('bind');    % 22, a statement: Ф
  new(p; k);                                     % va_list: a pointer
  i := hashNm('va_lis');
  p@ := ['va_lis', 0, idTable[i], ptrType, cType, 1, kAlias];
@@ -3432,6 +3433,12 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
      binop(minus, w, z);
      assign(e, w);
    _)
+ _) _else _if n = 22 _then _(                   % bind("prompt\172"): a terminal
+   _if tokKind = tkStr _then _(                 % line into INPUT, as Pascal's
+     putIarg('15ПА', tok);                      % BIND (АДСИС's Ф, in СИАДС)
+     getT
+   _) _else _( prErr(sVYZ, 4); doExpr(e) _);
+   putAlign('12ПВФ');
  _) _else _if n = 7 _then _(                    % exit(): to the end of main
    _if exitLab = O _then TNL(exitLab);
    putInsn('1ПИ13');
@@ -4228,7 +4235,7 @@ _( (* header *)
   v33 := zero;
   getT;
   _if modeL _then ГГ('ПВ;``К') _else ГГ('В;` `К');
-  write('Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,',
+  write('Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,',
     'РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,',
     'Н;КД,К;');
   programme(v33, prog);

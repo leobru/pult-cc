@@ -350,8 +350,11 @@ def run_one(src, translator=None, options=(), timeout=60, log=None, cc=None,
                  ("дан", bytes(2 * ZONE_BYTES))] if c else []   # for fopen(..., "w")
         s.put_source(src, files)
         cmd = " ".join(["си нов" if c else "пас нов", *options])
+        # SRC.input: the lines the program reads from the terminal (bind)
+        inp = Path(src).with_suffix(".input")
+        term = inp.read_text(encoding="utf-8") if inp.exists() else ""
         # empty lines answer the runtime's paging prompt «ИДТИ?»
-        out = s.dispak(f"арх вася,50,100\n{cmd}\n" + "\n" * pages + "конец\n",
+        out = s.dispak(f"арх вася,50,100\n{cmd}\n" + term + "\n" * pages + "конец\n",
                        timeout=timeout)
         if log:
             Path(log).write_text("\n".join(s.log))

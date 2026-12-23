@@ -27,17 +27,15 @@
 Н;74041,К;РА3=ПБЖОШ,                  % was GF
 Н;74042,К;РА3=ПБЕФП,                  % fprintf (was RF)
 Н;74055,К;РА3=ПБЕЧТ,                  % getc (was RC)
-Н;74064,К;РА3=ПБЕОТ,                  % fopen (was RWF)
-Н;74066,К;РА3=ПБЕЗК,                  % fclose (was Ф)
-Н;74110,К;РА3=ПБЖОШ,РА3=ПБЖОШ,РА3=ПБЖОШ,   % were the set entries
-Н;74061,К;РА3=ПБЖОШ,РА3=ПБЖОШ,РА3=ПБЖОШ,   % were СР, АВ, ОВ
-Н;74065,К;РА3=ПБЖОШ,                  % was OV
-Н;74071,К;РА3=ПБЖОШ,РА3=ПБЖОШ,РА3=ПБЖОШ,   % were WS, WC, WA
-Н;74100,К;РА3=ПБЖОШ,РА3=ПБЖОШ,РА3=ПБЖОШ,   % were OWS, OWC, OWA: only СБОЙ's
-%                                       dump of Pascal frames called OWA, and
-%                                       the СИ driver leaves no РАSСАL for it
-Н;74074,К;РА3=ПБЖОШ,                  % was WB
-Н;74103,К;РА3=ПБЖОШ,                  % was OWB
+% Compiled C calls the runtime's entries directly (cc.pas's header), so the
+% slots of the Pascal entries it gave up hold cells now: 74061-74066 (were
+% СР, АВ, ОВ, RWF, OV, Ф), 74071-74074 (WS, WC, WA, WB), 74100-74103 (OWS,
+% OWC, OWA, OWB: only СБОЙ's dump of Pascal frames called OWA, and the СИ
+% driver leaves no РАSСАL for it) and 74110-74112 (the set entries).
+Н;74061,С;Б100:100,Б110:110,Б126:126,ЧАП:0,ЧДС:0,ЧВЗ:0,
+Н;74071,С;ЧСИ:0,ЧНУ:0,ЧШИ:0,БКТ:3647517236475172,
+Н;74100,С;ЧГW:0,ЧГZ:0,ЧГК:0,ЧГR:0,
+Н;74110,С;ЧГТ:0,Б52:52,Б70:70,
 %
 % ---- printf ----
 % After pas2c's printf.madlen (pas2c-metamorph/libc): flags and a width,
@@ -513,7 +511,6 @@
 Н;75400,С;ДИН6:4002525252525253,ДИН3:4005252525252526,БНЧ:7767777777777777,
 Б66:66000,Б14:14,Б16:16,Б31:31,Б45:45,Б55:55,Б56:56,Б61:61,Б63:63,
 Б104:104,Б107:107,ЧКА:0,ЧКС:0,
-Н;74655,С;Б100:100,Б110:110,Б126:126,ЧАП:0,ЧДС:0,ЧВЗ:0,ЧСИ:0,ЧНУ:0,ЧШИ:0,
 Н;75241,С;ЧПР:0,ЧЦЛ:0,ЧТМ:0,ЧКН:0,
 Н;75270,С;ЧЧС:0,ЧИН:0,ЧПД:0,
 Н;75275,С;ЧТФ:0,ЧВЛ:0,ЧЗГ:0,ЧЗС:0,
@@ -560,7 +557,31 @@
 % a word of zeros: one zero byte through PO, which returns for ГГ
 ГГ0:1ЗЧ10=14ПИ16,
 ПБЖПО=,
-С;ЧГW:0,ЧГZ:0,ЧГК:0,ЧГR:0,ЧГТ:0,Б52:52,Б70:70,
+%
+% ---- Ф, bind: a line from the terminal into INPUT ----
+% АДСИС's ТЕРВВ (75675), word for word: given М15, the prompt (10 words
+% from М15, which a 0172 ends) goes to 070000 over 64 words of 0172; the
+% terminal line comes from СБОЙ's input (76415) with the prompt shown, the
+% flag 76423 set; then INPUT starts again at its beginning, as RI does,
+% and the call returns through М12 with the first character in 7(М1).
+Н;74655,К;
+ТЕ:15И0ТЕ2=СЧБКТ,
+11ПА70000=14ПА-100,
+ТЕ1:11ИА100=14ЗЧ,
+14КЦТЕ1=14ПА-12,
+ТЕ3:15СЧ=11ЗЧ,
+15СА1=11СА1,
+14КЦТЕ3=СЧТЕ,
+ЗЧ76423=ЗЧ,
+ПБТЕ2=,
+Н;75341,К;
+ТЕ2:15ПА70000=11ПА77000,
+ВИ11=ЗЧ76407,
+11ПВ76415=,
+СЧ=ЗЧ76423,
+12ПИ15=12ПА74252,
+ВИ12=ЗЧ74356,
+ПБ74244=,
 Н;НАЧ,
 Е;
 !

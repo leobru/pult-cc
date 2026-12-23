@@ -97,7 +97,8 @@ Write Git commit subjects in the past tense.
   ОШИБКИ В АВТОКОД ПРОГРАММЕ», since М3 is not 66005 after ЗАВЕР.
 - `tools/adscov.py COV... [--free RANGES]`: the words of page 36 that ran,
   from dispak --coverage maps (how the freed ranges were found).
-- `tests/pascal/*.pas`, `tests/c/*.c` with `.expected`: program output
+- `tests/pascal/*.pas`, `tests/c/*.c` with `.expected` (and `.input`: the
+  lines the program reads from the terminal by bind): program output
   between the last autocode page header and «ВСЕ СДЕЛАНО.».
 
 ## Checks

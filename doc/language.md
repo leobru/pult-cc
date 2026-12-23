@@ -503,6 +503,7 @@ built-ins they keep its names (the C source of the compiler uses them):
 | `setjmp(jb)` | saves M13, M17, the return address and M2..M7 in `int jb[9]`; 0, or the value of a later `longjmp` | SJ |
 | `longjmp(jb, v)` | back to the `setjmp` of `jb`, which then gives `v` (1 if `v` is 0); the frames in between are dropped, and their registers come back from `jb` | LJ |
 | `getchar()` | the current character of INPUT, then advances (Pascal `c := input@; get(input)`); in a translator run INPUT is the source text | GI |
+| `bind("prompt\172")` | a line from the terminal into INPUT, as Pascal's BIND: the prompt (a string literal, which the code 0172 ends) is shown, and getchar() then reads what was typed, up to the code 0377; not a literal: ВЫЗОВ=4 | Ф |
 | `malloc(n)` | `n` words from the heap | AL |
 | `mark()`, `release(m)` | the heap top, and back to it (Pascal SETUP/ROLLUP), through the control pair whose address is in 75231 | — |
 | `tnl()` | the next autocode label name | TNL |

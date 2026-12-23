@@ -1385,6 +1385,8 @@ void init(void)
   /* 20, va_arg(ap, T), a value */
   declStFun('va_end');
   /* 21, a statement that does nothing */
+  declStFun('bind');
+  /* 22, a statement: Ф */
   p = (struct ident *)malloc(7);
   /* va_list: a pointer */
   i = (('va_lis' ^ 'va_lis' >> 5 ^ 'va_lis' >> 13) & 0177);
@@ -6339,92 +6341,110 @@ void builtin(struct ident *fi)
             }
         }
       else
-        if (n == 7)
+        if (n == 22)
           {
-            /* exit(): to the end of main */
-            if (exitLab == O)
-              exitLab = tnl();
-            putInsn('1ПИ13');
-            cmd(cGOTO, exitLab);
-          }
-        else
-          {
-            doExpr(&e);
-            toInt(&e);
-            if (n == 4)
+            /* bind("prompt\172"): a terminal */
+            if (tokKind == tkStr)
               {
-                /* ГГ(w): w without its leading zero bytes */
-                L12635(&e);
-                hold('14', 'ГГ');
+                /* line into INPUT, as Pascal's */
+                putIarg('15ПА', tok);
+                /* BIND (АДСИС's Ф, in СИАДС) */
+                getT();
               }
             else
-              if (n == 16)
+              {
+                prErr(sVYZ, 4);
+                doExpr(&e);
+              }
+            putAlign('12ПВФ');
+          }
+        else
+          if (n == 7)
+            {
+              /* exit(): to the end of main */
+              if (exitLab == O)
+                exitLab = tnl();
+              putInsn('1ПИ13');
+              cmd(cGOTO, exitLab);
+            }
+          else
+            {
+              doExpr(&e);
+              toInt(&e);
+              if (n == 4)
                 {
-                  /* tnlset(c): tnl's labels start with c */
+                  /* ГГ(w): w without its leading zero bytes */
                   L12635(&e);
-                  hold('16', 'SL');
+                  hold('14', 'ГГ');
                 }
               else
-                if (n == 18)
+                if (n == 16)
                   {
-                    /* longjmp(jb, v): v, then jb in A */
-                    need(comma);
-                    doExpr(&w);
-                    toInt(&w);
-                    L12635(&w);
-                    putInsn('17ЗЧ');
+                    /* tnlset(c): tnl's labels start with c */
                     L12635(&e);
-                    putAlign('16ПВLJ');
-                    ljUse = 1;
+                    hold('16', 'SL');
                   }
                 else
-                  if (n == 6)
+                  if (n == 18)
                     {
-                      /* release(m): the heap back to mark m */
+                      /* longjmp(jb, v): v, then jb in A */
+                      need(comma);
+                      doExpr(&w);
+                      toInt(&w);
+                      L12635(&w);
+                      putInsn('17ЗЧ');
                       L12635(&e);
-                      putIarg('ИК', '75231');
-                      putInsn('ЗЧ');
+                      putAlign('16ПВLJ');
+                      ljUse = 1;
                     }
                   else
-                    if (n == 1)
+                    if (n == 6)
                       {
-                        /* printi */
-                        cnst(&w, 0, intType);
-                        L12635(&w);
-                        putInsn('17ЗЧ');
+                        /* release(m): the heap back to mark m */
                         L12635(&e);
-                        hold('16', 'ОWI');
+                        putIarg('ИК', '75231');
+                        putInsn('ЗЧ');
                       }
                     else
-                      {
-                        /* putchar: '\n' prints the line */
-                        n = e.ek == ekCONST ? getConst(e.off) : -1;
-                        L12635(&e);
-                        if (n == 125)
-                          hold('16', 'РR');
-                        else
-                          if (n >= 0)
-                            {
-                              putInsn('1ЗЧ10');
-                              hold('16', 'РО');
-                            }
+                      if (n == 1)
+                        {
+                          /* printi */
+                          cnst(&w, 0, intType);
+                          L12635(&w);
+                          putInsn('17ЗЧ');
+                          L12635(&e);
+                          hold('16', 'ОWI');
+                        }
+                      else
+                        {
+                          /* putchar: '\n' prints the line */
+                          n = e.ek == ekCONST ? getConst(e.off) : -1;
+                          L12635(&e);
+                          if (n == 125)
+                            hold('16', 'РR');
                           else
-                            {
-                              /* 10(М1) gets '\n' too: РR ignores it */
-                              l = tnl();
-                              m = tnl();
-                              putInsn('1ЗЧ10');
-                              cnst(&w, 125, intType);
-                              putIarg('СР', w.off);
-                              putIarg('У0', l);
-                              hold('16', 'РО');
-                              cmd(cGOTO, m);
-                              cmd(cLAB, l);
-                              putAlign('16ПВРR');
-                              cmd(cLAB, m);
-                            }
-                      }
-          }
+                            if (n >= 0)
+                              {
+                                putInsn('1ЗЧ10');
+                                hold('16', 'РО');
+                              }
+                            else
+                              {
+                                /* 10(М1) gets '\n' too: РR ignores it */
+                                l = tnl();
+                                m = tnl();
+                                putInsn('1ЗЧ10');
+                                cnst(&w, 125, intType);
+                                putIarg('СР', w.off);
+                                putIarg('У0', l);
+                                hold('16', 'РО');
+                                cmd(cGOTO, m);
+                                cmd(cLAB, l);
+                                putAlign('16ПВРR');
+                                cmd(cLAB, m);
+                              }
+                        }
+            }
   curAU = 1;
   need(cparen);
 }
@@ -7731,7 +7751,7 @@ void header(void)
   else
     ГГ('В;` `К');
   { putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,С");
-      putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=75675,RSR=75714,РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,Н;КД,К;"); }
+      putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,Н;КД,К;"); }
   programme(&v33, &prog);
   P3330();
   /* ВЫХ, ВЫХi: return from a C function of level 2, i with the result in A, */

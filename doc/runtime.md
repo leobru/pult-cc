@@ -45,7 +45,7 @@ Two checks found the ranges below.
 | 75416-75417 | the texts `  TRUE` and ` FALSE` of boolean printing (freed above) |
 | 75650-75672 | REAL comparisons with a tolerance (СР, АВ, ОВ; СИ compares reals itself) |
 | 75673-75674 | two words that nothing kept refers to |
-| 75675-75767 | BIND (Ф), RSR, the sets |
+| 75675-75767 | BIND (Ф, now in СИАДС at 74655), RSR, the sets |
 | 75236-75237 | DISPOSE's lists |
 | 75422, 75424-75472 | INTEGER, rewritten in place (its entry 75442 stays) |
 | 75317-75350 | WA and OWA, ALFA with a width, which only СБОЙ's dump of Pascal frames called (OWA); the СИ driver leaves no РАSСАL in word 4, so that dump never runs |
