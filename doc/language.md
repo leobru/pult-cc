@@ -495,8 +495,11 @@ from the archive file СИАДС.
   ОШ.АДСИС=00, as АДСИС's file error (tests/c/76_rewind).
 - `fopen(name, mode)`: `name` is an archive file of the current archive
   (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
-  file's beginning and stays within its zones. Up to 3 files are open at
-  once. A missing name gives 0.
+  file's beginning and stays within its zones. A missing name gives 0.
+- At most 3 FILEs are open at once, archive files and tmpfiles together:
+  `fopen` and `tmpfile` give NULL when all are in use, and `fclose` frees
+  one. A FILE is the address of a 6-word entry of the runtime's table
+  (doc/runtime.md, "Files").
 - `getc` gives `EOF` (−1) at the end of the text, the code 0172.
   `fclose` of a written file puts that code and writes its last zone; the
   end of the program does not close files.

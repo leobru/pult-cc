@@ -204,15 +204,27 @@ most of it is the same for every call.
   too reads the catalog into page 34, so `fopen` reads INPUT's current zone
   ([75211] + [74221]) again afterwards. 76006 leaves a message pointer in
   М1 when the name is missing; М1 is restored, and `fopen` returns NULL.
-- **The FILE table:** a FILE is one of three 6-word entries in the page:
-  - 0: the descriptor of the current zone (to read: + 74361), stepped by 1
-    a zone;
-  - 1: the zones after it;
-  - 2: the word in the zone;
-  - 3: the byte in the word;
-  - 4: the mode: 0 free, 1 read, 2 write, 3 written to the end, 4 read
-    past the end;
-  - 5: the word being read or written.
+- **The FILE table:** a FILE is the address of one of three 6-word
+  entries of the table ФТ at 75650 (75650, 75656, 75664), in СИАДС's
+  page; `FILE` is `int`, and a program never reads the words itself. So
+  at most three FILEs are open at once, archive files and tmpfiles
+  together; `fopen` and `tmpfile` take the first entry whose mode is 0,
+  `fclose` gives it back, and with none free they return NULL. The
+  words, octal bits counted from 1 at the right:
+  - 0: the Э70 descriptor of the current zone, to write it from page 33
+    (to read: + 74361, 0010000000000000). An archive file's is the one
+    76006 gave, stepped by 1 a zone; a tmpfile's is 0330000000000 and the
+    zone of its current pair.
+  - 1: an archive file: bits 15-1 the zones left after the current one,
+    bits 30-16 their number at fopen (rewind goes back by the
+    difference). A tmpfile: bit 48 set, bits 30-16 its chain's first pair,
+    bits 15-1 the current pair (the address of a pair, link and zone, on
+    the stack). Bit 48 is how getc, putc and rewind tell them apart.
+  - 2: the word in the zone, 0-01777.
+  - 3: the byte in the word, 0-5.
+  - 4: the mode: 0 free (closed), 1 read, 2 write, 3 written to the end,
+    4 read past the end.
+  - 5: the word being read or written, its bytes from the left.
 - **The buffer** is page 33, as for АДСИС's typed files. Э70 exchanges
   whole pages, so a buffer in the heap would not do. Page 33 holds ПАСК,
   which АДСИС's end path reads back from the drum. It holds the zone of one
@@ -231,12 +243,8 @@ most of it is the same for every call.
   tmpfile calls СПТ (74676, through its slot 74036) before main, after
   the globals and the heap: it pushes the list of free zones on the
   stack, pairs (link, zone) for 64 zones from 010:000 (75213-75215),
-  their head in 75222, and the stack then stays above them. A tmpfile's
-  FILE has in word 0 the descriptor of its zone into page 33 (0330000000000
-  and the zone) and in word 1 bit 48, its chain's first pair <<15 and the
-  current pair; an archive file's word 1 has the zones left after the
-  current one, and their number at fopen <<15. Bit 48 is how getc, putc
-  and rewind tell them apart. putc there takes
+  their head in 75222, and the stack then stays above them (words 0 and
+  1 of its FILE: the FILE table above). At a zone's end putc takes
   a pair from the pool and links it after the current one; getc goes to
   the next pair, or EOF. With the pool empty, tmpfile and putc stop the
   program with ОШ.АДСИС=07 (74323 with М15 7), as АДСИС does for a Pascal

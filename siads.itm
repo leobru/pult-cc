@@ -251,9 +251,10 @@
 С;ЧПА:0,ЧПС:0,ЧПН:0,
 %
 % ---- files ----
-% A FILE is 6 words of the table ФТ: 0 the descriptor of its current zone
-% into page 33 (to read, Э70 has БЧТ added), 1 the zones after it, 2 the
-% word in it, 3 the byte in the word, 4 the mode (0 free, 1 read, 2 write,
+% A FILE is 6 words of the table ФТ (3 FILEs): 0 the descriptor of its
+% current zone into page 33 (to read, Э70 has БЧТ added), 1 the zones after
+% it and, <<15, their number at fopen (a tmpfile's: БФЛ, its first pair
+% <<15, the current pair), 2 the word in it, 3 the byte in the word, 4 the mode (0 free, 1 read, 2 write,
 % 3 written to the end, 4 read past the end), 5 the word being read or
 % written. Page 33 (ПАСК's, which АДСИС reads back at the end) holds the
 % zone of one file, ЧВЛ.
