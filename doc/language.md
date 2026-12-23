@@ -486,8 +486,9 @@ from the archive file СИАДС.
   first, `rewind(f)` then reads it from its start (`rewind` of another
   FILE does nothing), `fclose` gives its zones back. The zones are the 64
   of the pool from 010:000 (6144 characters each), shared by all
-  tmpfiles; when none is left, `putc` gives EOF. NULL if no FILE or zone
-  is free.
+  tmpfiles. When a zone is wanted and none is left, the program stops with
+  ОШ.АДСИС=07, as a Pascal program's internal file does
+  (tests/c/75_tmppool). NULL if no FILE is free.
 - `fopen(name, mode)`: `name` is an archive file of the current archive
   (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
   file's beginning and stays within its zones. Up to 3 files are open at

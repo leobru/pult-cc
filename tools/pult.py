@@ -277,13 +277,17 @@ class Session:
 
 def extract(out):
     """Program output: the lines after the last autocode page header
-    (`АВТОКОД ... ЛИСТ`) up to `ВСЕ СДЕЛАНО.`, without blank lines at
+    (`АВТОКОД ... ЛИСТ`) up to `ВСЕ СДЕЛАНО.` (or, if the program stopped
+    on an error, up to ПУЛЬТ's prompt `-`), without blank lines at
     either end and without trailing spaces."""
     lines = [l.rstrip() for l in out.splitlines()]
     try:
         end = max(i for i, l in enumerate(lines) if l.startswith("ВСЕ СДЕЛАНО"))
-    except ValueError:
-        end = len(lines)
+    except ValueError:                           # the program stopped (ОШ.АДСИС):
+        end = len(lines)                         # up to ПУЛЬТ's prompt "-"
+        h = [i for i, l in enumerate(lines) if "АВТОКОД" in l and "ЛИСТ" in l]
+        if h:
+            end = next((i for i in range(h[-1], len(lines)) if lines[i] == "-"), end)
     heads = [i for i, l in enumerate(lines[:end]) if "АВТОКОД" in l and "ЛИСТ" in l]
     body = lines[heads[-1] + 1:end] if heads else lines[:end]
     while body and not body[0]:

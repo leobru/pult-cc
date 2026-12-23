@@ -109,11 +109,11 @@ before every call through a pointer, which may reach the runtime).
 | `int printf(char *fmt, ...)` | РRNТF | 74413 ЕПЧ | 74035 | VR |
 | `int fprintf(FILE *f, char *fmt, ...)` | FРRNТ | 74407 ЕФП | 74042 | RF |
 | `FILE *fopen(char *name, char *mode)` | FОРЕN | 75675 ЕОТ | 74064 | RWF |
-| `int fclose(FILE *f)` | FСLОS | 75572 ЕЗК | 74066 | Ф |
+| `int fclose(FILE *f)` | FСLОS | 75573 ЕЗК | 74066 | Ф |
 | `int getc(FILE *f)`, `fgetc` | GЕТС | 74723 ЕЧТ | 74055 | RC |
 | `int putc(int c, FILE *f)`, `fputc` | РUТС | 75000 ЕЗП | 74040 | PF |
 | `FILE *tmpfile()` | ТМРFL | 75511 ЕТФ | — | |
-| `int rewind(FILE *f)` | RЕWND | 75565 ЕРВ | — | |
+| `int rewind(FILE *f)` | RЕWND | 75566 ЕРВ | — | |
 
 - They are called as C functions: one parameter in A; two with the six
   link words reserved, the first pushed and the second in A; `printf`'s
@@ -236,8 +236,10 @@ most of it is the same for every call.
   and the zone) and in word 1 its chain's first pair <<15 and the current
   pair; an archive file's word 1, the zones left, is below 0100000, which
   is how getc and putc tell them apart at a zone's end. putc there takes
-  a pair from the pool and links it after the current one (none: as at
-  an archive file's last zone, EOF); getc goes to the next pair, or EOF.
+  a pair from the pool and links it after the current one; getc goes to
+  the next pair, or EOF. With the pool empty, tmpfile and putc stop the
+  program with ОШ.АДСИС=07 (74323 with М15 7), as АДСИС does for a Pascal
+  internal file (74421).
   rewind does fclose's writing (the end code, the last zone), makes the
   first pair current and the mode reading; fclose then gives every pair
   back to the pool.

@@ -591,13 +591,13 @@
 % descriptor of the zone into page 33 (Б33 and the zone), in word 1 the
 % chain's first pair <<15 and the current pair (an archive file's word 1,
 % the zones left, is less than 0100000).
-% tmpfile(): a FILE to write, NULL if no FILE or zone is free
+% tmpfile(): a FILE to write, NULL if no FILE is free
 ЕТФ:ВИ16=ЗЧЧВЗ,
 15ПАФТ=12ПА77776,                     % a free FILE, of 3
 ФТ3:15СЧ4=У0ФТ4,
 15СА6=12КЦФТ3,
 ПБФТН=,
-ФТ4:СЧ75222=У0ФТН,                    % a zone
+ФТ4:СЧ75222=У0ФТЕ,                    % a zone
 УИ12=12СЧ,
 ЗЧ75222=СЧ,
 12ЗЧ=12СЧ1,                           % the pair ends the chain
@@ -612,6 +612,9 @@
 ВИ15=16ПБ,
 ФТН:СЧЧВЗ=УИ16,
 СЧ=16ПБ,
+% no zone left in the pool: ОШ.АДСИС=07 and the end, as АДСИС does for a
+% Pascal internal file (74421)
+ФТЕ:15ПА7=ПБ74323,
 % getc at a zone's end: the next pair of the chain, or EOF
 ФТЧ:ИКЧТФ=СЧ1,
 УИ15=15СЧ,
@@ -625,9 +628,9 @@
 ЗЧ=ЛСБЧТ,
 ПБФЧ6=,
 % putc at a zone's end (written out): a pair of the pool after the
-% current one, or none left, as at an archive file's last zone; М12 is
+% current one (none left: ОШ.АДСИС=07); М12 is
 % ФПТ's link, so the pair is in М14
-ФТП:СЧ75222=У0ФП7,
+ФТП:СЧ75222=У0ФТЕ,
 УИ14=14СЧ,
 ЗЧ75222=СЧ,
 14ЗЧ=ИКЧТФ,
@@ -693,7 +696,7 @@
 ЗЧЧВЛ=,
 ФК6:СЧЧВЗ=УИ16,
 СЧ=16ПБ,
-С;ЧРВ:0,Б33:330000000000,
+Н;74651,С;ЧРВ:0,Б33:330000000000,      % tmpfile's, in words left free
 Н;НАЧ,
 Е;
 !
