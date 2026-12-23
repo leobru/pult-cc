@@ -19,8 +19,10 @@ Write Git commit subjects in the past tense.
   `L4225` prologues, the constant pool) is kept verbatim. The language is
   described in doc/language.md.
 - `tools/pult.py`: builds the translator and runs programs on private
-  volumes. Each run has its own HOME in build/tmp; source disks
-  (/usr/local/share/besm6/2248, ~/.besm6/2345) are hashed before and after.
+  volumes. Each run has its own HOME in build/tmp; /usr/local/share/besm6/2248
+  is hashed before and after. The user's volume 2345 (unit 050: the archive
+  with НОВ, СИ, СИТРАН, СИАДС, СИПРЕП, and ЗОНГП's zones from 0300) starts
+  zeroed, since every run makes all of it (PULTCC_2345: another to copy).
   A .c source is run with `си нов`: the archive also gets СИ (build/si.img)
   and СИТРАН (build/cc.img, or `--cc IMG`). For a .pas source,
   `--translator IMG` writes IMG over u40 0101- of a private copy of 2248,

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Build the translator and run programs under ПУЛЬТ on private volumes.
 
-Every run gets a fresh HOME under build/tmp with private copies of the
-volumes it writes, so the user's disks and input queue are never touched.
-The source disks are hashed before and after each run.
+Every run gets a fresh HOME under build/tmp with private volumes: the
+user's volume 2345 on unit 050 starts zeroed (or as a copy of PULTCC_2345),
+and a copy of 2248 is made when a run patches it, so the user's disks and
+input queue are never touched. The source disks are hashed before and
+after each run.
 
   tools/pult.py build [SRC] [-o IMG] [--compare]
       Compile SRC (default cc.pas) with the installed Pascal translator
@@ -41,7 +43,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 SYSTEM = Path("/usr/local/share/besm6")
-SEED_2345 = Path(os.environ.get("PULTCC_2345", str(Path.home() / ".besm6/2345")))
+# the user's volume, on unit 050: every run makes its archive and files
+# there, so a zeroed volume will do (PULTCC_2345 names another to start from)
+SEED_2345 = os.environ.get("PULTCC_2345")
+VOLUME_BYTES = 2154816            # a disk volume of dispak
 DISPAK = os.environ.get("DISPAK", "dispak")
 TRANSLATOR_ZONE = 0o1101          # physical zone of u40 0101 on 2248
 TRANSLATOR_ZONES = 0o14
@@ -157,18 +162,21 @@ def c_files(src, cc=None):
 
 
 class Session:
-    """A private HOME with copies of 2345 (and optionally 2248)."""
+    """A private HOME with a volume 2345 (and optionally a copy of 2248)."""
 
     def __init__(self, translator=None):
         BUILD.mkdir(exist_ok=True)
         (BUILD / "tmp").mkdir(exist_ok=True)
-        self.guard = [SYSTEM / "2248", SEED_2345]
+        self.guard = [SYSTEM / "2248"] + ([Path(SEED_2345)] if SEED_2345 else [])
         self.before = {p: sha(p) for p in self.guard}
         self.tmp = tempfile.TemporaryDirectory(prefix="pult-", dir=BUILD / "tmp")
         self.home = Path(self.tmp.name)
         self.disks = self.home / ".besm6"
         self.disks.mkdir()
-        shutil.copyfile(SEED_2345, self.disks / "2345")
+        if SEED_2345:
+            shutil.copyfile(SEED_2345, self.disks / "2345")
+        else:
+            (self.disks / "2345").write_bytes(bytes(VOLUME_BYTES))
         self.env = dict(os.environ, HOME=str(self.home),
                         BESM6_PATH=f"{self.disks}:{SYSTEM}")
         self.log = []
