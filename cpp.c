@@ -29,6 +29,7 @@ struct mac {
     unsigned nm;
     struct mac *nx;
     int np;                             /* -1: no parameter list */
+    int use;                            /* bit n: the body names parameter n */
     char *body;
 };
 struct src {
@@ -58,6 +59,7 @@ int *op, on, zones, last;               /* output: word, byte, zones left */
 unsigned ow;
 char bb[600], ab[1500], fnm[8];
 int bi;
+int drop;                               /* the argument is not kept: unused */
 char pb[3000];                          /* the arguments being expanded */
 int pi, deep;
 
@@ -339,7 +341,7 @@ void define()
 {
     unsigned w, x, par[16];
     struct mac *m;
-    int c, k, np, i;
+    int c, k, np, i, use;
     char *b;
     w = name();
     np = -1;
@@ -359,6 +361,7 @@ void define()
         c = gc();
     }
     bi = 0;
+    use = 0;
     while (c != '\n' && c != EOT) {
         k = cls[c];
         if (k == QUO) {                 /* a literal, as it is */
@@ -381,7 +384,10 @@ void define()
             x = word(c);
             i = np;
             while (--i >= 0 && par[i] != x) ;
-            if (i >= 0) put(PRM + i);
+            if (i >= 0) {
+                put(PRM + i);
+                use = use | 1 << i;
+            }
             else for (i = 40; i >= 0; i -= 8) {
                 c = x >> i & 0377;
                 if (x >> i) put(c);
@@ -405,6 +411,7 @@ void define()
     m = (struct mac *)alloc(sizeof(struct mac));
     m->nm = w;
     m->np = np;
+    m->use = use;
     m->body = keep(bb, bi);
     k = w & 0177;
     m->nx = tab[k];
@@ -521,6 +528,7 @@ int paint(struct mac *m, struct src *s)
 
 void addch(int c)
 {
+    if (drop) return;
     if (bi >= NARGS - 8) err("ДЛИННЫЕ АРГУМЕНТЫ");
     ab[bi++] = c;
 }
@@ -581,6 +589,7 @@ void expand(struct mac *m, struct src *cx)
         n = 0;
         bi = 0;
         at[0] = 0;
+        drop = m->np > 0 && !(m->use & 1);
         for (;;) {
             s = sp;
             c = gc();
@@ -625,11 +634,13 @@ void expand(struct mac *m, struct src *cx)
             } else if (c == ',' && d == 0) {
                 addch(END);
                 if (++n > NPRM) err("МНОГО АРГУМЕНТОВ");
+                drop = n < m->np && !(m->use >> n & 1);
                 at[n] = bi;
                 continue;
             }
             addch(c);
         }
+        drop = 0;
         n++;
         if (m->np == 0 && n == 1) {     /* f(): one argument of blanks */
             for (c = 0; c < bi && ab[c] == ' '; c++) ;
@@ -639,7 +650,8 @@ void expand(struct mac *m, struct src *cx)
         if (n) {
             t = keep(ab, bi);
             arg = (int *)alloc(n);
-            for (c = 0; c < n; c++) arg[c] = (int)prescn(t + at[c], cx);
+            for (c = 0; c < n; c++)     /* an argument the body leaves out */
+                arg[c] = m->use >> c & 1 ? (int)prescn(t + at[c], cx) : 0;   /* is not expanded */
         }
     }
     push(m->body, m, cx, arg);
