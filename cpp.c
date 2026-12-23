@@ -2,7 +2,7 @@
 /* СИПРЕП: the preprocessor of СИ (doc/driver.md, "The preprocessor").
 
    After v7besm's cmd/cpp, cut down: #define with and without parameters,
-   #undef, #ifdef, #ifndef, #else, #endif, #include. A name is one word of
+   #undef, #if, #ifdef, #ifndef, #elif, #else, #endif, #include. A name is one word of
    at most 6 characters, so there are no strings to compare. Instead of
    cpp's buffer with text pushed back there is a stack of texts being read
    (macro bodies and arguments) over the file.
@@ -53,6 +53,9 @@ FILE *fl[4];
 int owed;                               /* line ends read, not yet written */
 int bol;                                /* only blanks since the line began */
 int iflev, skip, els[33];               /* skip: the level it began at */
+int done[33];                           /* a group of the level was taken */
+char *ep;                               /* #if: the expression being read */
+int tk, tv;                             /* its token and the token's value */
 int hm, dirty;                          /* the heap before the expansions */
 int hlim;                               /* and its end */
 int *op, on, zones, last;               /* output: word, byte, zones left */
@@ -467,6 +470,228 @@ void includ()
     marker();
 }
 
+/* #if's expression (v7besm cmd/cpp parser.c): its tokens, read from ep.
+   Two-character operators are codes past 0377, a number or a name (0) is
+   NUM with its value in tv */
+enum { NUM = 0400, OROR, ANDAND, EQ, NE, LE, GE, LS, RS };
+void addch(int c);
+char *prescn(char *a, struct src *cx);
+
+int hexv(int c)
+{
+    if (c <= 9) return c;
+    if (c == 'a') return 10;
+    if (c == 'b') return 11;
+    if (c == 'c') return 12;
+    if (c == 'd') return 13;
+    if (c == 'e') return 14;
+    if (c == 'f') return 15;
+    return -1;
+}
+
+void etok()
+{
+    int c, d, n, k;
+    for (;;) {
+        c = *ep;
+        if (c != ' ' && c != BLUE) break;
+        ep++;
+    }
+    if (c == END) { tk = END; return; }
+    ep++;
+    tk = NUM;
+    tv = 0;
+    if (c < 128 && cls[c] == DIG) {
+        if (c == 0 && (*ep == 'x')) {
+            ep++;
+            while ((d = hexv(*ep)) >= 0) { tv = tv * 16 + d; ep++; }
+        } else if (c == 0)
+            while (*ep <= 7) tv = tv * 8 + *ep++;
+        else {
+            tv = c;
+            while (*ep <= 9) tv = tv * 10 + *ep++;
+        }
+        return;
+    }
+    if (c < 128 && cls[c] == LET) {             /* a name no macro replaced */
+        while (*ep < 128 && (cls[*ep] == LET || cls[*ep] == DIG)) ep++;
+        return;
+    }
+    if (c == '\'') {                    /* as СИТРАН's litCh, packed as alfa */
+        while ((c = *ep++) != '\'') {
+            if (c == END) err("ОШИБКА В #IF");
+            if (c == '\\') {
+                c = *ep++;
+                if (c == 'n') c = 0175;
+                else if (c <= 7) {
+                    n = c;
+                    for (k = 1; k < 3 && *ep <= 7; k++) n = n * 8 + *ep++;
+                    c = k == 1 && n == 0 ? 0377 : n;
+                }
+            }
+            tv = tv << 8 | c;
+        }
+        return;
+    }
+    d = *ep;
+    tk = c;
+    if (c == '|' && d == '|') tk = OROR;
+    else if (c == '&' && d == '&') tk = ANDAND;
+    else if (c == '=' && d == '=') tk = EQ;
+    else if (c == '!' && d == '=') tk = NE;
+    else if (c == '<' && d == '=') tk = LE;
+    else if (c == '>' && d == '=') tk = GE;
+    else if (c == '<' && d == '<') tk = LS;
+    else if (c == '>' && d == '>') tk = RS;
+    if (tk != c) ep++;
+}
+
+int prec(int t)
+{
+    switch (t) {
+    case '?': case ':': return 3;
+    case OROR: return 4;
+    case ANDAND: return 5;
+    case '|': return 6;
+    case '^': return 7;
+    case '&': return 8;
+    case EQ: case NE: return 9;
+    case '<': case '>': case LE: case GE: return 10;
+    case LS: case RS: return 11;
+    case '+': case '-': return 12;
+    case '*': case '/': case '%': return 13;
+    }
+    return 0;
+}
+
+int apply(int op, int a, int b)
+{
+    switch (op) {
+    case '*': return a * b;
+    case '/': case '%':
+        if (b == 0) err("ДЕЛЕНИЕ НА 0 В #IF");
+        return op == '/' ? a / b : a % b;
+    case '+': return a + b;
+    case '-': return a - b;
+    case LS: return a << b;
+    case RS: return a >> b;
+    case '<': return a < b;
+    case '>': return a > b;
+    case LE: return a <= b;
+    case GE: return a >= b;
+    case EQ: return a == b;
+    case NE: return a != b;
+    case '&': return a & b;
+    case '^': return a ^ b;
+    case '|': return a | b;
+    case ANDAND: return a && b;
+    case OROR: return a || b;
+    }
+    err("ОШИБКА В #IF");
+    return 0;
+}
+
+int ebin(int min);
+
+int eterm()
+{
+    int v;
+    if (tk == '-') { etok(); return -eterm(); }
+    if (tk == '+') { etok(); return eterm(); }
+    if (tk == '!') { etok(); return !eterm(); }
+    if (tk == '~') { etok(); return ~eterm(); }
+    if (tk == '(') {
+        etok();
+        v = ebin(1);
+        if (tk != ')') err("НЕТ ) В #IF");
+        etok();
+        return v;
+    }
+    if (tk != NUM) err("ОШИБКА В #IF");
+    v = tv;
+    etok();
+    return v;
+}
+
+int ebin(int min)
+{
+    int v, op, p, m, r;
+    v = eterm();
+    for (;;) {
+        op = tk;
+        p = prec(op);
+        if (p == 0 || p < min || op == ':') break;
+        etok();
+        if (op == '?') {
+            m = ebin(1);
+            if (tk != ':') err("НЕТ : В #IF");
+            etok();
+            r = ebin(p);
+            v = v ? m : r;
+        } else {
+            r = ebin(p + 1);
+            v = apply(op, v, r);
+        }
+    }
+    return v;
+}
+
+/* the rest of the #if or #elif line: 1 if its expression is not 0. defined
+   NAME and defined(NAME) are 1 or 0 before macros are replaced (a name is
+   6 characters: `define`) */
+int ifexp()
+{
+    int c, p, h, v;
+    unsigned w;
+    bi = 0;
+    for (;;) {
+        c = gc();
+        if (c == '\n' || c == EOT) { unget(c); break; }
+        if (cls[c] == LET && isword(c)) {
+            w = word(c);
+            if (w == 'define') {
+                c = skipbl();
+                p = c == '(';
+                if (!p) unget(c);
+                w = name();
+                addch(find(w) ? 1 : 0);
+                if (p && skipbl() != ')') err("НЕТ ) В #IF");
+            } else
+                for (c = 40; c >= 0; c -= 8) if (w >> c) addch((int)(w >> c & 0377));
+            addch(' ');
+            continue;
+        }
+        if (cls[c] == DIG) {
+            do {
+                addch(c);
+                c = gc();
+                p = cls[c];
+            } while (p == DIG || p == LET && c != '_');
+            unget(c);
+            continue;
+        }
+        if (c == '\'') {
+            p = c;
+            do {
+                addch(c);
+                if (c == '\\') addch(gc());
+                c = gc();
+                if (c == '\n' || c == EOT) err("СТРОКА НЕ ЗАКРЫТА");
+            } while (c != p);
+        } else if (c == '/' && commt()) c = ' ';
+        addch(c);
+    }
+    h = mark();
+    p = bol;                            /* the expansion's scan clears it */
+    ep = prescn(keep(ab, bi), (struct src *)0);
+    bol = p;
+    etok();
+    v = ebin(1);
+    if (tk != END) err("ОШИБКА В #IF");
+    release(h);
+    return v != 0;
+}
+
 /* after the # that starts a line */
 void direct()
 {
@@ -485,10 +710,12 @@ void direct()
             if (iflev == NIF) err("МНОГО #IF");
             iflev++;
             els[iflev] = 0;
+            done[iflev] = 0;
             if (!skip) {
-                if (w == 'if') err("#IF НЕ РЕАЛИЗОВАН");
-                c = find(name()) != 0;
-                if (c != (w == 'ifdef')) skip = iflev;
+                if (w == 'if') c = ifexp();
+                else c = (find(name()) != 0) == (w == 'ifdef');
+                if (c) done[iflev] = 1;
+                else skip = iflev;
             }
         } else if (w == 'else' || w == 'endif' || w == 'elif') {
             if (!iflev) err("НЕТ #IFDЕF");
@@ -496,12 +723,17 @@ void direct()
                 if (skip == iflev) skip = 0;
                 iflev--;
             } else if (w == 'elif') {
-                if (!skip || skip == iflev) err("#ЕLIF НЕ РЕАЛИЗОВАН");
+                if (els[iflev]) err("#ЕLIF ПОСЛЕ #ЕLSЕ");
+                if (!skip) skip = iflev;
+                else if (skip == iflev && !done[iflev] && ifexp()) {
+                    skip = 0;
+                    done[iflev] = 1;
+                }
             } else {
                 if (els[iflev]) err("ВТОРОЙ #ЕLSЕ");
                 els[iflev] = 1;
                 if (!skip) skip = iflev;
-                else if (skip == iflev) skip = 0;
+                else if (skip == iflev && !done[iflev]) skip = 0;
             }
         } else if (!skip) {
             if (w == 'define') { define(); owed++; pay(); return; }

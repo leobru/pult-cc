@@ -6,6 +6,9 @@ int x;
 #endif
 #else
 #if A > 0
+#elif 1 / 0
+#else
+#elif A
 #endif
 #endif
 int main() { return 0; }

@@ -57,10 +57,17 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
 A source with a directive goes through СИПРЕП first (doc/driver.md).
 
 - `#define NAME text` and `#define NAME(a, b) text` (at most 16
-  parameters, 592 characters of text), `#undef`, `#ifdef`, `#ifndef`,
-  `#else`, `#endif`, `#include`. A `\` at the end of a line continues it.
-- Not there: `#if` and `#elif` (errors, but inside a skipped group they are
-  passed over), `#` and `##` in a macro's text, `...`, `#line`, `#error`,
+  parameters, 592 characters of text), `#undef`, `#if`, `#ifdef`,
+  `#ifndef`, `#elif`, `#else`, `#endif`, `#include`. A `\` at the end of a
+  line continues it.
+- `#if` and `#elif` take a constant expression: `defined NAME` and
+  `defined(NAME)` are 1 or 0, then macros are replaced, and a name left is
+  0. Numbers as in C (decimal, `0` octal, `0x`), character constants with
+  their GOST codes as in СИТРАН (`'A'` is 040), the operators `?:` `||`
+  `&&` `|` `^` `&` `==` `!=` `< > <= >=` `<< >>` `+ -` `* / %` and the
+  unary `- + ! ~`, in СИ's integers (48 bits). A macro's arguments that its
+  text does not use are not expanded.
+- Not there: `#` and `##` in a macro's text, `...`, `#line`, `#error`,
   `#pragma`, `__LINE__`, `__FILE__`.
 - Names count to 6 characters and have one case, as everywhere in СИ: a
   macro `par` also replaces `PAR`.
