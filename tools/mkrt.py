@@ -56,10 +56,13 @@ FREE = [(0o74362, 0o74653), (0o74655, 0o74665), (0o74715, 0o75073),
         (0o75314, 0o75316),
         (0o75400, 0o75417), (0o75650, 0o75767),
         (0o75422, 0o75422), (0o75424, 0o75472),  # INTEGER, rewritten
-        (0o75236, 0o75237)]                     # DISPOSE's lists
+        (0o75236, 0o75237),                     # DISPOSE's lists
+        (0o75317, 0o75350),                     # WA, OWA: СБОЙ's Pascal dump
+        (0o75365, 0o75376)]                     # ГГ, rewritten
 # the vector slots of those entries, and of 74013 and 74015, which only
 # the typed files and RC call
-VECTOR = [0o74013, 0o74015, 0o74035, 0o74040, 0o74041, 0o74042, 0o74055,
+VECTOR = [0o74071, 0o74073, 0o74100, 0o74102,
+          0o74013, 0o74015, 0o74035, 0o74040, 0o74041, 0o74042, 0o74055,
           0o74061, 0o74062, 0o74063, 0o74064, 0o74065, 0o74066, 0o74072,
           0o74074, 0o74101, 0o74103, 0o74110, 0o74111, 0o74112]
 

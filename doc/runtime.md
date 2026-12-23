@@ -48,17 +48,17 @@ Two checks found the ranges below.
 | 75675-75767 | BIND (Ф), RSR, the sets |
 | 75236-75237 | DISPOSE's lists |
 | 75422, 75424-75472 | INTEGER, rewritten in place (its entry 75442 stays) |
+| 75317-75350 | WA and OWA, ALFA with a width, which only СБОЙ's dump of Pascal frames called (OWA); the СИ driver leaves no РАSСАL in word 4, so that dump never runs |
+| 75365-75376 | ГГ, rewritten in place: one shift into PO's packing word instead of a call of PO a byte |
 
-That makes 458 words, and the runtime uses 454 of them; mkrt.py also
+That makes 494 words, and the runtime uses 487 of them; mkrt.py also
 stops if a block runs into the next one. The vector slots of the
 entries given up jump to АДСИС's error entry 74010. What stays, and why:
 - **СПЛ/СПТ (74666-74714) and 74654:** ПАСК calls them.
 - **75074:** real printing reads it.
 - **75245-75250:** 75255 prints 75250.
-- **75317-75350 and the slots 74071 (WS) and 74100 (OWS):** OWA (74102),
-  which СБОЙ's crash dump calls, sets М14 to OWS and prints through it; WA
-  does the same through WS.
-- **75273-75274:** the return of that printer (75323).
+- **75273-75274:** the return of WA's printer (75323), freed above; these
+  two could go too, unchecked.
 - **The tail 75770-75777:** ПАСК reads and writes 75777. The other words
   are a small zone loader left in the image, which jumps to 7. While the
   start-up still copied through М14, Z1 returned to 75770, and that loader
