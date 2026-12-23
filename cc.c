@@ -2,9 +2,7 @@
 /* cc.c: СИ in C, made from cc.pas by tools/p2c.py and tools/ccfix.py */
 
 enum {
-  spaces = '      ',
   sp = ' ',
-  asg = '\200',
   T = 1,
   F = 0,
   O = '0',
@@ -52,14 +50,10 @@ enum {
   oASG = '\254',
   eofc = '\172',
   dquote = '\134',
-  escc = '\125',
-  excl = '\133',
   amp = '\121',
   bar = '\120',
   caret = '\115',
-  tilde = '\123',
   percnt = '\126',
-  termc = '\377',
   undsc = '_',
   hatch = '#',
   chn = 'n',
@@ -67,44 +61,13 @@ enum {
   chA = 'A',
   chK = 'K',
   chP = 'P',
-  qmark = '\136',
   icomma = /*=A0*/ ',',
   icolon = ':',
-  ieq = '=',
-  asn = 'СД',
-  vm = 'ВМ',
-  yta = 'МР',
-  xts = 'СМ',
-  mv = 'МВ',
-  utm = 'СА',
-  aox = 'ЛС',
-  wtc = 'ИК',
-  mul = 'АУ',
-  div = 'АД',
-  add = 'АС',
-  rsub = 'ОВ',
-  xxta = 'СЧ',
-  utc = 'ИА',
-  sub = 'АВ',
-  vtm = 'ПА',
-  ita = 'ВИ',
-  uj = 'ПБ',
-  u1a = 'У1',
-  uza = 'У0',
-  avx = 'ИЗ',
-  aex = 'СР',
-  vjm = 'ПВ',
-  atx = 'ЗЧ',
-  aax = 'ЛУ',
-  bp = '10',
-  bputc = '10ИА',
-  istar = '*',
   rtMk = '*R',
   auANY = 0,
   auINT = 1,
   auSETINT = 2,
   auFL = 3,
-  auSETFL = 4,
   vaF = 64,
   cType = 0,
   cConst = 1,
@@ -606,7 +569,7 @@ void putSep(unsigned a)
   prevOp = curLab = O;
   if (leftInsn) {
     leftInsn = 0;
-    putchar(ieq);
+    putchar('=');
   } else {
     leftInsn = 1;
     putchar(icomma);
@@ -620,12 +583,12 @@ void putInsn(unsigned a31)
 void modBase(void)
 {
   if (modeX)
-    putInsn(bputc);
+    putInsn('10ИА');
 }
 void idxBase(void)
 {
   if (modeX)
-    ГГ(bp);
+    ГГ('10');
 }
 void basInsn(unsigned a31)
 {
@@ -659,7 +622,7 @@ void flush(void)
     {
       a = holdA;
       holdA = O;
-      { ГГ(holdM); ГГ(vjm); }
+      { ГГ(holdM); ГГ('ПВ'); }
       putAlign(a);
     }
 }
@@ -706,13 +669,13 @@ void dump(register struct inst *K)
   /* a push, then ВИ after ИА/ИК/ПА that leave A and the stack alone (not */
   /* through М17, in stack mode with address 0): ВМ */
   /* (ITS) pushes and loads at once, as ccom's ita -> its */
-  if (K->op == ita)
+  if (K->op == 'ВИ')
     {
       P = K;
       N = K->nxt;
      skip:
       while (N != 0)
-        if ((((((N->op == utc)) || ((N->op == wtc))) || ((N->op == vtm)))) && ((N->m != '17')))
+        if ((((((N->op == 'ИА')) || ((N->op == 'ИК'))) || ((N->op == 'ПА')))) && ((N->m != '17')))
           {
             P = N;
             N = N->nxt;
@@ -722,31 +685,31 @@ void dump(register struct inst *K)
           goto skipX;
      skipX: ;
       if (N != 0)
-        if ((((N->op == atx)) && ((N->m == '17'))) && ((N->a == O)))
+        if ((((N->op == 'ЗЧ')) && ((N->m == '17'))) && ((N->a == O)))
           {
-            K->op = vm;
+            K->op = 'ВМ';
             P->nxt = N->nxt;
           }
     }
   if (K->nxt != 0)
     {
-      if (((((K->op == XTA)) && ((K->nxt->op == atx))) && ((K->nxt->m == '17'))) && ((K->nxt->a == O)))
+      if (((((K->op == XTA)) && ((K->nxt->op == 'ЗЧ'))) && ((K->nxt->m == '17'))) && ((K->nxt->a == O)))
         {
-          K->op = xts;
+          K->op = 'СМ';
           if (K->m == O)
             K->m = basReg;
           N = K->nxt;
           K->nxt = K->nxt->nxt;
         }
       else
-        if (((((K->nxt->op == wtc)) || ((K->nxt->op == utc)))) && ((K->au != auANY)))
+        if (((((K->nxt->op == 'ИК')) || ((K->nxt->op == 'ИА')))) && ((K->au != auANY)))
           {
             N = K->nxt;
            loop:
             while (N->nxt != 0)
               {
                 T = N->nxt->op;
-                if (((T == utc)) || ((T == wtc)))
+                if (((T == 'ИА')) || ((T == 'ИК')))
                   N = N->nxt;
                 else
                   goto loopX;
@@ -780,9 +743,10 @@ void dump(register struct inst *K)
         curAU = 2;
       }
     break;
-  case auSETFL:
+  case 4:
     curAU = 2;
     break;
+  /* auSETFL */
   }
   /* 4050 */
   if (K->m == c2iM)
@@ -800,11 +764,11 @@ void dump(register struct inst *K)
         }
       setAUInt();
       if (leftInsn)
-        putInsn(utc);
+        putInsn('ИА');
       if (K->op == '1')
-        putIarg(utc, '-1');
+        putIarg('ИА', '-1');
       else
-        putIarg(utc, '1');
+        putIarg('ИА', '1');
       metka(T);
       if (basReg != O)
         ГГ(basReg);
@@ -831,10 +795,10 @@ void dump(register struct inst *K)
         /* (or an unknown next instruction) only if the omega the store kept is the */
         /* logical one the load would set */
         pv = prevOp;
-        if ((((((K->op == XTA)) && ((prevOp == atx))) && ((stA != O))) && ((K->m == stM))) && ((K->a == stA)))
-          if (stLog || (((((fol != O)) && ((fol != uza))) && ((fol != u1a)))))
+        if ((((((K->op == XTA)) && ((prevOp == 'ЗЧ'))) && ((stA != O))) && ((K->m == stM))) && ((K->a == stA)))
+          if (stLog || (((((fol != O)) && ((fol != 'У0'))) && ((fol != 'У1')))))
             return;
-        if (((K->op == uj)) && ((K->a != O)))
+        if (((K->op == 'ПБ')) && ((K->a != O)))
           setAUInt();
         /* a jump (?:) in integer mode */
         if ((K->m != O))
@@ -842,9 +806,9 @@ void dump(register struct inst *K)
         /* There is a way to write the condition below without resorting to */
         /* disabling type checking, by using unions and bit sets; */
         /* it results in differences using const 0 in location 0 vs the constant pool. */
-        if ((((((((K->a & mask) != 0)) && (((K->a & 07777400000000000) == 0))) && (((K->a & mask) != mask))) && ((K->op != utm))) && ((K->op != utc))) && ((K->op != wtc)))
+        if ((((((((K->a & mask) != 0)) && (((K->a & 07777400000000000) == 0))) && (((K->a & mask) != mask))) && ((K->op != 'СА'))) && ((K->op != 'ИА'))) && ((K->op != 'ИК')))
           {
-            ГГ(utc);
+            ГГ('ИА');
             if (K->a != O)
               putInsn(K->a);
             pl = 0;
@@ -859,19 +823,19 @@ void dump(register struct inst *K)
         if (pl)
           {
             prevOp = K->op;
-            if (K->op == atx)
+            if (K->op == 'ЗЧ')
               {
                 stA = O;
                 /* not after an ИА/ИК, nor to the stack */
-                if (((((K->m != '17')) && ((pv != O))) && ((pv != utc))) && ((pv != wtc)))
+                if (((((K->m != '17')) && ((pv != O))) && ((pv != 'ИА'))) && ((pv != 'ИК')))
                   {
                     stM = K->m;
                     stA = K->a;
-                    stLog = (((((((pv == XTA)) || ((pv == xts))) || ((pv == aax))) || ((pv == aex))) || ((pv == aox))) || ((pv == asn))) || ((pv == ita));
+                    stLog = (((((((pv == XTA)) || ((pv == 'СМ'))) || ((pv == 'ЛУ'))) || ((pv == 'СР'))) || ((pv == 'ЛС'))) || ((pv == 'СД'))) || ((pv == 'ВИ'));
                   }
               }
           }
-        if (((K->op == vjm)) || ((K->op == 'Э050')))
+        if (((K->op == 'ПВ')) || ((K->op == 'Э050')))
           align();
       }
 }
@@ -955,13 +919,13 @@ void L4225(int a31)
           cmd(cGOTO, exitL());
           return;
         }
-      if (prevOp == uj)
+      if (prevOp == 'ПБ')
         return;
       flush();
       /* modeX: an absolute ПБ, as before */
-      ГГ(uj);
+      ГГ('ПБ');
       putSep(exitL());
-      prevOp = uj;
+      prevOp = 'ПБ';
       return;
     }
   flush();
@@ -975,10 +939,10 @@ void L4225(int a31)
       if (level != '1')
         {
           a31 = mapai(level);
-          extras[a31 - 1] = utc;
+          extras[a31 - 1] = 'ИА';
         }
       if (!pg.s.v2J)
-        putchar(istar);
+        putchar('*');
       ГГ(v32->orignm);
       putchar(icolon);
       v31 = МАРЯГА(v32->nm);
@@ -1054,7 +1018,7 @@ void cmd(int a31, unsigned a32)
   /* for separate compilation), where T needs the base in M10 and f may not */
   if ((((a31 == cGOTO)) && ((holdA != O))) && (!modeX))
     {
-      { ГГ(holdM); ГГ(vtm); }
+      { ГГ(holdM); ГГ('ПА'); }
       putSep(a32);
       a32 = holdA;
       holdA = O;
@@ -1062,7 +1026,7 @@ void cmd(int a31, unsigned a32)
     }
   else
     {
-      if (((a31 == cGOTO)) && ((prevOp == uj)))
+      if (((a31 == cGOTO)) && ((prevOp == 'ПБ')))
         return;
       /* after a jump: unreachable */
       flush();
@@ -1072,9 +1036,9 @@ void cmd(int a31, unsigned a32)
   if (modeX)
     if ((a31 < 4))
       if ((a31 != 0))
-        ГГ(bp);
+        ГГ('10');
     else if ((((a31 == 11)) || ((a31 == 10))) || ((a31 == 8)))
-      putInsn(bputc);
+      putInsn('10ИА');
   switch (a31) {
   case cLAB:
     {
@@ -1091,7 +1055,7 @@ void cmd(int a31, unsigned a32)
     {
       setAUInt();
       /* every jump leaves in integer mode */
-      ГГ(uj);
+      ГГ('ПБ');
      L4412:
       ГГ(a32);
     }
@@ -1183,7 +1147,7 @@ void cmd(int a31, unsigned a32)
   }
   putSep(O);
   if (a31 == cGOTO)
-    prevOp = uj;
+    prevOp = 'ПБ';
 }
 void P4511(int a31, unsigned a32, unsigned a33)
 {
@@ -1320,7 +1284,7 @@ void init(void)
   brkLab = O;
   contLab = O;
   contU = 0;
-  XTA = xxta;
+  XTA = 'СЧ';
   endl = 0175;
   modeK = 100;
   modeP = -1;
@@ -1480,7 +1444,7 @@ unsigned withSp(unsigned a31)
   int a[13];
   int i;
   unpck(&a[1], a31);
-  a31 = spaces;
+  a31 = /*=A0*/ '      ';
   unpck(&a[7], a31);
   i = 1;
   while (i <= 6)
@@ -1533,7 +1497,7 @@ int litCh(void)
   int rsl;
   int n;
   int k;
-  if (ich != escc)
+  if (ich != '\125')
     {
       rsl = encCh(ich);
       ich = getchar();
@@ -1546,7 +1510,7 @@ int litCh(void)
       ich = getchar();
       return rsl;
     }
-  if (ich > /*=A0*/ '7')
+  if (ich > '7')
     {
       rsl = encCh(ich);
       ich = getchar();
@@ -1635,7 +1599,7 @@ void realLit(void)
 }
 void skipB(void)
 {
-  while (((ich == sp)) || ((ich > asg)))
+  while (((ich == sp)) || ((ich > '\200')))
     ich = getchar();
 }
 void second(void)
@@ -2034,7 +1998,7 @@ void getT(void)
           fatal(0);
         if (ich == dquote)
           {
-            c = termc;
+            c = '\377';
             known = T;
             ich = getchar();
           }
@@ -2909,9 +2873,9 @@ int flipJ(struct expr *e, unsigned lab)
   rsl = 0;
   p = (*e).in;
   if (p != 0)
-    if (((((((p->op == uza)) || ((p->op == u1a))) || ((p->op == 'И0'))) || ((p->op == 'И1')))) && ((p->a == (*e).off)))
+    if (((((((p->op == 'У0')) || ((p->op == 'У1'))) || ((p->op == 'И0'))) || ((p->op == 'И1')))) && ((p->a == (*e).off)))
       {
-        p->op = p->op == uza ? u1a : p->op == u1a ? uza : p->op == 'И0' ? 'И1' : 'И0';
+        p->op = p->op == 'У0' ? 'У1' : p->op == 'У1' ? 'У0' : p->op == 'И0' ? 'И1' : 'И0';
         p->a = lab;
         rsl = 1;
       }
@@ -2976,7 +2940,7 @@ void form1(int n, register struct expr *ret)
     {
       cur->a = oneЖ1;
       cur->au = auINT;
-      cur->op = aex;
+      cur->op = 'СР';
       goto L11525;
     }
     break;
@@ -2989,7 +2953,7 @@ void form1(int n, register struct expr *ret)
         cur->a = (*ret).off;
       }
       (*ret).ek = ek3;
-      if ((((((*ret).reg == O)) && (((*ret).off != O))) && ((cur->nxt->op != utc))) && ((cur->nxt->op != wtc)))
+      if ((((((*ret).reg == O)) && (((*ret).off != O))) && ((cur->nxt->op != 'ИА'))) && ((cur->nxt->op != 'ИК')))
         cur->m = basReg;
     }
     break;
@@ -3006,7 +2970,7 @@ void form1(int n, register struct expr *ret)
         register struct inst *rp = cur;
         rp->au = 1;
         rp->m = basReg;
-        rp->op = mul;
+        rp->op = 'АУ';
         rp->a = curOff;
       }
       form1(fIMUL, ret);
@@ -3017,14 +2981,14 @@ void form1(int n, register struct expr *ret)
       register struct inst *rp = cur;
       rp->au = 1;
       rp->m = 0;
-      rp->op = avx;
+      rp->op = 'ИЗ';
       rp->a = 'ЧМ1';
     }
     break;
   case 7:
     {
       cur->m = (*ret).reg;
-      cur->op = sub;
+      cur->op = 'АВ';
       cur->a = (*ret).off;
     }
     break;
@@ -3051,13 +3015,13 @@ void form1(int n, register struct expr *ret)
     {
       {
         cur->m = '15';
-        cur->op = vtm;
+        cur->op = 'ПА';
         cur->a = 0;
       }
       addInst();
       {
         cur->m = 0;
-        cur->op = ita;
+        cur->op = 'ВИ';
         cur->a = '15';
       }
     }
@@ -3066,13 +3030,13 @@ void form1(int n, register struct expr *ret)
     {
       {
         cur->m = (*ret).reg;
-        cur->op = utc;
+        cur->op = 'ИА';
         cur->a = (*ret).off;
       }
       addInst();
       {
         cur->m = '15';
-        cur->op = vtm;
+        cur->op = 'ПА';
         cur->a = 0;
       }
     }
@@ -3080,7 +3044,7 @@ void form1(int n, register struct expr *ret)
   case 13:
     {
       cur->m = '11';
-      cur->op = vtm;
+      cur->op = 'ПА';
       cur->a = 0;
     }
     break;
@@ -3095,7 +3059,7 @@ void form1(int n, register struct expr *ret)
     break;
   case 16:
     {
-      cur->op = aox;
+      cur->op = 'ЛС';
       cur->a = 'Z64';
       cur->m = O;
     }
@@ -3111,13 +3075,13 @@ void form1(int n, register struct expr *ret)
        L11703:
         {
           cur->m = '16';
-          cur->op = vjm;
+          cur->op = 'ПВ';
         }
       }
     else
       {
         cur->m = 0;
-        cur->op = yta;
+        cur->op = 'МР';
         cur->a = '30';
       }
     break;
@@ -3133,20 +3097,20 @@ void form1(int n, register struct expr *ret)
   case 19:
     {
       cur->m = '17';
-      cur->op = atx;
+      cur->op = 'ЗЧ';
       cur->a = 0;
     }
     break;
   case 20:
     {
       cur->m = basReg;
-      cur->op = aax;
+      cur->op = 'ЛУ';
       cur->a = oneЖ1;
     }
     break;
   case 21:
     {
-      v33 = add;
+      v33 = 'АС';
      L11735:
       {
         register struct inst *rp = cur;
@@ -3159,7 +3123,7 @@ void form1(int n, register struct expr *ret)
     break;
   case 22:
     {
-      v33 = sub;
+      v33 = 'АВ';
       goto L11735;
     }
     break;
@@ -3169,13 +3133,13 @@ void form1(int n, register struct expr *ret)
         {
           {
             cur->m = (*ret).reg;
-            cur->op = utc;
+            cur->op = 'ИА';
             cur->a = (*ret).off;
           }
           addInst();
         }
       else
-        if ((((*ret).in->nxt != 0)) && (((*ret).in->nxt->op == wtc)))
+        if ((((*ret).in->nxt != 0)) && (((*ret).in->nxt->op == 'ИК')))
           {
             v31 = (*ret).in;
             (*ret).in = v31->nxt;
@@ -3185,7 +3149,7 @@ void form1(int n, register struct expr *ret)
             if (((v31->m == '17')) && ((v31->a == O)))
               {
                 v31 = v31->nxt;
-                if ((((v31->m == '17')) && ((v31->a == O))) && ((v31->op == atx)))
+                if ((((v31->m == '17')) && ((v31->a == O))) && ((v31->op == 'ЗЧ')))
                   (*ret).in = v31->nxt;
               }
             return;
@@ -3199,19 +3163,19 @@ void form1(int n, register struct expr *ret)
         register struct inst *rp = cur;
         rp->au = 2;
         rp->m = (*ret).ty->lev;
-        rp->op = utc;
+        rp->op = 'ИА';
         rp->a = (*ret).ty->hi;
       }
       addInst();
       {
         cur->m = '12';
-        cur->op = vtm;
+        cur->op = 'ПА';
         cur->a = 0;
       }
       addInst();
       {
         cur->m = '16';
-        cur->op = vjm;
+        cur->op = 'ПВ';
         cur->a = 'ВП7';
       }
     }
@@ -3219,7 +3183,7 @@ void form1(int n, register struct expr *ret)
   case 25:
     {
       cur->m = level;
-      cur->op = wtc;
+      cur->op = 'ИК';
       cur->a = pg.s.v2B;
     }
     break;
@@ -3232,7 +3196,7 @@ void form1(int n, register struct expr *ret)
     break;
   case 27:
     {
-      cur->op = xts;
+      cur->op = 'СМ';
       putConst(&cur->a, F);
       cur->m = basReg;
     }
@@ -3240,7 +3204,7 @@ void form1(int n, register struct expr *ret)
   case 28:
     {
       cur->m = basReg;
-      cur->op = aax;
+      cur->op = 'ЛУ';
       cur->a = curOff;
     }
     break;
@@ -3275,7 +3239,7 @@ void form2(int f, struct expr *ret, unsigned arg)
     break;
   case fGOTO:
     {
-      cur->op = uj;
+      cur->op = 'ПБ';
      L12164:
       cur->m = basReg;
      L12166:
@@ -3307,7 +3271,7 @@ void form2(int f, struct expr *ret, unsigned arg)
    L12205:
     {
       cur->m = '15';
-      cur->op = vtm;
+      cur->op = 'ПА';
       goto L12166;
     }
     break;
@@ -3316,8 +3280,8 @@ void form2(int f, struct expr *ret, unsigned arg)
     {
       if (modeX)
         {
-          cur->m = bp;
-          cur->op = utc;
+          cur->m = '10';
+          cur->op = 'ИА';
           cur->a = O;
           addInst();
         }
@@ -3347,7 +3311,7 @@ void form2(int f, struct expr *ret, unsigned arg)
   case fPUSH:
     {
       cur->m = '17';
-      cur->op = atx;
+      cur->op = 'ЗЧ';
       goto L12166;
     }
     break;
@@ -3356,7 +3320,7 @@ void form2(int f, struct expr *ret, unsigned arg)
     {
       cur->m = '16';
      L12242:
-      cur->op = vjm;
+      cur->op = 'ПВ';
       goto L12166;
     }
     break;
@@ -3389,7 +3353,7 @@ void form2(int f, struct expr *ret, unsigned arg)
   case fST11:
     {
       cur->m = '11';
-      cur->op = atx;
+      cur->op = 'ЗЧ';
       goto L12166;
     }
     break;
@@ -3404,13 +3368,13 @@ void form2(int f, struct expr *ret, unsigned arg)
       /* immediate */
       {
         cur->m = (*ret).reg;
-        cur->op = utc;
+        cur->op = 'ИА';
         cur->a = (*ret).off;
       }
       addInst();
       {
         cur->m = arg;
-        cur->op = vtm;
+        cur->op = 'ПА';
         cur->a = 0;
       }
       dump((*ret).in);
@@ -3418,7 +3382,7 @@ void form2(int f, struct expr *ret, unsigned arg)
     break;
   case fEQ:
     {
-      cur->op = aex;
+      cur->op = 'СР';
       cur->m = O;
       goto L12166;
     }
@@ -3433,7 +3397,7 @@ void form2(int f, struct expr *ret, unsigned arg)
   case fMVSTK:
     {
       cur->m = '17';
-      cur->op = utm;
+      cur->op = 'СА';
       cur->a = arg;
     }
     break;
@@ -3443,14 +3407,14 @@ void form2(int f, struct expr *ret, unsigned arg)
         register struct inst *rp = cur;
         rp->au = 1;
         rp->m = '15';
-        rp->op = vtm;
+        rp->op = 'ПА';
         rp->a = 'ОV';
       }
       addInst();
       v32 = mapia(lineNum);
       {
         cur->m = '14';
-        cur->op = vtm;
+        cur->op = 'ПА';
         cur->a = v32;
       }
      L12355:
@@ -3501,7 +3465,7 @@ void L12445(register struct expr *ret)
             if (ret->off == '7')
               v31 = 0;
             else
-              if (ret->off == bp)
+              if (ret->off == '10')
                 {
                   v31 = 3;
                   ret->reg = O;
@@ -3521,7 +3485,7 @@ void store(struct expr *ret)
       putInsn('15ЗЧ');
       return;
     }
-  form2(fCMD, ret, atx);
+  form2(fCMD, ret, 'ЗЧ');
   dump((*ret).in);
 }
 void c2int(unsigned j, unsigned lab, struct expr *ret)
@@ -3595,11 +3559,11 @@ void dumpH(register struct inst *p)
 {
   struct inst *q;
   if (p != 0)
-    if ((((p->op == vjm)) && ((p->a != O))) && ((p->m != O)))
+    if ((((p->op == 'ПВ')) && ((p->a != O))) && ((p->m != O)))
       {
         q = p->nxt;
         if (q != 0)
-          if (((q->op == wtc)) || ((q->op == utc)))
+          if (((q->op == 'ИК')) || ((q->op == 'ИА')))
             {
               dump(p);
               return;
@@ -3968,10 +3932,10 @@ void P13734(register struct expr *a31, struct expr *a32)
   v31 = (*a31).ty->sz;
   if ((v31 == 1))
     {
-      if ((((*a31).ek == ek2)) && (((*a31).in->op == wtc)))
+      if ((((*a31).ek == ek2)) && (((*a31).in->op == 'ИК')))
         {
           v33 = (*a31).in;
-          while ((v33->op == wtc))
+          while ((v33->op == 'ИК'))
             {
               v34 = v33;
               v33 = v33->nxt;
@@ -4168,7 +4132,7 @@ void byteA(struct expr *e)
   form1(5, e);
   {
     (*e).in->m = 0;
-    (*e).in->op = yta;
+    (*e).in->op = 'МР';
     (*e).in->a = '30';
   }
 }
@@ -4223,9 +4187,9 @@ void toInt(register struct expr *e)
         {
           load(e);
           form1(fPSH, e);
-          emit(e, auFL, O, mv, O);
+          emit(e, auFL, O, 'МВ', O);
           form1(fTRUNC, e);
-          emit(e, auINT, '17', avx, O);
+          emit(e, auINT, '17', 'ИЗ', O);
           (*e).ty = intType;
         }
     }
@@ -4239,11 +4203,11 @@ void toInt(register struct expr *e)
         (*e).ty = intType;
         load(e);
         if (n > 0)
-          P12422(O, asn, 64 + n, e);
+          P12422(O, 'СД', 64 + n, e);
         if (n + x.i < 48)
           {
             cnst(&e2b, bitMask(x.i), intType);
-            apply(aax, T, e, &e2b, 0);
+            apply('ЛУ', T, e, &e2b, 0);
           }
         (*e).ty = r.ty;
         (*e).ek = ek3;
@@ -4301,7 +4265,7 @@ void toInt(register struct expr *e)
 int omegaL(unsigned op)
 {
   int rsl;
-  rsl = ((((((op == XTA)) || ((op == aax))) || ((op == aox))) || ((op == aex))) || ((op == asn))) || ((op == ita));
+  rsl = ((((((op == XTA)) || ((op == 'ЛУ'))) || ((op == 'ЛС'))) || ((op == 'СР'))) || ((op == 'СД'))) || ((op == 'ВИ'));
   return rsl;
 }
 int zeroT(register struct expr *e)
@@ -4387,14 +4351,14 @@ void rel(int op, register struct expr *e, register struct expr *r)
   case 0:
   case 1:
     {
-      v35 = aex;
+      v35 = 'СР';
       v34 = T;
     }
     break;
   case 2:
   case 3:
     {
-      v35 = sub;
+      v35 = 'АВ';
       v34 = F;
       oc = oc - 2;
     }
@@ -4402,7 +4366,7 @@ void rel(int op, register struct expr *e, register struct expr *r)
   case 4:
   case 5:
     {
-      v35 = rsub;
+      v35 = 'ОВ';
       v34 = F;
       oc = oc - 4;
     }
@@ -4411,7 +4375,7 @@ void rel(int op, register struct expr *e, register struct expr *r)
   /* reals as Pascal-autocode: == and != compare the words; < and > */
   /* subtract in real mode, and РА 23 (fAU23) is integer mode again with an */
   /* additive mode for the jump, so that the sign still decides the jump */
-  if (rl && ((v35 != aex)))
+  if (rl && ((v35 != 'СР')))
     {
       apply(v35, v34, e, r, auFL);
       form1(fAU23, e);
@@ -4486,16 +4450,16 @@ void realOp(int op, register struct expr *e, struct expr *r)
         }
     }
   if (op == plus)
-    apply(add, T, e, r, auFL);
+    apply('АС', T, e, r, auFL);
   else
     if (op == minus)
-      apply(sub, F, e, r, auFL);
+      apply('АВ', F, e, r, auFL);
     else
       if (op == star)
-        apply(mul, T, e, r, auFL);
+        apply('АУ', T, e, r, auFL);
       else
         if (op == slash)
-          apply(div, F, e, r, auFL);
+          apply('АД', F, e, r, auFL);
         else
           if (((((((op == oEQ)) || ((op == oneЖ1))) || ((op == lt))) || ((op == gt))) || ((op == 78))) || ((op == 79)))
             {
@@ -4654,7 +4618,7 @@ void binop(int op, register struct expr *e, register struct expr *r)
           if ((*r).ty->k == kPtr)
             {
               /* pointer - pointer */
-              apply(sub, F, e, r, 1);
+              apply('АВ', F, e, r, 1);
               s = pt->bas->sz;
               (*e).ty = intType;
               if (s != 1)
@@ -4675,16 +4639,16 @@ void binop(int op, register struct expr *e, register struct expr *r)
         }
     }
   if (op == plus)
-    apply(add, T, e, r, 1);
+    apply('АС', T, e, r, 1);
   else
     if (op == minus)
-      apply(sub, F, e, r, 1);
+      apply('АВ', F, e, r, 1);
     else
       if (op == star)
         {
           load(e);
           form1(fORZ64, e);
-          apply(mul, T, e, r, 1);
+          apply('АУ', T, e, r, 1);
           form1(fIMUL, e);
         }
       else
@@ -4697,11 +4661,11 @@ void binop(int op, register struct expr *e, register struct expr *r)
             if ((*r).ek != ek3)
               form1(fLD, r);
             form1(fTOREAL, r);
-            apply(div, F, e, r, auFL);
+            apply('АД', F, e, r, auFL);
             form1(fPSH, e);
-            emit(e, auFL, O, mv, O);
+            emit(e, auFL, O, 'МВ', O);
             form1(fTRUNC, e);
-            emit(e, auINT, '17', avx, O);
+            emit(e, auINT, '17', 'ИЗ', O);
           }
         else
           if (op == percnt)
@@ -4709,21 +4673,21 @@ void binop(int op, register struct expr *e, register struct expr *r)
               /* |a| mod |b| with the sign of a */
               load(e);
               form1(fPSH, e);
-              emit(e, auINT, O, mv, O);
+              emit(e, auINT, O, 'МВ', O);
               load(r);
-              emit(r, auINT, O, mv, O);
+              emit(r, auINT, O, 'МВ', O);
               P12713(e, r, imod);
-              emit(e, auINT, '17', avx, O);
+              emit(e, auINT, '17', 'ИЗ', O);
             }
           else
             if (op == amp)
-              apply(aax, T, e, r, 0);
+              apply('ЛУ', T, e, r, 0);
             else
               if (op == bar)
-                apply(aox, T, e, r, 0);
+                apply('ЛС', T, e, r, 0);
               else
                 if (op == caret)
-                  apply(aex, T, e, r, 0);
+                  apply('СР', T, e, r, 0);
                 else
                   if (((op == oSHL)) || ((op == oSHR)))
                     {
@@ -4735,7 +4699,7 @@ void binop(int op, register struct expr *e, register struct expr *r)
                           if (op == oSHL)
                             s = -s;
                           load(e);
-                          P12422(O, asn, 64 + s, e);
+                          P12422(O, 'СД', 64 + s, e);
                         }
                       else
                         {
@@ -4746,13 +4710,13 @@ void binop(int op, register struct expr *e, register struct expr *r)
                           form1(fPSH, r);
                           load(e);
                           append((*r).in, &(*e).in);
-                          emit(e, auANY, '17', wtc, O);
-                          P12422(O, asn, 64, e);
+                          emit(e, auANY, '17', 'ИК', O);
+                          P12422(O, 'СД', 64, e);
                         }
                       if ((((op == oSHL)) && (!us)) && cut)
                         {
                           cnst(r, -1, intType);
-                          apply(aax, T, e, r, 0);
+                          apply('ЛУ', T, e, r, 0);
                         }
                     }
                   else
@@ -4808,10 +4772,10 @@ void deref(register struct expr *e)
     {
       q = p->nxt;
       if (q != 0)
-        if (((((((q->nxt == 0)) && ((q->op == XTA))) && ((q->m != O))) && ((q->m != '17'))) && ((((p->op == sub)) || ((p->op == add))))) && ((p->m == O)))
+        if (((((((q->nxt == 0)) && ((q->op == XTA))) && ((q->m != O))) && ((q->m != '17'))) && ((((p->op == 'АВ')) || ((p->op == 'АС'))))) && ((p->m == O)))
           {
             c = getConst(p->a);
-            if (p->op == sub)
+            if (p->op == 'АВ')
               c = -c;
             if (iabs(c) > 2000)
               c = 0;
@@ -4834,13 +4798,13 @@ void deref(register struct expr *e)
   else
     if ((((*e).ek == ek1)) && (((*e).in == 0)))
       {
-        emit(e, auANY, (*e).reg, wtc, (*e).off);
+        emit(e, auANY, (*e).reg, 'ИК', (*e).off);
       }
     else
       {
         load(e);
-        emit(e, auANY, '17', atx, O);
-        emit(e, auANY, '17', wtc, O);
+        emit(e, auANY, '17', 'ЗЧ', O);
+        emit(e, auANY, '17', 'ИК', O);
         (*e).ek = ek2;
       }
   (*e).off = O;
@@ -4853,12 +4817,12 @@ void deref(register struct expr *e)
 void pre(struct expr *e, int a41)
 {
   if (a41 == 1)
-    emit(e, auANY, (*e).reg, wtc, (*e).off);
+    emit(e, auANY, (*e).reg, 'ИК', (*e).off);
   else
     {
-      emit(e, auANY, '17', atx, O);
+      emit(e, auANY, '17', 'ЗЧ', O);
       if ((a41 == 0))
-        emit(e, auANY, '17', wtc, O);
+        emit(e, auANY, '17', 'ИК', O);
     }
 }
 void index(register struct expr *e, register struct expr *v34)
@@ -4919,10 +4883,10 @@ void index(register struct expr *e, register struct expr *v34)
       v3E = (*v34).in;
       l3v15z = v3E->nxt;
       if ((l3v15z != 0))
-        if ((((((l3v15z->nxt == 0)) && ((l3v15z->op == XTA))) && ((l3v15z->m != O))) && ((((v3E->op == sub)) || ((v3E->op == add))))) && ((v3E->m == O)))
+        if ((((((l3v15z->nxt == 0)) && ((l3v15z->op == XTA))) && ((l3v15z->m != O))) && ((((v3E->op == 'АВ')) || ((v3E->op == 'АС'))))) && ((v3E->m == O)))
           {
             l3obj2z = getConst(v3E->a);
-            if (v3E->op == sub)
+            if (v3E->op == 'АВ')
               l3obj2z = -l3obj2z;
             l3obj2z = l3obj2z * l3v23z;
             k = mapai((*e).off);
@@ -4959,7 +4923,7 @@ void index(register struct expr *e, register struct expr *v34)
           form1(5, v34);
           {
             (*v34).in->m = 0;
-            (*v34).in->op = yta;
+            (*v34).in->op = 'МР';
             (*v34).in->a = '30';
           }
         }
@@ -4972,12 +4936,12 @@ void index(register struct expr *e, register struct expr *v34)
                 v34->off = 0;
                 v34->reg = '17';
               }
-              form2(fCMD, v34, atx);
+              form2(fCMD, v34, 'ЗЧ');
               (*e).ek = ek2;
             }
           else
             (*e).ek = (*v34).ek;
-          form2(fCMD, v34, wtc);
+          form2(fCMD, v34, 'ИК');
           (*e).in = (*v34).in;
         }
       else
@@ -4989,7 +4953,7 @@ void index(register struct expr *e, register struct expr *v34)
               if ((*v34).ek != ek3)
                 load(v34);
               append((*v34).in, &(*e).in);
-              (*e).in->op = add;
+              (*e).in->op = 'АС';
              L17266:
               (*e).in->au = auINT;
               pre(e, 0);
@@ -4998,7 +4962,7 @@ void index(register struct expr *e, register struct expr *v34)
           else
             {
               l3v15z = v3E->nxt;
-              if (v3E->op == wtc)
+              if (v3E->op == 'ИК')
                 {
                   if ((*e).ek == ek1)
                     goto L17254;
@@ -5015,7 +4979,7 @@ void index(register struct expr *e, register struct expr *v34)
                             v34->reg = '17';
                           }
                         }
-                      form2(fCMD, v34, add);
+                      form2(fCMD, v34, 'АС');
                       append((*e).in, &(*v34).in);
                       (*e).in = (*v34).in;
                       goto L17266;
@@ -5034,7 +4998,7 @@ void index(register struct expr *e, register struct expr *v34)
                       mkInst(&l3v15z);
                       l3v15z[0] = v3E[0];
                     }
-                  form2(fCMD, v34, add);
+                  form2(fCMD, v34, 'АС');
                   (*v34).in->au = auINT;
                   v3E->nxt = (*v34).in;
                   append(l3v15z, &(*e).in);
@@ -5128,8 +5092,8 @@ void bValue(struct ident *fi, register struct expr *e)
   case 8:
     {
       put1('1', XTA, '7', auANY);
-      put1('17', atx, O, auANY);
-      put1('16', vjm, 'GI', auSETINT);
+      put1('17', 'ЗЧ', O, auANY);
+      put1('16', 'ПВ', 'GI', auSETINT);
       put1('17', XTA, O, auANY);
     }
     break;
@@ -5139,39 +5103,39 @@ void bValue(struct ident *fi, register struct expr *e)
       t = pg.s.v2B;
       alfAdd(&pg.s.v2B, 1);
       put1(O, 'УИ', '12', auANY);
-      put1(level, utc, t, auANY);
-      put1('14', vtm, O, auANY);
-      put1('16', vjm, 'АL', auSETINT);
+      put1(level, 'ИА', t, auANY);
+      put1('14', 'ПА', O, auANY);
+      put1('16', 'ПВ', 'АL', auSETINT);
       put1(level, XTA, t, auANY);
     }
     break;
   case 10:
     {
-      put1(O, wtc, '75231', auANY);
+      put1(O, 'ИК', '75231', auANY);
       put1(O, XTA, O, auANY);
     }
     break;
   case 11:
-    put1('16', vjm, 'ТNL', auSETINT);
+    put1('16', 'ПВ', 'ТNL', auSETINT);
     break;
   case 12:
-    put1('16', vjm, 'ГА', auSETINT);
+    put1('16', 'ПВ', 'ГА', auSETINT);
     break;
   case 13:
-    put1('16', vjm, 'ЯГА', auSETINT);
+    put1('16', 'ПВ', 'ЯГА', auSETINT);
     break;
   case 14:
-    put1('16', vjm, 'IА', auSETINT);
+    put1('16', 'ПВ', 'IА', auSETINT);
     break;
   case 15:
-    put1('16', vjm, 'АI', auSETINT);
+    put1('16', 'ПВ', 'АI', auSETINT);
     break;
   case 17:
     {
       /* setjmp(jb): SJ returns 0, and */
       sjUse = 1;
       /* longjmp returns here again */
-      put1('16', vjm, 'SJ', auSETINT);
+      put1('16', 'ПВ', 'SJ', auSETINT);
     }
     break;
   }
@@ -5269,7 +5233,7 @@ void popArg(int m, struct expr *v31)
 {
   unsigned v37;
   v37 = mapia(-m);
-  emit(v31, auANY, '17', utm, v37);
+  emit(v31, auANY, '17', 'СА', v37);
 }
 void callEnd(struct ident *a31, struct expr *v31, struct expr *ret)
 {
@@ -5309,7 +5273,7 @@ void indCal(register struct expr *e)
   if ((((((*e).ek == ek1)) && (((*e).in == 0))) && (((*e).reg != O))) && (((*e).reg != '17')))
     {
       callArg(sig, &v31, &m);
-      emit(&v31, auANY, (*e).reg, wtc, (*e).off);
+      emit(&v31, auANY, (*e).reg, 'ИК', (*e).off);
     }
   else
     {
@@ -5323,7 +5287,7 @@ void indCal(register struct expr *e)
       emit(&v31, auANY, O, 'УИ', '14');
       if (sig->args > 0)
         emit(&v31, auANY, '17', XTA, O);
-      emit(&v31, auANY, '14', utc, O);
+      emit(&v31, auANY, '14', 'ИА', O);
     }
   form2(fCALL, &v31, O);
   if (m > 0)
@@ -5352,8 +5316,8 @@ void funAdr(struct ident *fi, struct expr *e)
     rp->in = 0;
     rp->inv = 0;
   }
-  emit(e, auANY, '15', vtm, fi->orignm);
-  emit(e, auANY, O, ita, '15');
+  emit(e, auANY, '15', 'ПА', fi->orignm);
+  emit(e, auANY, O, 'ВИ', '15');
 }
 void primary(struct expr *e)
 {
@@ -5501,8 +5465,8 @@ void bitAsg(register struct expr *e1, register struct expr *e2, int want)
   load(e2);
   cnst(&mk, bitMask(n), intType);
   if (want)
-    emit(e2, auANY, O, aax, mk.off);
-  emit(e2, auANY, '17', atx, O);
+    emit(e2, auANY, O, 'ЛУ', mk.off);
+  emit(e2, auANY, '17', 'ЗЧ', O);
   /* v */
   a = (*e1);
   a.ty = intType;
@@ -5516,7 +5480,7 @@ void bitAsg(register struct expr *e1, register struct expr *e2, int want)
       t = pg.s.v2B;
       alfAdd(&pg.s.v2B, 1);
       addr(&a);
-      emit(&a, auANY, level, atx, t);
+      emit(&a, auANY, level, 'ЗЧ', t);
       append((*e2).in, &a.in);
       (*e2).in = a.in;
       {
@@ -5529,25 +5493,25 @@ void bitAsg(register struct expr *e1, register struct expr *e2, int want)
       }
     }
   if (t != O)
-    emit(e2, auANY, level, wtc, t);
+    emit(e2, auANY, level, 'ИК', t);
   emit(e2, auANY, w.reg, XTA, w.off);
   if (s > 0)
-    P12422(O, asn, 64 + s, e2);
+    P12422(O, 'СД', 64 + s, e2);
   if (want)
-    emit(e2, auANY, '17', aex, '-1');
+    emit(e2, auANY, '17', 'СР', '-1');
   else
-    emit(e2, auANY, '17', aex, O);
+    emit(e2, auANY, '17', 'СР', O);
   /* v, popped */
   if (s + n < 48)
-    emit(e2, auANY, O, aax, mk.off);
+    emit(e2, auANY, O, 'ЛУ', mk.off);
   if (s > 0)
-    P12422(O, asn, 64 - s, e2);
+    P12422(O, 'СД', 64 - s, e2);
   if (t != O)
-    emit(e2, auANY, level, wtc, t);
-  emit(e2, auANY, w.reg, aex, w.off);
+    emit(e2, auANY, level, 'ИК', t);
+  emit(e2, auANY, w.reg, 'СР', w.off);
   if (t != O)
-    emit(e2, auANY, level, wtc, t);
-  emit(e2, auANY, w.reg, atx, w.off);
+    emit(e2, auANY, level, 'ИК', t);
+  emit(e2, auANY, w.reg, 'ЗЧ', w.off);
   if (want)
     emit(e2, auANY, '17', XTA, O);
   (*e2).ek = ek3;
@@ -5594,7 +5558,7 @@ void asgVal(register struct expr *e1, register struct expr *e2)
           if (pinB > 0)
             pinOut(e1, 19);
           load(e2);
-          emit(e2, auANY, (*e1).reg, atx, (*e1).off);
+          emit(e2, auANY, (*e1).reg, 'ЗЧ', (*e1).off);
           pinSet(e1, e2);
           (*e2).ty = (*e1).ty;
         }
@@ -5609,8 +5573,8 @@ void asgVal(register struct expr *e1, register struct expr *e2)
           form1(fPSH, &a);
           load(e2);
           append(a.in, &(*e2).in);
-          emit(e2, auANY, '17', wtc, O);
-          emit(e2, auANY, O, atx, O);
+          emit(e2, auANY, '17', 'ИК', O);
+          emit(e2, auANY, O, 'ЗЧ', O);
           (*e2).ty = (*e1).ty;
         }
   (*e2).ek = ek3;
@@ -5643,7 +5607,7 @@ void opAsg(int op, register struct expr *e1, struct expr *e2)
       a.inv = 0;
       a.ty = intType;
       load(&a);
-      emit(&a, auANY, level, atx, t);
+      emit(&a, auANY, level, 'ЗЧ', t);
       {
         register struct expr *rp = e1;
         rp->ek = ek1;
@@ -5660,7 +5624,7 @@ void opAsg(int op, register struct expr *e1, struct expr *e2)
       if (((a.ty == charType)) || isBits(a.ty))
         a.ty = intType;
       addr(&a);
-      emit(&a, auANY, level, atx, t);
+      emit(&a, auANY, level, 'ЗЧ', t);
       {
         lv.ek = ek1;
         lv.off = O;
@@ -5669,7 +5633,7 @@ void opAsg(int op, register struct expr *e1, struct expr *e2)
         lv.in = 0;
         lv.inv = 0;
       }
-      emit(&lv, auANY, level, wtc, t);
+      emit(&lv, auANY, level, 'ИК', t);
       {
         register struct expr *rp = e1;
         rp->ek = ek1;
@@ -5679,7 +5643,7 @@ void opAsg(int op, register struct expr *e1, struct expr *e2)
         rp->in = 0;
         rp->inv = 0;
       }
-      emit(e1, auANY, level, wtc, t);
+      emit(e1, auANY, level, 'ИК', t);
     }
   binop(op, e1, e2);
   asgVal(&lv, e1);
@@ -5705,7 +5669,7 @@ void incdec(register struct expr *e, int inc, int post)
         opAsg(minus, e, &c);
       if (post)
         {
-          opn = inc ? sub : add;
+          opn = inc ? 'АВ' : 'АС';
           emit(e, auFL, O, opn, c.off);
         }
       return;
@@ -5725,25 +5689,25 @@ void incdec(register struct expr *e, int inc, int post)
       if (post)
         {
           cnst(&c, k, intType);
-          opn = inc ? sub : add;
+          opn = inc ? 'АВ' : 'АС';
           emit(e, auINT, O, opn, c.off);
         }
       return;
     }
   cnst(&c, k, intType);
-  opn = inc ? add : sub;
+  opn = inc ? 'АС' : 'АВ';
   pr = pinReg(e);
   /* before the list makes e.in */
   if (pinB > 0)
     pinOut(e, 19);
   emit(e, auANY, (*e).reg, XTA, (*e).off);
   emit(e, auINT, O, opn, c.off);
-  emit(e, auANY, (*e).reg, atx, (*e).off);
+  emit(e, auANY, (*e).reg, 'ЗЧ', (*e).off);
   if (pr != O)
     emit(e, auANY, O, 'УИ', pr);
   if (post)
     {
-      opn = inc ? sub : add;
+      opn = inc ? 'АВ' : 'АС';
       emit(e, auINT, O, opn, c.off);
     }
   (*e).ek = ek3;
@@ -5850,7 +5814,7 @@ void unary(register struct expr *e)
           postfix(e);
           return;
         }
-      if (((((((((op != minus)) && ((op != plus))) && ((op != excl))) && ((op != tilde))) && ((op != star))) && ((op != amp))) && ((op != oINC))) && ((op != oDEC)))
+      if (((((((((op != minus)) && ((op != plus))) && ((op != '\133'))) && ((op != '\123'))) && ((op != star))) && ((op != amp))) && ((op != oINC))) && ((op != oDEC)))
         {
           prErr(sVYR, 12);
           cnst(e, 0, intType);
@@ -5895,13 +5859,13 @@ void unary(register struct expr *e)
                 toInt(e);
             }
           else
-            if (op == excl)
+            if (op == '\133')
               {
                 toCond(e);
                 (*e).inv = ((*e).inv + 1 & 1);
               }
             else
-              if (op == tilde)
+              if (op == '\123')
                 {
                   /* every bit of the word, as pas2c */
                   toInt(e);
@@ -5916,7 +5880,7 @@ void unary(register struct expr *e)
                     {
                       load(e);
                       cnst(&r, all1, intType);
-                      apply(aex, T, e, &r, 0);
+                      apply('СР', T, e, &r, 0);
                     }
                   if ((*e).ty != alfaType)
                     (*e).ty = intType;
@@ -6010,7 +5974,7 @@ void condRest(struct expr *e)
   unsigned l1;
   unsigned l2;
   unsigned op;
-  if (((tokKind != tk0)) || ((prev != qmark)))
+  if (((tokKind != tk0)) || ((prev != '\136')))
     return;
   getT();
   toCond(e);
@@ -6236,7 +6200,7 @@ void compnd(int op, register struct expr *e1, struct expr *e2)
             e3.in = 0;
             e3.inv = 0;
           }
-          emit(&e3, auANY, level, wtc, pg.s.v2T);
+          emit(&e3, auANY, level, 'ИК', pg.s.v2T);
           (*e1) = e3;
         }
   e3 = (*e1);
@@ -6296,16 +6260,16 @@ void builtin(struct ident *fi)
           }
           toInt(&e);
           L12635(&e);
-          putIarg(aex, c377);
+          putIarg('СР', c377);
           putIarg('У0', k2);
-          putIarg(aex, c377);
+          putIarg('СР', c377);
           putInsn('1ЗЧ10');
           putAlign('16ПВРО');
           ГГ(level);
           putIarg(XTA, l);
-          putIarg(add, oneЖ1);
+          putIarg('АС', oneЖ1);
           ГГ(level);
-          putIarg(atx, l);
+          putIarg('ЗЧ', l);
           cmd(cGOTO, m);
           cmd(cLAB, k2);
         }
@@ -6338,7 +6302,7 @@ void builtin(struct ident *fi)
                 w.in = 0;
                 w.inv = 0;
               }
-              emit(&w, auANY, O, ita, z.reg);
+              emit(&w, auANY, O, 'ВИ', z.reg);
               cnst(&z, 1, intType);
               binop(minus, &w, &z);
               assign(&e, &w);
@@ -6388,8 +6352,8 @@ void builtin(struct ident *fi)
                     {
                       /* release(m): the heap back to mark m */
                       L12635(&e);
-                      putIarg(wtc, '75231');
-                      putInsn(atx);
+                      putIarg('ИК', '75231');
+                      putInsn('ЗЧ');
                     }
                   else
                     if (n == 1)
@@ -6421,7 +6385,7 @@ void builtin(struct ident *fi)
                               m = tnl();
                               putInsn('1ЗЧ10');
                               cnst(&w, 125, intType);
-                              putIarg(aex, w.off);
+                              putIarg('СР', w.off);
                               putIarg('У0', l);
                               hold('16', 'РО');
                               cmd(cGOTO, m);
@@ -6484,7 +6448,7 @@ void simp1(void)
           compnd(op, &e1, &e2);
         }
       else
-        if (((tokKind == tk0)) && ((((prec(prev) > 0)) || ((prev == qmark)))))
+        if (((tokKind == tk0)) && ((((prec(prev) > 0)) || ((prev == '\136')))))
           {
             binRest(&e1, 1);
             /* p && f(), c ? f() : g() */
@@ -6504,9 +6468,9 @@ void simp1(void)
                 load(&e1);
               else
                 if (e1.in != 0)
-                  if (((((e1.in->op == add)) || ((e1.in->op == sub)))) && ((e1.in->m == O)))
+                  if (((((e1.in->op == 'АС')) || ((e1.in->op == 'АВ')))) && ((e1.in->m == O)))
                     if (e1.in->nxt != 0)
-                      if (((e1.in->nxt->op == atx)) || ((e1.in->nxt->op == 'УИ')))
+                      if (((e1.in->nxt->op == 'ЗЧ')) || ((e1.in->nxt->op == 'УИ')))
                         e1.in = e1.in->nxt;
               /* x++: its old value is not wanted */
               dumpH(e1.in);
@@ -6759,7 +6723,7 @@ void stmt(void)
           k = litEnc;
           litEnc = 0;
           while ((((ich != dquote)) && ((ich != eofc))) && ((ich != endl)))
-            if (((ich == sp)) || ((ich > asg)))
+            if (((ich == sp)) || ((ich > '\200')))
               ich = getchar();
             else
               {
@@ -7050,17 +7014,17 @@ void stmt(void)
               flush();
               cv.i = hi + 1;
               putConst(&cw, F);
-              putIarg(sub, cw);
-              putIarg(uza, dl);
+              putIarg('АВ', cw);
+              putIarg('У0', dl);
               cv.i = hi - lo + 1;
               putConst(&cw, F);
-              putIarg(add, cw);
-              putIarg(u1a, dl);
+              putIarg('АС', cw);
+              putIarg('У1', dl);
               if (ds)
                 putInsn('СД101');
               putInsn('УИ15');
               if (ds)
-                putInsn(yta);
+                putInsn('МР');
               l3 = tnl();
               putIarg('15ПБ', l3);
               align();
@@ -7080,14 +7044,14 @@ void stmt(void)
                     }
                   if (!ds)
                     {
-                      putIarg(uj, l1);
+                      putIarg('ПБ', l1);
                       putSep(O);
                     }
                   else
                     if (((j - lo)) % 2 == 0)
-                      putIarg(uza, l1);
+                      putIarg('У0', l1);
                     else
-                      putIarg(uj, l1);
+                      putIarg('ПБ', l1);
                   j = j + 1;
                 }
               align();
@@ -7104,7 +7068,7 @@ void stmt(void)
                   wx.i = caseK[i - 1];
                   cv.i = wx.i ^ wy.i;
                   putConst(&cw, F);
-                  putIarg(aex, cw);
+                  putIarg('СР', cw);
                   putIarg('У0', caseL[i - 1]);
                   wy.i = caseK[i - 1];
                   i = i + 1;
@@ -7614,7 +7578,7 @@ void decl(void)
             {
               load(&e2);
               e1.in = e2.in;
-              form2(fCMD, &e1, atx);
+              form2(fCMD, &e1, 'ЗЧ');
               append(gInit, &e1.in);
               gInit = e1.in;
             }
@@ -7725,15 +7689,15 @@ void header(void)
   /* header */
   prog = (struct ident *)malloc(11);
   prog->nm = /*=A1*/ 'СИ';
-  prog->orignm = div;
-  prog->lbl = utm;
+  prog->orignm = /*=A0*/ 'АД';
+  prog->lbl = 'СА';
   prog->alist = 0;
   prog->args = 0;
   prog->vty = 0;
   v33 = zero;
   getT();
   if (modeL)
-    ГГ(/*=A0*/ 'ПВ;``К');
+    ГГ('ПВ;``К');
   else
     ГГ('В;` `К');
   { putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,С");
@@ -7830,9 +7794,9 @@ void header(void)
   putchar(icomma);
   printOct(getDate());
   printf("\126\061Н;5,Л;ДХ,Н;7,К;10ПВУРЕГ=", icomma);
-  putSep(utc);
+  putSep('ИА');
   putstr("10СА-10=10ПБАД,");
-  P4511(7, utm, v33);
+  P4511(7, 'СА', v33);
 }
 void pgbody(void)
 {
@@ -7979,10 +7943,10 @@ void pgbody(void)
       pg.v26 = tnl();
       pg.s.v28 = tnl();
       putIarg(XTA, '75224');
-      putIarg(aex, '75205');
+      putIarg('СР', '75205');
       putIarg('У1', pg.s.v28);
       putIarg(XTA, '74254');
-      putIarg(aex, '74216');
+      putIarg('СР', '74216');
       putIarg('У0', pg.v26);
       cmd(cLAB, pg.s.v28);
       putAlign('16ПВРR');

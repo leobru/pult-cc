@@ -1,7 +1,6 @@
 (*=p-,t-,m-,c-,k8*)_program compil;
 _label 27721;
-_const spaces='      ';sp=' ';
-asg='≡200';                     % The character escape symbol is a la CDC 6600
+_const sp=' ';                  % ≡ escapes a character, a la CDC 6600
 T=true;F=false;O='0';
 all1=7777777777777777T;            % every bit of the word, as pas2c's all1 = ~0
 label='label';for='for';while='while';do='do';if='if';else='else';goto='goto';
@@ -11,19 +10,15 @@ kregis='regist';kstati='static';kint='int';kchar='char';kvoid='void';kstruc='str
 kbreak='break';kcont='contin';kswit='switch';kdefau='defaul';ksizeo='sizeof';
 kenum='enum';kasm='asm';kunion='union';kunsig='unsign';kfloat='float';kdoubl='double';
 % token codes kept in prev for the multi-character operators and the braces
-% (the braces below asg, which skipB passes: getId leaves them as input@)
+% (the braces below ≡200, which skipB passes: getId leaves them as input@)
 obrace='≡160';cbrace='≡161';oEQ='≡243';oNE='≡244';oANDL='≡245';oORL='≡246';
 oINC='≡247';oDEC='≡250';oSHL='≡251';oSHR='≡252';oARROW='≡253';oASG='≡254';
-eofc='≡172';dquote='≡134';escc='≡125';excl='≡133';amp='≡121';bar='≡120';
-caret='≡115';tilde='≡123';percnt='≡126';termc='≡377';undsc='_';hatch='#';chn='n';chL='L';chA='A';chK='K';chP='P';
-qmark='≡136';
+eofc='≡172';dquote='≡134';amp='≡121';bar='≡120';
+caret='≡115';percnt='≡126';undsc='_';hatch='#';chn='n';chL='L';chA='A';chK='K';chP='P';
 (*=a0*)
-icomma=',';icolon=':';ieq='=';asn='СД';vm='ВМ';yta='МР';xts='СМ';
-mv='МВ';utm='СА';aox='ЛС';wtc='ИК';mul='АУ';div='АД';add='АС';
-rsub='ОВ';xxta='СЧ';utc='ИА';sub='АВ';vtm='ПА';ita='ВИ';uj='ПБ';u1a='У1';uza='У0';avx='ИЗ';
-aex='СР';vjm='ПВ';atx='ЗЧ';aax='ЛУ';bp='10';bputc='10ИА';istar='*';
+icomma=',';icolon=':';
 rtMk='*R';                                      % lbl of the runtime's functions
-(*=a1*)auANY=0;auINT=1;auSETINT=2;auFL=3;auSETFL=4;
+(*=a1*)auANY=0;auINT=1;auSETINT=2;auFL=3;
 vaF=64;                                         % args of a function with ...: the named ones + vaF
 _type
 bitset=_set _of 0..47;
@@ -305,7 +300,7 @@ _);
  _if a # O _then ГГ(a);
  prevOp := O;
  curLab := O;
- _if leftInsn _then _( leftInsn := false; output@ := ieq _)
+ _if leftInsn _then _( leftInsn := false; output@ := '=' _)
  _else _( leftInsn := true; output@ := icomma _);
  put(output);
  _);
@@ -314,10 +309,10 @@ _);
  putSep(a31);
  _);
 (* L 3 *) _proced modBase; _(
- _if modeX _then putInsn(BPUTC);
+ _if modeX _then putInsn('10ИА');
  _);
 (* L 3 *) _proced idxBase; _(
- _if modeX _then ГГ(BP);
+ _if modeX _then ГГ('10');
  _);
 _proced basInsn(a31:alfa); _(
  idxBase;
@@ -344,7 +339,7 @@ _var a:alfa; _(
  _if holdA # O _then _(
    a := holdA;
    holdA := O;
-   ГГ(holdM, VJM);
+   ГГ(holdM, 'ПВ');
    putAlign(a)
  _)
 _);
@@ -379,33 +374,33 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
  % a push, then ВИ after ИА/ИК/ПА that leave A and the stack alone (not
 % through М17, in stack mode with address 0): ВМ
  % (ITS) pushes and loads at once, as ccom's ita -> its
- _if K@.op = ITA _then _(
+ _if K@.op = 'ВИ' _then _(
    P := K;
    N := K@.nxt;
    (skip) _while N # _nil _do
-     _if ((N@.op = UTC) | (N@.op = WTC) | (N@.op = VTM)) & (N@.m # '17') _then _(
+     _if ((N@.op = 'ИА') | (N@.op = 'ИК') | (N@.op = 'ПА')) & (N@.m # '17') _then _(
        P := N; N := N@.nxt                      % 17 ИК would pop the push
      _)
      _else _exit skip;
    _if N # _nil _then
-   _if (N@.op = ATX) & (N@.m = '17') & (N@.a = O) _then _(
-     K@.op := vm;
+   _if (N@.op = 'ЗЧ') & (N@.m = '17') & (N@.a = O) _then _(
+     K@.op := 'ВМ';
      P@.nxt := N@.nxt
    _)
  _);
 
  _with K@ _do _if nxt # _nil _then _(
-   _if (op = XTA) & (nxt@.op = ATX) &
+   _if (op = XTA) & (nxt@.op = 'ЗЧ') &
        (nxt@.m = '17') & (nxt@.a = O) _then _(
-     op := XTS;
+     op := 'СМ';
      _if m = O _then m := basReg;
      N := nxt;
      nxt := nxt@.nxt;
-   _) _else _if ((nxt@.op = WTC) | (nxt@.op = UTC)) & (au # auANY) _then _(
+   _) _else _if ((nxt@.op = 'ИК') | (nxt@.op = 'ИА')) & (au # auANY) _then _(
      N := nxt;
      (loop) _while N@.nxt # _nil _do _(
        T := N@.nxt@.op;
-       _if (T = UTC) | (T = WTC) _then N := N@.nxt
+       _if (T = 'ИА') | (T = 'ИК') _then N := N@.nxt
        _else _exit loop;
      _);
      N@.au := au;
@@ -419,7 +414,7 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
   auINT: _if curAU # 1 _then _( putInsn('РА3'); curAU := 1 _);
   auSETINT: curAU := 1;
   auFL: _if curAU # 2 _then _(  putInsn('РА'); curAU := 2 _);
-  auSETFL: curAU := 2
+  4: curAU := 2                                % auSETFL
  _end; (* 4050 *)
  _if K@.m = c2iM _then _(
    % The jump lands on a left-half load of the false value; on the
@@ -432,8 +427,8 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
      putIarg(K@.op, T);
    _);
    setAUInt;
-   _if leftInsn _then putInsn(UTC);
-   _if K@.op = '1' _then putIarg(UTC, '-1') _else putIarg(UTC, '1');
+   _if leftInsn _then putInsn('ИА');
+   _if K@.op = '1' _then putIarg('ИА', '-1') _else putIarg('ИА', '1');
    metka(T);
    _if basReg # O _then ГГ(basReg);
    _if K@.op = '1' _then putIarg(XTA, one) _else putIarg(XTA, zero);
@@ -450,9 +445,9 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
  % (or an unknown next instruction) only if the omega the store kept is the
  % logical one the load would set
  pv := prevOp;
- _if (K@.op = XTA) & (prevOp = atx) & (stA # O) & (K@.m = stM) & (K@.a = stA) _then
-   _if stLog | ((fol # O) & (fol # uza) & (fol # u1a)) _then exit;
- _if (K@.op = UJ) & (K@.a # O) _then setAUInt;  % a jump (?:) in integer mode
+ _if (K@.op = XTA) & (prevOp = 'ЗЧ') & (stA # O) & (K@.m = stM) & (K@.a = stA) _then
+   _if stLog | ((fol # O) & (fol # 'У0') & (fol # 'У1')) _then exit;
+ _if (K@.op = 'ПБ') & (K@.a # O) _then setAUInt;  % a jump (?:) in integer mode
  _if (K@.m # O) _then  ГГ(K@.m);
  % There is a way to write the condition below without resorting to
  % disabling type checking, by using unions and bit sets;
@@ -460,10 +455,10 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
  _if (*=c-*)(K@.a & mask # 0) &
      (K@.a & 77774T = 0) &
      (K@.a & mask # mask) & (*=c+*)
-     (K@.op # UTM) &
-     (K@.op # UTC) &
-     (K@.op # WTC) _then _(
-   ГГ(UTC);
+     (K@.op # 'СА') &
+     (K@.op # 'ИА') &
+     (K@.op # 'ИК') _then _(
+   ГГ('ИА');
    _if K@.a # O _then putInsn(K@.a);
    pl := false;
    putSep(K@.op)
@@ -474,16 +469,16 @@ _var T, fol, pv:alfa; N, P:pInst; pl:bool; _(
  _);
  _if pl _then _(
    prevOp := K@.op;
-   _if K@.op = ATX _then _(
+   _if K@.op = 'ЗЧ' _then _(
      stA := O;                                  % not after an ИА/ИК, nor to the stack
-     _if (K@.m # '17') & (pv # O) & (pv # UTC) & (pv # WTC) _then _(
+     _if (K@.m # '17') & (pv # O) & (pv # 'ИА') & (pv # 'ИК') _then _(
        stM := K@.m; stA := K@.a;
-       stLog := (pv = XTA) | (pv = xts) | (pv = aax) | (pv = aex) | (pv = aox)
-         | (pv = asn) | (pv = ita)
+       stLog := (pv = XTA) | (pv = 'СМ') | (pv = 'ЛУ') | (pv = 'СР') | (pv = 'ЛС')
+         | (pv = 'СД') | (pv = 'ВИ')
      _)
    _)
  _);
- _if (K@.op = VJM) | (K@.op = 'Э050') _then align;
+ _if (K@.op = 'ПВ') | (K@.op = 'Э050') _then align;
  _); (* 4141 *)
 _);
 (* L 3 *) _proced prErr(a31:alfa; a32:int);
@@ -535,10 +530,10 @@ _var v31:alfa; v32:idptr; na:int; (*=c+*) _(
  _if a31 = 1 _then _(                           % the exit sets РА3 itself
    curAU := 1;
    _if ~modeX _then _( cmd(cGOTO, exitL); exit _);
-   _if prevOp = uj _then exit;
+   _if prevOp = 'ПБ' _then exit;
    flush;                                       % modeX: an absolute ПБ, as before
-   ГГ(UJ); putSep(exitL);
-   prevOp := uj;
+   ГГ('ПБ'); putSep(exitL);
+   prevOp := 'ПБ';
    exit
  _);
  flush;
@@ -550,9 +545,9 @@ _var v31:alfa; v32:idptr; na:int; (*=c+*) _(
  align;
  _if level # '1' _then _(
    mapai(level, a31);
-   extras[a31] := UTC;
+   extras[a31] := 'ИА';
  _);
- _if ~v2J  _then write(istar);
+ _if ~v2J  _then write('*');
  ГГ(v32@.orignm);
  write(icolon);
  MAPЯГА(v32@.nm, v31);
@@ -604,16 +599,16 @@ _var v31:alfa; i:int; (*=c+*) _(
  % R ПВ f; ПБ T: R ПА T; ПБ f, but not under modeX (base-relative code
  % for separate compilation), where T needs the base in M10 and f may not
  _if (a31 = cGOTO) & (holdA # O) & ~modeX _then _(
-   ГГ(holdM, vtm); putSep(a32);
+   ГГ(holdM, 'ПА'); putSep(a32);
    a32 := holdA; holdA := O                     % curAU is 1 after hold
  _) _else _(
-   _if (a31 = cGOTO) & (prevOp = uj) _then exit; % after a jump: unreachable
+   _if (a31 = cGOTO) & (prevOp = 'ПБ') _then exit; % after a jump: unreachable
    flush
  _);
  _if a31 = cLAB _then prevOp := O;
  _if modeX _then _select
-   (a31 < 4): _if (a31 # 0) _then ГГ(BP);
-   (a31 = 11) | (a31 = 10) | (a31 = 8): putInsn(BPUTC)
+   (a31 < 4): _if (a31 # 0) _then ГГ('10');
+   (a31 = 11) | (a31 = 10) | (a31 = 8): putInsn('10ИА')
  _end;
  _case a31 _of
 cLAB: _(
@@ -626,7 +621,7 @@ cLAB: _(
 _);
 cGOTO: _(
  setAUInt;                                      % every jump leaves in integer mode
- ГГ(UJ);
+ ГГ('ПБ');
  4412:
  ГГ(a32);
 _);
@@ -674,7 +669,7 @@ cCOPY: _(
 _)
 _end;
  putSep(O);
- _if a31 = cGOTO _then prevOp := uj;
+ _if a31 = cGOTO _then prevOp := 'ПБ';
 _);
 (* L 3 *) _proced P4511(a31:int; a32, a33:alfa);
  _(
@@ -733,7 +728,7 @@ _( (* init *)
  labN := 0; labB := 0;
  ptrN := 0; holdA := O; prevOp := O; fnN := 0; curFn := 0; pinMx := 0; folOp := O; exitLab := O; heapUse := F; sjUse := F; ljUse := F; rtUse := F; pinN := 0; pinR := 0; pinB := 0;
  basReg := O; brkLab := O; contLab := O; contU := false;
- XTA := xxta;
+ XTA := 'СЧ';
  endl := chr(175B);
  modeK := 100; modeP := -1;
  poolStart := ord(ref(pool[9]));
@@ -833,7 +828,7 @@ _);
 _var a:_array [0..12] _of char; i:int; (*=c+*)
 _(
  unpck(a[1], a31);
- a31 := spaces;
+ a31 := '      ';
  unpck(a[7], a31);
  i := 1;
  _while i <= 6 _do _(
@@ -881,7 +876,7 @@ _);
 % Leaves input@ after it.
 (* L 3 *) _function litCh:char;
 _var n, k:int; _(
- _if input@ # escc _then _( litCh := encCh(input@); get(input); exit _);
+ _if input@ # '≡125' _then _( litCh := encCh(input@); get(input); exit _);
  get(input);
  _if input@ = chn _then _( litCh := endl; get(input); exit _);
  _if input@ > '7' _then _( litCh := encCh(input@); get(input); exit _);
@@ -932,7 +927,7 @@ _var ex, n:int; neg:bool; p, f:real; _(
  _)
 _);
 (* L 3 *) _proced skipB;                       % input past blanks
- _( _while (input@ = sp) | (input@ > asg) _do get(input) _);
+ _( _while (input@ = sp) | (input@ > '≡200') _do get(input) _);
 % A directive in the source: the driver СИ (page 33, back from drum 17:37)
 % runs the preprocessor and then this compiler again, on its output. Its
 % entry is 01706; stock ПАСК has zeros there
@@ -1189,7 +1184,7 @@ _( (* getT *)
    (loop) _(
      _if input@ = eofc _then fatal(0);
      _if input@ = dquote _then _(
-       c := termc;
+       c := '≡377';
        known := T; get(input)
      _)
      _else _( c := litCh; strLen := strLen+1 _);
@@ -1606,8 +1601,8 @@ _var p:pInst; _(
  flipJ := false;
  p := e.in;
  _if p # _NIL _then
- _if ((p@.op = uza) | (p@.op = u1a) | (p@.op = 'И0') | (p@.op = 'И1')) & (p@.a = e.off) _then _(
-   _if p@.op = uza _then p@.op := u1a _else _if p@.op = u1a _then p@.op := uza
+ _if ((p@.op = 'У0') | (p@.op = 'У1') | (p@.op = 'И0') | (p@.op = 'И1')) & (p@.a = e.off) _then _(
+   _if p@.op = 'У0' _then p@.op := 'У1' _else _if p@.op = 'У1' _then p@.op := 'У0'
    _else _if p@.op = 'И0' _then p@.op := 'И1' _else p@.op := 'И0';
    p@.a := lab;
    flipJ := true
@@ -1644,14 +1639,14 @@ _with cur@ _do _case n _of
 11525: m := basReg;
 _);
 1: _(a := one; _goto 11523 _);
-2: _(a := one; au := auINT; op := AEX; _goto 11525 _); (* ineff *)
+2: _(a := one; au := auINT; op := 'СР'; _goto 11525 _); (* ineff *)
 3: _(
  cur@ := [, , ret.reg, XTA, ret.off];
  ret.ek := ek3;
  _if (ret.reg = O)
  & (ret.off # O)
- & (nxt@.op # UTC)
- & (nxt@.op # WTC) _then m := basReg;
+ & (nxt@.op # 'ИА')
+ & (nxt@.op # 'ИК') _then m := basReg;
 _);
 4: _(
  a := 'ТR';
@@ -1659,36 +1654,36 @@ _);
  _goto 11703;
 _);
 5: _(
-cur@ := [, 1, basReg, MUL, curOff];
+cur@ := [, 1, basReg, 'АУ', curOff];
  form1(fIMUL, ret);
 _);
-6: cur@ := [, 1, 0, AVX, 'ЧМ1'];
-7: cur@ := [, , ret.reg, SUB, ret.off];
+6: cur@ := [, 1, 0, 'ИЗ', 'ЧМ1'];
+7: cur@ := [, , ret.reg, 'АВ', ret.off];
 8: cur@ := [, , 0, XTA, 0];
 9, 14: sysErr(5);
 10: cur@ := [, , '17', XTA, ret.off];
-11: 11631: _( cur@ := [, , '15', VTM, 0]; addInst; cur@ := [, , 0, ITA, '15'] _);
-12: _( cur@ := [, , ret.reg, UTC, ret.off]; addInst; cur@ := [, , '15', VTM, 0] _);
-13: cur@ := [, , '11', VTM, 0];
+11: 11631: _( cur@ := [, , '15', 'ПА', 0]; addInst; cur@ := [, , 0, 'ВИ', '15'] _);
+12: _( cur@ := [, , ret.reg, 'ИА', ret.off]; addInst; cur@ := [, , '15', 'ПА', 0] _);
+13: cur@ := [, , '11', 'ПА', 0];
 15: cur@ := [, 2, 0, 'РА', '23'];
-16: _( op := AOX; a := 'Z64'; m := O_); (* inefficient *)
+16: _( op := 'ЛС'; a := 'Z64'; m := O_); (* inefficient *)
 17: _if modeM _then _(
    cur@ := [, 1, , , 'ЦУ'];
    11703:
-   cur@ := [, , '16', VJM];
- _) _else cur@ := [, , 0, YTA, '30'];
+   cur@ := [, , '16', 'ПВ'];
+ _) _else cur@ := [, , 0, 'МР', '30'];
 18: _(   cur@ := [, 4, , , 'R']; _goto 11703 _);
-19: cur@ := [, , '17', ATX, 0];
-20: cur@ := [, , basReg, AAX, one];
-21: _( v33 := ADD;
+19: cur@ := [, , '17', 'ЗЧ', 0];
+20: cur@ := [, , basReg, 'ЛУ', one];
+21: _( v33 := 'АС';
 11735:
 cur@ := [, 1, 0, v33, one] _);
-22: _( v33 := SUB; _goto 11735_);
+22: _( v33 := 'АВ'; _goto 11735_);
 23: _(
   _if (ret.reg # O) | (ret.off # O) _then _(
-   cur@ := [, , ret.reg, UTC, ret.off];
+   cur@ := [, , ret.reg, 'ИА', ret.off];
    addInst;
- _) _else _if (ret.in@.nxt # _NIL) & (ret.in@.nxt@.op = WTC) _then_(
+ _) _else _if (ret.in@.nxt # _NIL) & (ret.in@.nxt@.op = 'ИК') _then_(
  v31 := ret.in;
  ret.in := v31@.nxt;
  ret.in@.op := XTA;
@@ -1696,7 +1691,7 @@ cur@ := [, 1, 0, v33, one] _);
  v31 := ret.in;
  _if (v31@.m = '17') & (v31@.a = O) _then _(
    v31 := v31@.nxt;
-   _if (v31@.m = '17') & (v31@.a = O) & (v31@.op = ATX) _then
+   _if (v31@.m = '17') & (v31@.a = O) & (v31@.op = 'ЗЧ') _then
     ret.in := v31@.nxt;
  _);
  exit
@@ -1704,18 +1699,18 @@ cur@ := [, 1, 0, v33, one] _);
  _goto 11631
 _);
 24: _(
- cur@ := [,2, ret.ty@.lev, UTC, ret.ty@.hi];
+ cur@ := [,2, ret.ty@.lev, 'ИА', ret.ty@.hi];
  addInst;
- cur@ := [, , '12', VTM, 0];
+ cur@ := [, , '12', 'ПА', 0];
  addInst;
- cur@ := [, , '16', VJM, 'ВП7'];
+ cur@ := [, , '16', 'ПВ', 'ВП7'];
 _);
-25:cur@ := [, , level, WTC, v2B];
+25:cur@ := [, , level, 'ИК', v2B];
 26:cur@ := [, , 0, 0, 0];
-27: _( op := XTS;
+27: _( op := 'СМ';
 putConst(a, F);
 m := basReg _);
-28: cur@:= [, , basReg, AAX, curOff]
+28: cur@:= [, , basReg, 'ЛУ', curOff]
 _end; (* 12127 *)
 _);
 (* L 3 *) _proced form2(f:int; _var ret:expr; arg:alfa);
@@ -1733,7 +1728,7 @@ _( (* form2 *)
  _with cur@ _do _case f _of
  fLAB:cur@ := [, , label, , arg];
  fGOTO: _(
-  op := UJ;
+  op := 'ПБ';
 12164:
  m := basReg;
 12166:
@@ -1742,16 +1737,16 @@ _( (* form2 *)
  fU1A:_( op := 'У1'; _goto 12164 _);
  fUZA:_( op := 'У0'; _goto 12164 _);
  fCMD: cur@ := [, reqAU, ret.reg, arg, ret.off];
- fVTM15: 12205: _( m := '15'; op := VTM; _goto 12166 _);
+ fVTM15: 12205: _( m := '15'; op := 'ПА'; _goto 12166 _);
  fBCALL: 12211: _(
-   _if modeX _then _( m := BP; op := UTC; a := O; addInst_); (*ineff*)
+   _if modeX _then _( m := '10'; op := 'ИА'; a := O; addInst_); (*ineff*)
    _if f = 8 _then _goto 12205 _else _goto 12240;
  _);
  6, 13, 18, 21: sysErr(f);
  fBVTM15: _goto 12211;
  fSTKOP: cur@ := [, ,  '17', arg, 0];
- fPUSH: _( m := '17'; op := ATX; _goto 12166 _);
- fCALL: 12240: _( m := '16'; 12242: op := VJM; _goto 12166 _);
+ fPUSH: _( m := '17'; op := 'ЗЧ'; _goto 12166 _);
+ fCALL: 12240: _( m := '16'; 12242: op := 'ПВ'; _goto 12166 _);
  fFIXRT: _if level = arg _then exit
  _else _(
    mapai(level, curlev);
@@ -1767,22 +1762,22 @@ _( (* form2 *)
      _goto 12211
    _)
  _);
- fST11: _( m := '11'; op := ATX; _goto 12166 _);
+ fST11: _( m := '11'; op := 'ЗЧ'; _goto 12166 _);
  fVJM14: _( m := '14'; _goto 12242 _);
  fSETREG: _(                                     % immediate
-  cur@ := [, , ret.reg, UTC, ret.off];
+  cur@ := [, , ret.reg, 'ИА', ret.off];
   addInst;
-  cur@ := [, , arg, VTM, 0];
+  cur@ := [, , arg, 'ПА', 0];
   dump(ret.in);
  _);
- fEQ:_( op := AEX; m := O; _goto 12166_);
+ fEQ:_( op := 'СР'; m := O; _goto 12166_);
  fMATH: cur@ := [, ,0, 'Э050', arg];
- fMVSTK:cur@ := [, , '17', UTM, arg];
+ fMVSTK:cur@ := [, , '17', 'СА', arg];
  fOVFL: _(
-  cur@ := [,1, '15', VTM, 'ОV'];
+  cur@ := [,1, '15', 'ПА', 'ОV'];
    addInst;
    mapia(lineNum, v32);
-   cur@ := [, , '14', VTM, v32];
+   cur@ := [, , '14', 'ПА', v32];
  12355: addInst;
  _goto 12211;
  _);
@@ -1807,7 +1802,7 @@ _var v31:int; _(
    _if inv = 1 _then  v31 := 3
    _else _if reg = O _then _(
      _if off = '7' _then v31 := 0
-     _else _if off = BP _then _(
+     _else _if off = '10' _then _(
        v31 := 3;
        reg := O;
        off := 'Z64';
@@ -1824,7 +1819,7 @@ _(
    putInsn('17СЧ'); putInsn('15ЗЧ');
    exit
  _);
- form2(fCMD, ret, ATX);
+ form2(fCMD, ret, 'ЗЧ');
  dump(ret.in);
 _);
 % A condition as 0 or 1 in A, as pas2c's COND2INT: one instruction that
@@ -1864,9 +1859,9 @@ _);
 % prefix, whose C a ПА would take
 (* L 3 *) _proced dumpH(p:pInst);
 _var q:pInst; _(
- _if p # _NIL _then _if (p@.op = VJM) & (p@.a # O) & (p@.m # O) _then _(
+ _if p # _NIL _then _if (p@.op = 'ПВ') & (p@.a # O) & (p@.m # O) _then _(
    q := p@.nxt;
-   _if q # _NIL _then _if (q@.op = WTC) | (q@.op = UTC) _then _( dump(p); exit _);
+   _if q # _NIL _then _if (q@.op = 'ИК') | (q@.op = 'ИА') _then _( dump(p); exit _);
    dump(q);
    hold(p@.m, p@.a);
    exit
@@ -2082,9 +2077,9 @@ _);
 _var v31:int; v32:alfa; v33, v34:pinst; _(
  v31 := a31.ty@.sz;
  _if (v31 = 1) _then _(
-  _if (a31.ek = ek2) & (a31.in@.op = WTC) _then _(
+  _if (a31.ek = ek2) & (a31.in@.op = 'ИК') _then _(
    v33 := a31.in;
-   _while (v33@.op = WTC) _do _( v34 := v33; v33 := v33@.nxt _);
+   _while (v33@.op = 'ИК') _do _( v34 := v33; v33 := v33@.nxt _);
    append(v33, a32.in);
    L12635(a32);
    v34@.nxt := _NIL;
@@ -2211,7 +2206,7 @@ _var w:word; _(
  putConst(w.a, F);
  curOff := w.a;
  form1(5, e);
- e.in@ := [, , 0, YTA, '30'];
+ e.in@ := [, , 0, 'МР', '30'];
 _);
 (* L 3 *) _proced addr(_var e:expr);
 _var r:expr; isCh:bool; _(
@@ -2246,9 +2241,9 @@ _var r, e2b:expr; x:word; n:int; _(
    _) _else _(
      load(e);
      form1(fPSH, e);
-     emit(e, auFL, O, MV, O);
+     emit(e, auFL, O, 'МВ', O);
      form1(fTRUNC, e);
-     emit(e, auINT, '17', AVX, O);
+     emit(e, auINT, '17', 'ИЗ', O);
      e.ty := intType
    _)
  _) _else _if isBits(e.ty) _then _(              % word >> shift, & mask
@@ -2257,8 +2252,8 @@ _var r, e2b:expr; x:word; n:int; _(
    r.ty := e.ty@.bas;
    e.ty := intType;
    load(e);
-   _if n > 0 _then P12422(O, ASN, 64+n, e);
-   _if n+x.i < 48 _then _( cnst(e2b, bitMask(x.i), intType); apply(AAX, T, e, e2b, 0) _);
+   _if n > 0 _then P12422(O, 'СД', 64+n, e);
+   _if n+x.i < 48 _then _( cnst(e2b, bitMask(x.i), intType); apply('ЛУ', T, e, e2b, 0) _);
    e.ty := r.ty;
    e.ek := ek3;
    e.inv := 0
@@ -2288,7 +2283,7 @@ _var r, e2b:expr; x:word; n:int; _(
 % ВИ), so the jump (or ! as a value) needs no СР 0 first. Not a char
 % (false at 0377), a bit field or a real
 (* L 3 *) _function omegaL(op:alfa):bool;
- _( omegaL := (op = XTA) | (op = aax) | (op = aox) | (op = aex) | (op = asn) | (op = ita) _);
+ _( omegaL := (op = XTA) | (op = 'ЛУ') | (op = 'ЛС') | (op = 'СР') | (op = 'СД') | (op = 'ВИ') _);
 (* L 3 *) _function zeroT(_var e:expr):bool;
 _var ok:bool; op:alfa; _(
  zeroT := false;
@@ -2333,14 +2328,14 @@ _var oc, v32:int; v34, rl:bool; v35:alfa; _(
  _else _if op = lt _then oc := 2 _else _if op = chr(79) _then oc := 3
  _else _if op = gt _then oc := 4 _else oc := 5;
  _case oc _of
- 0, 1: _( v35 := AEX; v34 := T _);
- 2, 3: _( v35 := SUB; v34 := F; oc := oc-2 _);
- 4, 5: _( v35 := RSUB; v34 := F; oc := oc-4 _)
+ 0, 1: _( v35 := 'СР'; v34 := T _);
+ 2, 3: _( v35 := 'АВ'; v34 := F; oc := oc-2 _);
+ 4, 5: _( v35 := 'ОВ'; v34 := F; oc := oc-4 _)
  _end;
  % reals as Pascal-autocode: == and != compare the words; < and >
  % subtract in real mode, and РА 23 (fAU23) is integer mode again with an
  % additive mode for the jump, so that the sign still decides the jump
- _if rl & (v35 # AEX) _then _( apply(v35, v34, e, r, auFL); form1(fAU23, e) _)
+ _if rl & (v35 # 'СР') _then _( apply(v35, v34, e, r, auFL); form1(fAU23, e) _)
  _else apply(v35, v34, e, r, 1);
  e := [2, , , boolType, , oc];
 _);
@@ -2374,10 +2369,10 @@ _var x, y:word; ok:bool; _(
    _else ok := false;
    _if ok _then _( cnst(e, x.i, realType); exit _)
  _);
- _if op = plus _then apply(ADD, T, e, r, auFL)
- _else _if op = minus _then apply(SUB, F, e, r, auFL)
- _else _if op = star _then apply(MUL, T, e, r, auFL)
- _else _if op = slash _then apply(DIV, F, e, r, auFL)
+ _if op = plus _then apply('АС', T, e, r, auFL)
+ _else _if op = minus _then apply('АВ', F, e, r, auFL)
+ _else _if op = star _then apply('АУ', T, e, r, auFL)
+ _else _if op = slash _then apply('АД', F, e, r, auFL)
  _else _if (op = oEQ) | (op = oNE) | (op = lt) | (op = gt) | (op = chr(78)) | (op = chr(79)) _then _(
    rel(op, e, r);
    exit
@@ -2456,7 +2451,7 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us, cut:bool; x, y:word; _(
    _if e.ty@.k = kPtr _then _(
      pt := e.ty;
      _if r.ty@.k = kPtr _then _(            % pointer - pointer
-       apply(SUB, F, e, r, 1);
+       apply('АВ', F, e, r, 1);
        s := pt@.bas@.sz;
        e.ty := intType;
        _if s # 1 _then _( cnst(r, s, intType); binop(slash, e, r) _);
@@ -2467,12 +2462,12 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us, cut:bool; x, y:word; _(
      _if s # 1 _then _( cnst(v, s, intType); binop(star, r, v) _);
    _)
  _);
- _if op = plus _then apply(ADD, T, e, r, 1)
- _else _if op = minus _then apply(SUB, F, e, r, 1)
+ _if op = plus _then apply('АС', T, e, r, 1)
+ _else _if op = minus _then apply('АВ', F, e, r, 1)
  _else _if op = star _then _(
    load(e);
    form1(fORZ64, e);
-   apply(MUL, T, e, r, 1);
+   apply('АУ', T, e, r, 1);
    form1(fIMUL, e);
  _) _else _if op = slash _then _(
    % trunc(a/b) = TR(|x|) with the sign of x = a/b
@@ -2480,30 +2475,30 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us, cut:bool; x, y:word; _(
    form1(fTOREAL, e);
    _if r.ek # ek3 _then form1(fLD, r);
    form1(fTOREAL, r);
-   apply(DIV, F, e, r, auFL);
+   apply('АД', F, e, r, auFL);
    form1(fPSH, e);
-   emit(e, auFL, O, MV, O);
+   emit(e, auFL, O, 'МВ', O);
    form1(fTRUNC, e);
-   emit(e, auINT, '17', AVX, O);
+   emit(e, auINT, '17', 'ИЗ', O);
  _) _else _if op = percnt _then _(
    % |a| mod |b| with the sign of a
    load(e);
    form1(fPSH, e);
-   emit(e, auINT, O, MV, O);
+   emit(e, auINT, O, 'МВ', O);
    load(r);
-   emit(r, auINT, O, MV, O);
+   emit(r, auINT, O, 'МВ', O);
    P12713(e, r, imod);
-   emit(e, auINT, '17', AVX, O);
- _) _else _if op = amp _then apply(AAX, T, e, r, 0)
- _else _if op = bar _then apply(AOX, T, e, r, 0)
- _else _if op = caret _then apply(AEX, T, e, r, 0)
+   emit(e, auINT, '17', 'ИЗ', O);
+ _) _else _if op = amp _then apply('ЛУ', T, e, r, 0)
+ _else _if op = bar _then apply('ЛС', T, e, r, 0)
+ _else _if op = caret _then apply('СР', T, e, r, 0)
  _else _if (op = oSHL) | (op = oSHR) _then _(
    _if r.ek = ekCONST _then _(
      s := getConst(r.off);
      cut := (e.ty # charType) | (s > 32);       % a char << 32 is still an int
      _if op = oSHL _then s := -s;
      load(e);
-     P12422(O, ASN, 64+s, e);
+     P12422(O, 'СД', 64+s, e);
    _) _else _(
      cut := true;
      load(r);
@@ -2511,10 +2506,10 @@ _var pt:idptr; s, a, b:int; v:expr; ok, us, cut:bool; x, y:word; _(
      form1(fPSH, r);
      load(e);
      append(r.in, e.in);
-     emit(e, auANY, '17', WTC, O);
-     P12422(O, ASN, 64, e);
+     emit(e, auANY, '17', 'ИК', O);
+     P12422(O, 'СД', 64, e);
    _);
-   _if (op = oSHL) & ~us & cut _then _( cnst(r, -1, intType); apply(AAX, T, e, r, 0) _);
+   _if (op = oSHL) & ~us & cut _then _( cnst(r, -1, intType); apply('ЛУ', T, e, r, 0) _);
  _) _else _(
    rel(op, e, r);
    exit
@@ -2542,9 +2537,9 @@ _var pt:idptr; r:alfa; p, q:pInst; c:int; _(
    q := p@.nxt;
    _if q # _NIL _then
    _if (q@.nxt = _NIL) & (q@.op = XTA) & (q@.m # O) & (q@.m # '17')
-     & ((p@.op = sub) | (p@.op = add)) & (p@.m = O) _then _(
+     & ((p@.op = 'АВ') | (p@.op = 'АС')) & (p@.m = O) _then _(
      c := getConst(p@.a);
-     _if p@.op = sub _then c := -c;
+     _if p@.op = 'АВ' _then c := -c;
      _if abs(c) > 2000 _then c := 0             % past a short address
      _else e := [ek1, q@.a, q@.m, e.ty, _NIL, 0]
    _)
@@ -2552,11 +2547,11 @@ _var pt:idptr; r:alfa; p, q:pInst; c:int; _(
  r := pinReg(e);                                % a register pointer: the
  _if r # O _then                                % object is at (Mr)
  _else _if (e.ek = ek1) & (e.in = _NIL) _then _(
-   emit(e, auANY, e.reg, WTC, e.off);
+   emit(e, auANY, e.reg, 'ИК', e.off);
  _) _else _(
    load(e);
-   emit(e, auANY, '17', ATX, O);
-   emit(e, auANY, '17', WTC, O);
+   emit(e, auANY, '17', 'ЗЧ', O);
+   emit(e, auANY, '17', 'ИК', O);
    e.ek := ek2;
  _);
  e.off := O;
@@ -2567,10 +2562,10 @@ _var pt:idptr; r:alfa; p, q:pInst; c:int; _(
 _);
 (* L 4 *) _proced pre(_var e:expr; a41:int);   % L16651 of the Pascal LValue
  _(
-  _if a41 = 1 _then emit(e, auANY, e.reg, WTC, e.off)
+  _if a41 = 1 _then emit(e, auANY, e.reg, 'ИК', e.off)
   _else _(
-    emit(e, auANY, '17', ATX, O);
-    _if (a41 = 0) _then emit(e, auANY, '17', WTC, O);
+    emit(e, auANY, '17', 'ЗЧ', O);
+    _if (a41 = 0) _then emit(e, auANY, '17', 'ИК', O);
   _)
  _);
 % e[v34] for an array e
@@ -2609,9 +2604,9 @@ _(
    l3v15z := v3E@.nxt;
    _if (l3v15z # _NIL) _then
    _if (l3v15z@.nxt = _NIL) & (l3v15z@.op = XTA) & (l3v15z@.m # O)
-     & ((v3E@.op = sub) | (v3E@.op = add)) & (v3E@.m = O) _then _(
+     & ((v3E@.op = 'АВ') | (v3E@.op = 'АС')) & (v3E@.m = O) _then _(
      l3obj2z := getConst(v3E@.a);
-     _if v3E@.op = sub _then l3obj2z := -l3obj2z;
+     _if v3E@.op = 'АВ' _then l3obj2z := -l3obj2z;
      l3obj2z := l3obj2z*l3v23z;
      mapai(e.off, k);
      _if k+l3obj2z >= 0 _then _(
@@ -2630,15 +2625,15 @@ _(
      curOff := v31@.eszoff;
      load(v34);
      form1(5, v34);
-     v34.in@ := [, , 0, YTA, '30'];
+     v34.in@ := [, , 0, 'МР', '30'];
    _);
    _if e.in = _NIL _then _(
      _if v34.ek = ek3 _then _(
        v34 := [2, 0, '17'];
-       form2(fCMD, v34, ATX);
+       form2(fCMD, v34, 'ЗЧ');
        e.ek := ek2;
      _) _else e.ek := v34.ek;
-     form2(fCMD, v34, WTC);
+     form2(fCMD, v34, 'ИК');
      e.in := v34.in;
    _) _else _(
      v3E := e.in@.nxt;
@@ -2646,14 +2641,14 @@ _(
 17254:
        _if v34.ek # ek3 _then load(v34);
        append(v34.in, e.in);
-       e.in@.op := ADD;
+       e.in@.op := 'АС';
 17266:
        e.in@.au := auINT;
        pre(e, 0);
        e.ek := ek2;
      _) _else _(
        l3v15z := v3E@.nxt;
-       _if v3E@.op = WTC _then _(
+       _if v3E@.op = 'ИК' _then _(
          _if e.ek = ek1 _then _goto 17254
          _else _(
            e.in@.op := XTA;
@@ -2662,7 +2657,7 @@ _(
              _if v34.ek = ek2 _then load(v34);
              v34 := [, 0, '17'];
            _);
-           form2(fCMD, v34, ADD);
+           form2(fCMD, v34, 'АС');
            append(e.in, v34.in);
            e.in := v34.in;
            _goto 17266;
@@ -2674,7 +2669,7 @@ _(
            mkInst(l3v15z);
            l3v15z@ := v3E@;
          _);
-         form2(fCMD, v34, ADD);
+         form2(fCMD, v34, 'АС');
          v34.in@.au := auINT;
          v3E@.nxt := v34.in;
          append(l3v15z, e.in);
@@ -2736,8 +2731,8 @@ _(
  _case n _of
  8: _(
    put1('1', XTA, '7', auANY);
-   put1('17', ATX, O, auANY);
-   put1('16', VJM, 'GI', auSETINT);
+   put1('17', 'ЗЧ', O, auANY);
+   put1('16', 'ПВ', 'GI', auSETINT);
    put1('17', XTA, O, auANY);
  _);
  9: _(
@@ -2745,20 +2740,20 @@ _(
    t := v2B;
    alfAdd(v2B, 1);
    put1(O, 'УИ', '12', auANY);
-   put1(level, UTC, t, auANY);
-   put1('14', VTM, O, auANY);
-   put1('16', VJM, 'АL', auSETINT);
+   put1(level, 'ИА', t, auANY);
+   put1('14', 'ПА', O, auANY);
+   put1('16', 'ПВ', 'АL', auSETINT);
    put1(level, XTA, t, auANY);
  _);
- 10: _( put1(O, WTC, '75231', auANY); put1(O, XTA, O, auANY) _);
- 11: put1('16', VJM, 'ТNL', auSETINT);
- 12: put1('16', VJM, 'ГА', auSETINT);
- 13: put1('16', VJM, 'ЯГА', auSETINT);
- 14: put1('16', VJM, 'IА', auSETINT);
- 15: put1('16', VJM, 'АI', auSETINT);
+ 10: _( put1(O, 'ИК', '75231', auANY); put1(O, XTA, O, auANY) _);
+ 11: put1('16', 'ПВ', 'ТNL', auSETINT);
+ 12: put1('16', 'ПВ', 'ГА', auSETINT);
+ 13: put1('16', 'ПВ', 'ЯГА', auSETINT);
+ 14: put1('16', 'ПВ', 'IА', auSETINT);
+ 15: put1('16', 'ПВ', 'АI', auSETINT);
  17: _(                                         % setjmp(jb): SJ returns 0, and
    sjUse := true;                               % longjmp returns here again
-   put1('16', VJM, 'SJ', auSETINT)
+   put1('16', 'ПВ', 'SJ', auSETINT)
  _)
  _end;
  _if (n = 8) | (n = 12) _then e.ty := charType _else e.ty := intType;
@@ -2825,7 +2820,7 @@ _);
 (* L 3 *) _proced popArg(m:int; _var v31:expr);
 _var v37:alfa; _(
   mapia(-m, v37);
-  emit(v31, auANY, '17', UTM, v37)
+  emit(v31, auANY, '17', 'СА', v37)
 _);
 % after the call: our pinned registers back, the result in A
 (* L 3 *) _proced callEnd(a31:idptr; _var v31, ret:expr);
@@ -2853,7 +2848,7 @@ _var v31:expr; sig:idptr; m:int; _(
  sig := e.ty@.bas@.bas;
  _if (e.ek = ek1) & (e.in = _NIL) & (e.reg # O) & (e.reg # '17') _then _(
    callArg(sig, v31, m);
-   emit(v31, auANY, e.reg, WTC, e.off);
+   emit(v31, auANY, e.reg, 'ИК', e.off);
  _) _else _(
    load(e);
    callArg(sig, v31, m);
@@ -2862,7 +2857,7 @@ _var v31:expr; sig:idptr; m:int; _(
    v31.in := e.in;
    emit(v31, auANY, O, 'УИ', '14');
    _if sig@.args > 0 _then emit(v31, auANY, '17', XTA, O);
-   emit(v31, auANY, '14', UTC, O);
+   emit(v31, auANY, '14', 'ИА', O);
  _);
  form2(fCALL, v31, O);
  _if m > 0 _then popArg(m, v31);
@@ -2877,8 +2872,8 @@ _var t:idptr; _(
  t := mkFunT(fi);
  t := mkPtr(t);
  e := [ek3, O, O, t, _NIL, 0];
- emit(e, auANY, '15', VTM, fi@.orignm);
- emit(e, auANY, O, ITA, '15');
+ emit(e, auANY, '15', 'ПА', fi@.orignm);
+ emit(e, auANY, O, 'ВИ', '15');
 _);
 (* L 3 *) _proced unary(_var e:expr);+
 (* L 3 *) _proced primary(_var e:expr);
@@ -2947,8 +2942,8 @@ _var a, w, mk:expr; s, n:int; t:alfa; _(
  conv(e1.ty@.bas, e2);
  load(e2);
  cnst(mk, bitMask(n), intType);
- _if want _then emit(e2, auANY, O, AAX, mk.off);
- emit(e2, auANY, '17', ATX, O);                 % v
+ _if want _then emit(e2, auANY, O, 'ЛУ', mk.off);
+ emit(e2, auANY, '17', 'ЗЧ', O);                 % v
  a := e1;
  a.ty := intType;
  _if (a.ek = ek1) & (a.in = _NIL) _then _( w := a; t := O _)
@@ -2956,22 +2951,22 @@ _var a, w, mk:expr; s, n:int; t:alfa; _(
    t := v2B;
    alfAdd(v2B, 1);
    addr(a);
-   emit(a, auANY, level, ATX, t);
+   emit(a, auANY, level, 'ЗЧ', t);
    append(e2.in, a.in);
    e2.in := a.in;
    w := [ek1, O, O, intType, _NIL, 0]
  _);
- _if t # O _then emit(e2, auANY, level, WTC, t);
+ _if t # O _then emit(e2, auANY, level, 'ИК', t);
  emit(e2, auANY, w.reg, XTA, w.off);
- _if s > 0 _then P12422(O, ASN, 64+s, e2);
- _if want _then emit(e2, auANY, '17', AEX, '-1')  % v, kept as the result
- _else emit(e2, auANY, '17', AEX, O);           % v, popped
- _if s+n < 48 _then emit(e2, auANY, O, AAX, mk.off);
- _if s > 0 _then P12422(O, ASN, 64-s, e2);
- _if t # O _then emit(e2, auANY, level, WTC, t);
- emit(e2, auANY, w.reg, AEX, w.off);
- _if t # O _then emit(e2, auANY, level, WTC, t);
- emit(e2, auANY, w.reg, ATX, w.off);
+ _if s > 0 _then P12422(O, 'СД', 64+s, e2);
+ _if want _then emit(e2, auANY, '17', 'СР', '-1')  % v, kept as the result
+ _else emit(e2, auANY, '17', 'СР', O);           % v, popped
+ _if s+n < 48 _then emit(e2, auANY, O, 'ЛУ', mk.off);
+ _if s > 0 _then P12422(O, 'СД', 64-s, e2);
+ _if t # O _then emit(e2, auANY, level, 'ИК', t);
+ emit(e2, auANY, w.reg, 'СР', w.off);
+ _if t # O _then emit(e2, auANY, level, 'ИК', t);
+ emit(e2, auANY, w.reg, 'ЗЧ', w.off);
  _if want _then emit(e2, auANY, '17', XTA, O);
  e2.ek := ek3;
  e2.ty := e1.ty@.bas;
@@ -2998,7 +2993,7 @@ _var a:expr; _(
  _else _if simpVar(e1) _then _(
    _if pinB > 0 _then pinOut(e1, 19);
    load(e2);
-   emit(e2, auANY, e1.reg, ATX, e1.off);
+   emit(e2, auANY, e1.reg, 'ЗЧ', e1.off);
    pinSet(e1, e2);
    e2.ty := e1.ty;
  _) _else _(                                    % the address, then the value
@@ -3008,8 +3003,8 @@ _var a:expr; _(
    form1(fPSH, a);
    load(e2);
    append(a.in, e2.in);
-   emit(e2, auANY, '17', WTC, O);
-   emit(e2, auANY, O, ATX, O);
+   emit(e2, auANY, '17', 'ИК', O);
+   emit(e2, auANY, O, 'ЗЧ', O);
    e2.ty := e1.ty;
  _);
  e2.ek := ek3;
@@ -3034,17 +3029,17 @@ _var a, lv:expr; t:alfa; _(
    a.inv := 0;
    a.ty := intType;
    load(a);
-   emit(a, auANY, level, ATX, t);
+   emit(a, auANY, level, 'ЗЧ', t);
    e1 := [ek1, t, level, charType, _NIL, 5];
    lv := e1;
  _) _else _(
    _if (a.ty = charType) | isBits(a.ty) _then a.ty := intType;
    addr(a);
-   emit(a, auANY, level, ATX, t);
+   emit(a, auANY, level, 'ЗЧ', t);
    lv := [ek1, O, O, e1.ty, _NIL, 0];
-   emit(lv, auANY, level, WTC, t);
+   emit(lv, auANY, level, 'ИК', t);
    e1 := [ek1, O, O, lv.ty, _NIL, 0];
-   emit(e1, auANY, level, WTC, t);
+   emit(e1, auANY, level, 'ИК', t);
  _);
  binop(op, e1, e2);
  asgVal(lv, e1);
@@ -3058,7 +3053,7 @@ _var k, a:int; c:expr; opn, pr:alfa; x:word; _(
    cnst(c, x.i, realType);
    _if inc _then opAsg(plus, e, c) _else opAsg(minus, e, c);
    _if post _then _(
-     _if inc _then opn := SUB _else opn := ADD;
+     _if inc _then opn := 'АВ' _else opn := 'АС';
      emit(e, auFL, O, opn, c.off);
    _);
    exit
@@ -3071,21 +3066,21 @@ _var k, a:int; c:expr; opn, pr:alfa; x:word; _(
    _if inc _then opAsg(plus, e, c) _else opAsg(minus, e, c);
    _if post _then _(
      cnst(c, k, intType);
-     _if inc _then opn := SUB _else opn := ADD;
+     _if inc _then opn := 'АВ' _else opn := 'АС';
      emit(e, auINT, O, opn, c.off);
    _);
    exit
  _);
  cnst(c, k, intType);
- _if inc _then opn := ADD _else opn := SUB;
+ _if inc _then opn := 'АС' _else opn := 'АВ';
  pr := pinReg(e);                               % before the list makes e.in
  _if pinB > 0 _then pinOut(e, 19);
  emit(e, auANY, e.reg, XTA, e.off);
  emit(e, auINT, O, opn, c.off);
- emit(e, auANY, e.reg, ATX, e.off);
+ emit(e, auANY, e.reg, 'ЗЧ', e.off);
  _if pr # O _then emit(e, auANY, O, 'УИ', pr);
  _if post _then _(
-   _if inc _then opn := SUB _else opn := ADD;
+   _if inc _then opn := 'АВ' _else opn := 'АС';
    emit(e, auINT, O, opn, c.off);
  _);
  e.ek := ek3;
@@ -3153,7 +3148,7 @@ _var op:char; ct:idptr; r:expr; x, y:word; _(
      postfix(e);
      exit
    _);
-   _if (op # minus) & (op # plus) & (op # excl) & (op # tilde) & (op # star) & (op # amp)
+   _if (op # minus) & (op # plus) & (op # '≡133') & (op # '≡123') & (op # star) & (op # amp)
    & (op # oINC) & (op # oDEC) _then _(
      prErr(sVYR, 12); cnst(e, 0, intType); getT; exit
    _);
@@ -3168,12 +3163,12 @@ _var op:char; ct:idptr; r:expr; x, y:word; _(
      _if e.ek = ekCONST _then cnst(e, -getConst(e.off), e.ty)
      _else _( load(e); form1(fNEG, e); e.ty := intType _)
    _) _else _if op = plus _then _( _if e.ty # realType _then toInt(e) _)
-   _else _if op = excl _then _( toCond(e); e.inv := ord(odd(e.inv+1)) _)
-   _else _if op = tilde _then _(                 % every bit of the word, as pas2c
+   _else _if op = '≡133' _then _( toCond(e); e.inv := ord(odd(e.inv+1)) _)
+   _else _if op = '≡123' _then _(                 % every bit of the word, as pas2c
      toInt(e);
      _if e.ek = ekCONST _then _(
        x.i := getConst(e.off); y.i := all1; x.b := y.b-x.b; cnst(e, x.i, e.ty)
-     _) _else _( load(e); cnst(r, all1, intType); apply(AEX, T, e, r, 0) _);
+     _) _else _( load(e); cnst(r, all1, intType); apply('СР', T, e, r, 0) _);
      _if e.ty # alfaType _then e.ty := intType
    _) _else _if op = star _then deref(e)
    _else _if (op = oINC) | (op = oDEC) _then incdec(e, op = oINC, F)
@@ -3234,7 +3229,7 @@ _var u:bool; _(
 % l1: b; l2:. Both operands may be void calls.
 (* L 3 *) _proced condRest(_var e:expr);
 _var a, b:expr; l1, l2, op:alfa; _(
- _if (tokKind # tk0) | (prev # qmark) _then exit;
+ _if (tokKind # tk0) | (prev # '≡136') _then exit;
  getT;
  toCond(e);
  TNL(l1); TNL(l2);
@@ -3348,7 +3343,7 @@ _var e3, tm:expr; _(
    tm := [ek1, v2T, level, intType, _NIL, 0];
    P13734(tm, e3);
    e3 := [ek1, O, O, e1.ty, _NIL, 0];
-   emit(e3, auANY, level, WTC, v2T);
+   emit(e3, auANY, level, 'ИК', v2T);
    e1 := e3;
  _);
  e3 := e1;
@@ -3380,14 +3375,14 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
      e := [ek1, l, level, charType, _NIL, 5];
      toInt(e);
      L12635(e);
-     putIarg(AEX, c377);
+     putIarg('СР', c377);
      putIarg('У0', k2);
-     putIarg(AEX, c377);
+     putIarg('СР', c377);
      putInsn('1ЗЧ10');
      putAlign('16ПВРО');
      ГГ(level); putIarg(XTA, l);
-     putIarg(ADD, one);
-     ГГ(level); putIarg(ATX, l);
+     putIarg('АС', one);
+     ГГ(level); putIarg('ЗЧ', l);
      cmd(cGOTO, m);
      cmd(cLAB, k2);
    _);
@@ -3401,7 +3396,7 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
      doExpr(z);
      _if (z.ek # ek1) | (z.in # _NIL) | (z.reg = O) | (z.reg = '1') _then prErr(sVYZ, 3);
      w := [ek3, O, O, intType, _NIL, 0];
-     emit(w, auANY, O, ITA, z.reg);
+     emit(w, auANY, O, 'ВИ', z.reg);
      cnst(z, 1, intType);
      binop(minus, w, z);
      assign(e, w);
@@ -3430,8 +3425,8 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
      ljUse := true;
    _) _else _if n = 6 _then _(                  % release(m): the heap back to mark m
      L12635(e);
-     putIarg(WTC, '75231');
-     putInsn(ATX);
+     putIarg('ИК', '75231');
+     putInsn('ЗЧ');
    _) _else _if n = 1 _then _(                  % printi
      cnst(w, 0, intType);
      L12635(w);
@@ -3447,7 +3442,7 @@ _var e, w, z:expr; n:int; l, m, k2:alfa; _(
        TNL(l); TNL(m);
        putInsn('1ЗЧ10');
        cnst(w, 125, intType);
-       putIarg(AEX, w.off);
+       putIarg('СР', w.off);
        putIarg('У0', l);
        hold('16', 'РО');
        cmd(cGOTO, m);
@@ -3493,7 +3488,7 @@ _var e1, e2:expr; op:char; _(
    getT;
    cnst(e2, 1, intType);
    compnd(op, e1, e2);
- _) _else _if (tokKind = tk0) & ((prec(prev) > 0) | (prev = qmark)) _then _(
+ _) _else _if (tokKind = tk0) & ((prec(prev) > 0) | (prev = '≡136')) _then _(
    binRest(e1, 1);                              % p && f(), c ? f() : g()
    condRest(e1);
    _if e1.ty # _NIL _then _( toInt(e1); load(e1) _);
@@ -3501,9 +3496,9 @@ _var e1, e2:expr; op:char; _(
  _) _else _if e1.ek = ek3 _then _(              % x++, a call, (a && f())
    _if e1.ty = boolType _then load(e1)          % places a condition's labels
    _else _if e1.in # _NIL _then
-   _if ((e1.in@.op = ADD) | (e1.in@.op = SUB)) & (e1.in@.m = O) _then
+   _if ((e1.in@.op = 'АС') | (e1.in@.op = 'АВ')) & (e1.in@.m = O) _then
    _if e1.in@.nxt # _NIL _then
-   _if (e1.in@.nxt@.op = ATX) | (e1.in@.nxt@.op = 'УИ') _then
+   _if (e1.in@.nxt@.op = 'ЗЧ') | (e1.in@.nxt@.op = 'УИ') _then
      e1.in := e1.in@.nxt;                       % x++: its old value is not wanted
    dumpH(e1.in)
  _) _else prErr(sOPER, 2);
@@ -3650,7 +3645,7 @@ _( (* stmt *)
      k := litEnc;
      litEnc := 0;
      _while (input@ # dquote) & (input@ # eofc) & (input@ # endl) _do
-       _if (input@ = sp) | (input@ > asg) _then get(input)   % AITM takes no spaces
+       _if (input@ = sp) | (input@ > '≡200') _then get(input)   % AITM takes no spaces
        _else _( output@ := litCh; put(output) _);
      litEnc := k;
      _if input@ = dquote _then get(input) _else prErr(sSIN, ord(dquote));
@@ -3847,13 +3842,13 @@ _( (* stmt *)
        % takes an even value, the right ПБ an odd one
        ds := (modeP >= 0) & (hi-lo+1 > modeP);
        flush;
-       cv.i := hi+1; putConst(cw, F); putIarg(sub, cw);
-       putIarg(uza, dl);
-       cv.i := hi-lo+1; putConst(cw, F); putIarg(add, cw);
-       putIarg(u1a, dl);
+       cv.i := hi+1; putConst(cw, F); putIarg('АВ', cw);
+       putIarg('У0', dl);
+       cv.i := hi-lo+1; putConst(cw, F); putIarg('АС', cw);
+       putIarg('У1', dl);
        _if ds _then putInsn('СД101');
        putInsn('УИ15');
-       _if ds _then putInsn(yta);
+       _if ds _then putInsn('МР');
        TNL(l3);
        putIarg('15ПБ', l3);
        align; ГГ(l3); write(icolon);            % no metka: its РА7 would shift the table
@@ -3862,8 +3857,8 @@ _( (* stmt *)
          l1 := dl;
          i := swBase+1;
          _while i <= caseN _do _( _if caseK[i] = j _then l1 := caseL[i]; i := i+1 _);
-         _if ~ds _then _( putIarg(uj, l1); putSep(O) _)  % ПБ L=,
-         _else _if (j-lo) _mod 2 = 0 _then putIarg(uza, l1) _else putIarg(uj, l1);
+         _if ~ds _then _( putIarg('ПБ', l1); putSep(O) _)  % ПБ L=,
+         _else _if (j-lo) _mod 2 = 0 _then putIarg('У0', l1) _else putIarg('ПБ', l1);
          j := j+1
        _);
        align
@@ -3877,7 +3872,7 @@ _( (* stmt *)
          wx.i := caseK[i];
          cv.b := (wx.b+wy.b)-(wx.b*wy.b);
          putConst(cw, F);
-         putIarg(AEX, cw);
+         putIarg('СР', cw);
          putIarg('У0', caseL[i]);
          wy.i := caseK[i];
          i := i+1;
@@ -4134,7 +4129,7 @@ _var bt, t2, v, old:idptr; nm:alfa; h:int; e1, e2:expr; more, st:bool; b:alfa;
    _) _else _if level = '1' _then _(
      load(e2);
      e1.in := e2.in;
-     form2(fCMD, e1, ATX);
+     form2(fCMD, e1, 'ЗЧ');
      append(gInit, e1.in);
      gInit := e1.in;
    _) _else _(
@@ -4194,8 +4189,8 @@ _);
 _( (* header *)
   new(prog; chain);
   (*=a1*)prog@.nm := 'СИ';(*=a0*)
-  prog@.orignm := DIV;
-  prog@.lbl := UTM;
+  prog@.orignm := 'АД';
+  prog@.lbl := 'СА';
   prog@.alist := _NIL;
   prog@.args := 0;
   prog@.vty := _NIL;
@@ -4279,9 +4274,9 @@ _( (* header *)
   write(icomma);
   printOct(getDate);
   write(icomma, 'Н;5,Л;ДХ,Н;7,К;10ПВУРЕГ=');
-  putSep(UTC);
+  putSep('ИА');
   write('10СА-10=10ПБАД,');
-  P4511(7, UTM, v33);
+  P4511(7, 'СА', v33);
 _);
 _( (* programme *)
  _if tok = sp _then _(
@@ -4373,10 +4368,10 @@ _( (* programme *)
    % initial 74216 (RO resets both, PO moves them)
    TNL(v26); TNL(v28);
    putIarg(XTA, '75224');
-   putIarg(AEX, '75205');
+   putIarg('СР', '75205');
    putIarg('У1', v28);
    putIarg(XTA, '74254');
-   putIarg(AEX, '74216');
+   putIarg('СР', '74216');
    putIarg('У0', v26);
    cmd(cLAB, v28);
    putAlign('16ПВРR');
