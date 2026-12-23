@@ -124,7 +124,7 @@ _var
    regP:_array [1..3] _of idptr; regPN:int;
    known, leftInsn, errSeen, modeC, modeL, modeM, silent, modeX: bool;
    curId, fwdProcList, curRec, ptrType, setType,
-   boolType, intType, realType, charType, alfaType, mainId:idptr;
+   boolType, intType, realType, charType, alfaType, mainId, ftoaId:idptr;
    gInit:pInst;
    bytes:bool;                                  % the byte helpers are needed
    % the globals' frame words, which static locals take too (gTop), and the
@@ -741,7 +741,7 @@ _( (* init *)
  tchain := _NIL;
  curRec := _NIL;
  gInit := _NIL;
- mainId := _NIL;
+ mainId := _NIL; ftoaId := _NIL;
  bytes := F; caseN := 0;
  alfaType := _NIL;
  realType := _NIL;
@@ -4036,7 +4036,8 @@ _var skip, sb, sc:alfa; pn, r, cf, r1, pu:int; p1, sm:idptr; _(
    TNL(v27);
    obj1@ := [nm, level, idTable[h], _NIL, cFun, rt, _NIL, v27, v26, 0, _NIL];
    idTable[h] := obj1;
-   (*=a1*)_if nm = 'main' _then mainId := obj1;(*=a0*)
+   (*=a1*)_if nm = 'main' _then mainId := obj1;
+   _if (nm = 'ftoa') & (level = '1') _then ftoaId := obj1;(*=a0*)
  _) _else obj1 := old;
  v28 := level;
  alfAdd(level, 1);
@@ -4235,7 +4236,7 @@ _( (* header *)
   v33 := zero;
   getT;
   _if modeL _then ГГ('ПВ;``К') _else ГГ('В;` `К');
-  write('Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,',
+  write('Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,СL=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,ПФ=74013,',
     'РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,',
     'Н;КД,К;');
   programme(v33, prog);
@@ -4396,6 +4397,10 @@ _( (* programme *)
      _if modeK = 100 _then modeK := 4;
      ГГ('12ПА'); (*=m+*)mapia(modeK*1024, v26); putInsn(v26);(*=m-*)
      cmd(call16, 'СL');
+   _);
+   _if rtUse & (ftoaId # _NIL) _then _(        % printf's %e and %f call it
+     ГГ('15ПА'); putSep(ftoaId@.orignm);
+     putInsn('ВИ15'); putInsn('ЗЧПФ')
    _);
    _if mainId # _NIL _then cmd(call16, mainId@.orignm);
    _if exitLab # O _then cmd(cLAB, exitLab);    % exit(): M13 = M1 already

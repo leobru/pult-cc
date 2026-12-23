@@ -14,19 +14,16 @@
 % entries; none begins with the letters of a mnemonic.
 % АДСИС's entries, and constants of АДСИС that stay, by their values
 В;ЖПО=74257,ЖПК=74256,ЖМС=74254,ЖСЛ=74264,Б40=74216,ЖПР=74031,ЖР=74202,ЖТР=74141,ЖОШ=74010,
-ЕД=74154,Б2=74155,Б3=74331,Б4=74163,Б6=74335,Б7=74332,Б10=75473,
-Б12=75642,Б13=75421,Б17=75202,Б77=74334,Б172=74302,Б175=75420,
+ЕД=74154,Б2=74155,Б3=74331,Б4=74163,Б6=74335,Б7=74332,
+Б13=75421,Б17=75202,Б77=74334,Б172=74302,Б175=75420,
 Б377=74330,Б2000=74327,БЕОФ=74204,БЧТ=74361,Д10=75423,
 Н;100,К;НАЧ:Э074=,                    % for АИТМ only; not in the page
 %
 % ---- the vector: slots of the Pascal entries given up ----
-Н;74013,К;РА3=ПБЖОШ,                  % was: free a file's zone chain
+Н;74013,С;ЧПФ:0,                      % ftoa, the program's (was: free a file's zone chain)
 Н;74015,К;РА3=ПБЖОШ,                  % was: RSR
-Н;74035,К;РА3=ПБЕПЧ,                  % printf (was VR)
-Н;74040,К;РА3=ПБЕЗП,                  % putc (was PF)
-Н;74041,К;РА3=ПБЖОШ,                  % was GF
-Н;74042,К;РА3=ПБЕФП,                  % fprintf (was RF)
-Н;74055,К;РА3=ПБЕЧТ,                  % getc (was RC)
+Н;74076,К;РА3=ПБЖОШ,                  % was WR: reals are the program's ftoa's
+Н;74105,К;РА3=ПБЖОШ,                  % was OWR
 % Compiled C calls the runtime's entries directly (cc.pas's header), so the
 % slots of the Pascal entries it gave up hold cells now: 74061-74066 (were
 % СР, АВ, ОВ, RWF, OV, Ф), 74071-74074 (WS, WC, WA, WB), 74100-74103 (OWS,
@@ -40,7 +37,8 @@
 % ---- printf ----
 % After pas2c's printf.madlen (pas2c-metamorph/libc): flags and a width,
 % * from the next argument, .precision, L and H ignored; %d and %e/%f
-% handed to АДСИС's writers (OWI, OWR, or WI, WR for a file); %o counts
+% handed to АДСИС's writers (OWI, or WI for a file), %e/%f to the
+% program's ftoa; %o counts
 % its digits first; an unknown %x prints % and goes on at x.
 Н;74362,К;
 % The byte cursor. pas2c's C/LDAR divides by 6 with the reciprocal for
@@ -146,13 +144,6 @@
 11ПА=СЧЧДС,
 У0ДВ1=11ПА1,
 ДВ1:СЧЧЧС=14ПБ,
-% %e, %f: width (14 if none) and precision pushed, to REAL (75474)
-ДЕ:14ПВДАР=,
-ЗЧЧЧС=СЧЧШИ,
-У1ДЕ2=СЧБ16,
-ДЕ2:17ЗЧ=СЧЧПР,
-17ЗЧ=14ПА75474,
-ПБДВЧ=,
 % %c: blanks to the width, the character
 ДХР:14ПВДАР=,
 ЗЧЧЧС=СЧЧШИ,
@@ -164,7 +155,7 @@
 % %s: through a cursor of its own (the format's kept in ЧПА..ЧПН); with a
 % width the string is counted first, for the blanks in front
 ДСТ:14ПВДАР=,
-ЗЧЧСТ=СЧЧКА,
+ДС0:ЗЧЧСТ=СЧЧКА,
 ЗЧЧПА=СЧЧКС,
 ЗЧЧПС=СЧЧКН,
 ЗЧЧПН=СЧЧШИ,
@@ -582,6 +573,27 @@
 12ПИ15=12ПА74252,
 ВИ12=ЗЧ74356,
 ПБ74244=,
+%
+% ---- printf's %e and %f, in the place of АДСИС's REAL printing ----
+Н;75473,К;
+% %e, %f: the program's char *ftoa(float x, int precision), whose address
+% the start-up puts in ЧПФ when the program defines it, makes the text,
+% printed as %s is, in one more than the width (14 if none), as АДСИС's
+% REAL wrote a number; without ftoa, as an unknown conversion: %e
+ДЕ:14ПВДАР=,
+ЗЧЧЧС=СЧЧПФ,
+У0ДЕ0=СЧЧШИ,
+У1ДЕ2=СЧБ16,
+ДЕ2:АСЕД=ЗЧЧШИ,
+17СА6=,                               % two arguments: the link words
+СЧЧЧС=17ЗЧ,
+СЧЧПР=ИКЧПФ,
+16ПВ=,
+ПБДС0=,
+ДЕ0:СЧБ126=14ПВДВС,
+ПБДПЦ=,
+% two constants that lay in АДСИС's REAL printing
+С;Б10:10,Б12:12,
 Н;НАЧ,
 Е;
 !

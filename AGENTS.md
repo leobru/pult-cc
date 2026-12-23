@@ -52,6 +52,12 @@ Write Git commit subjects in the past tense.
   lists the words of АДСИС, СБОЙ and ПАСК that refer to the freed ranges
   (doc/runtime.md names the hits that are data); run it after changing
   FREE.
+  The 2148 АИТМ takes a text of limited size: past it the text wraps
+  round (the listing starts in the middle, «ОШИБКА 02/41/40»). On
+  2026-12-23 siads.itm at 30 Н; sections and some 515 words went through
+  and two more slot words did not; joining lines did not help, so it is
+  not the count of characters or lines. Write no word that is not needed
+  (the slots the entries no longer go through are not written).
 - A `write` of several arguments in cc.pas is one call: p2c makes it a
   printf (literals in the format, `x:0` %d, a char %c, a string %s; in an
   ITM literal the conversions are octal escapes, since СИАДС reads them in

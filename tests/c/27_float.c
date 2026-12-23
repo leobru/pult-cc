@@ -1,4 +1,41 @@
 /* float and double: one real type; the ALU mode follows the operations */
+/* ftoa(x, p): x as АДСИС's REAL printed it, which printf's %e and %f
+   call: a sign place, a digit, the point, p digits (one at least), Е and
+   a signed two-digit exponent */
+char fbuf[24];
+char *ftoa(float x, int p)
+{
+    int e, i, k;
+    float m, r;
+    char *s;
+    s = fbuf;
+    if (p < 2) *s++ = ' ';                     /* АДСИС's field for one digit */
+    if (x < 0.0) { *s++ = '-'; x = -x; } else *s++ = ' ';
+    if (p < 1) p = 1;
+    e = 0;
+    if (x != 0.0) {
+        while (x >= 10.0) { x = x / 10.0; e++; }
+        while (x < 1.0) { x = x * 10.0; e--; }
+    }
+    r = 0.5;
+    for (i = 0; i < p; i++) r = r / 10.0;
+    x = x + r;
+    if (x >= 10.0) { x = x / 10.0; e++; }
+    k = x;
+    *s++ = '0' + k;
+    *s++ = '.';
+    for (i = 0; i < p; i++) {
+        x = (x - k) * 10.0;
+        k = x;
+        *s++ = '0' + k;
+    }
+    *s++ = 'Е';
+    if (e < 0) { *s++ = '-'; e = -e; } else *s++ = '+';
+    *s++ = '0' + e / 10;
+    *s++ = '0' + e % 10;
+    *s = '\0';
+    return fbuf;
+}
 double a[3];
 float half(float x) { return x / 2; }
 int iround(double x) { return x < 0 ? x - 0.5 : x + 0.5; }

@@ -50,8 +50,9 @@ Two checks found the ranges below.
 | 75422, 75424-75472 | INTEGER, rewritten in place (its entry 75442 stays) |
 | 75317-75350 | WA and OWA, ALFA with a width, which only СБОЙ's dump of Pascal frames called (OWA); the СИ driver leaves no РАSСАL in word 4, so that dump never runs |
 | 75365-75376 | ГГ, rewritten in place: one shift into PO's packing word instead of a call of PO a byte |
+| 75074, 75473-75647 | REAL printing (WR, OWR): reals are the program's `ftoa` |
 
-That makes 494 words, and the runtime uses 487 of them; mkrt.py also
+That makes 604 words, and the runtime uses 495 of them; mkrt.py also
 stops if a block runs into the next one. The vector slots of the
 entries given up jump to АДСИС's error entry 74010. What stays, and why:
 - **СПЛ/СПТ (74666-74714) and 74654:** ПАСК calls them.
@@ -96,7 +97,10 @@ behave as before.
 
 The runtime's functions are predeclared file-level functions (`rtFun` in
 cc.pas). The header defines their labels as the entries themselves, not
-the vector slots, which jump there as before: a call costs no jump. The
+the vector slots: a call costs no jump. The slots (74035, 74040, 74042,
+74055) are no longer written and keep АДСИС's jumps into code given up;
+nothing calls them (siads.itm writes as few words as it can: see AGENTS.md
+on the size АИТМ takes). The
 slot also set РА3; now the call does, through its instruction's `auINT`,
 and only when the caller's mode is not known to be integer already (and
 before every call through a pointer, which may reach the runtime).
@@ -141,9 +145,15 @@ pas2c hands them to its C/W* writers.
   74715, where the shim hands the byte to the runtime's character output
   for the FILE. The writer pads with blanks on the left, and a field too
   narrow is widened.
-- **`%e`, `%f`** push the width (14 if none) and the precision (4 if
-  none), and enter REAL (75474) the same way. АДСИС prints reals only in
-  the exponential form, so `%f` prints as `%e`.
+- **`%e`, `%f`** call the program's `char *ftoa(float x, int precision)`
+  through the cell ЧПФ (74013, a vector slot given up; the start-up puts
+  the address there when the program defines `ftoa`, as `16 ПВ` through
+  `ИК ЧПФ`, the link words reserved for two arguments), and print its
+  string by `%s`'s code, in one more than the width (14 if none), as
+  АДСИС's REAL wrote a number. With ЧПФ 0 they print `%` and the letter.
+  АДСИС's REAL printing (75473-75647 and 75074) is given up: 109 words,
+  the room for tmpfile. Its two constants that the runtime read (Б10,
+  Б12) are the runtime's own now.
 - **`%o`** counts its digits first, as pas2c does: with bit 1 set (zero
   has a digit), `ВН` gives n, the place of the highest bit, and
   (51 − n)/3 by a multiply with the reciprocal of 3. Then blanks (or

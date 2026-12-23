@@ -57,10 +57,11 @@ FREE = [(0o74362, 0o74653), (0o74655, 0o74665), (0o74715, 0o75073),
         (0o75422, 0o75422), (0o75424, 0o75472),  # INTEGER, rewritten
         (0o75236, 0o75237),                     # DISPOSE's lists
         (0o75317, 0o75350),                     # WA, OWA: СБОЙ's Pascal dump
-        (0o75365, 0o75376)]                     # ГГ, rewritten
+        (0o75365, 0o75376),                     # ГГ, rewritten
+        (0o75074, 0o75074), (0o75473, 0o75647)]  # REAL printing: the program's ftoa
 # the vector slots of those entries, and of 74013 and 74015, which only
 # the typed files and RC call
-VECTOR = [0o74071, 0o74073, 0o74100, 0o74102,
+VECTOR = [0o74071, 0o74073, 0o74100, 0o74102, 0o74076, 0o74105,
           0o74013, 0o74015, 0o74035, 0o74040, 0o74041, 0o74042, 0o74055,
           0o74061, 0o74062, 0o74063, 0o74064, 0o74065, 0o74066, 0o74072,
           0o74074, 0o74101, 0o74103, 0o74110, 0o74111, 0o74112]
@@ -174,7 +175,7 @@ def assemble(src):
 # the runtime's entries and the names cc.pas's header gives their addresses
 # under (`РRNТF=74413,...`): compiled C calls them directly, not through a
 # vector slot, so they must not move unnoticed
-ENTRIES = {'ТЕ': 'Ф', 'ЕПЧ': 'РRNТF', 'ЕЗП': 'РUТС', 'ЕФП': 'FРRNТ', 'ЕЧТ': 'GЕТС', 'ЕОТ': 'FОРЕN', 'ЕЗК': 'FСLОS'}
+ENTRIES = {'ЧПФ': 'ПФ', 'ТЕ': 'Ф', 'ЕПЧ': 'РRNТF', 'ЕЗП': 'РUТС', 'ЕФП': 'FРRNТ', 'ЕЧТ': 'GЕТС', 'ЕОТ': 'FОРЕN', 'ЕЗК': 'FСLОS'}
 
 
 def check_entries(out):

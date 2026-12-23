@@ -374,6 +374,7 @@ struct ident *realType;
 struct ident *charType;
 struct ident *alfaType;
 struct ident *mainId;
+struct ident *ftoaId;
 struct inst *gInit;
 int bytes;
 unsigned gTop;
@@ -1294,6 +1295,7 @@ void init(void)
   curRec = 0;
   gInit = 0;
   mainId = 0;
+  ftoaId = 0;
   bytes = F;
   caseN = 0;
   alfaType = 0;
@@ -7383,6 +7385,8 @@ void funDef(struct ident *rt, unsigned nm, int h, struct ident *old)
       idTable[h] = pg.obj1;
       if (nm == /*=A1*/ 'main')
         mainId = pg.obj1;
+      if (((nm == 'ftoa')) && ((level == '1')))
+        ftoaId = pg.obj1;
     }
   else
     pg.obj1 = old;
@@ -7751,7 +7755,7 @@ void header(void)
   else
     ГГ('В;` `К');
   { putstr("Д=0000,ЗАГР=77040,LОАD,UNLОАD,СН,Ч=12,LI=4,ИА=74000,УРЕГ=ИА(3),Z0=УРЕГ(2),ПБИ15,ЕF,Н,Т,Е,ОС=Е(5),SL=ОС(2),Z64,РR=SL(10),МОD=РR(3),VR,СПТ,СПЛ,RF=VR(5),ЧМ1,ГТ=RF(5),RС=ГТ(6),СР=RС(4),АВ,ОВ,RWF,СТХТ=ОВ(5),WS,WС,WА,WВ,WI,WR,WL,ОWS,ОWС,ОWА,ОWВ,ОWI,ОWR,ОWL,ИК=ОWL(2),СЧ,ЗЧ,ЦУ=74136,ТR=74141,D=74145,N=74151,РА=74173,R=74202,АL=74206,GI=74222,RI=74251,РО=74257,RО=74313,МI=74323,UN=74337,РF=74715,GF=74760,С");
-      putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,Н;КД,К;"); }
+      putstr("L=75075,ГА=75104,ЯГА=75115,ТNL=75165,ОV=75241,IА=75361,АI=75363,ГГ=75365,Ф=74655,RSR=75714,ПФ=74013,РRNТF=74413,РUТС=74775,FРRNТ=74407,GЕТС=74723,FОРЕN=75675,FСLОS=75044,Н;КД,К;"); }
   programme(&v33, &prog);
   P3330();
   /* ВЫХ, ВЫХi: return from a C function of level 2, i with the result in A, */
@@ -7979,6 +7983,14 @@ void pgbody(void)
           pg.v26 = mapia(modeK * 1024);
           putInsn(pg.v26);
           cmd(call16, 'СL');
+        }
+      if (rtUse && ((ftoaId != 0)))
+        {
+          /* printf's %e and %f call it */
+          ГГ('15ПА');
+          putSep(ftoaId->orignm);
+          putInsn('ВИ15');
+          putInsn('ЗЧПФ');
         }
       if (mainId != 0)
         cmd(call16, mainId->orignm);

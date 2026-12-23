@@ -469,12 +469,19 @@ They are not built-ins: they are file-level functions of СИАДС, the СИ
 variant of АДСИС (doc/runtime.md), which the program loads at its start
 from the archive file СИАДС.
 - `printf(fmt, ...)` and `fprintf(f, fmt, ...)`, after pas2c's printf:
-  `%d`, `%o` (the whole word), `%c`, `%s`, `%e` and `%f` (both
-  exponential) and `%%`. A width may be `*`; a precision is used by `%e`
-  and `%f`; `l` and `h` are skipped; a 0 before the width zero-fills
-  `%o`. There is no `-` flag. An unknown conversion is printed with its
-  `%`. A real in its shortest field is `%1.de` (`d` digits after the
-  point, 1..10): ` 2.50Е+00`; a width of 0 is taken as none, 14.
+  `%d`, `%o` (the whole word), `%c`, `%s`, `%e`, `%f` and `%%`. A width
+  may be `*`; a precision is used by `%e` and `%f`; `l` and `h` are
+  skipped; a 0 before the width zero-fills `%o`. There is no `-` flag. An
+  unknown conversion is printed with its `%`.
+- **Reals are the program's.** `%e` and `%f` call `char *ftoa(float x,
+  int precision)`, a function the program defines (the start-up puts its
+  address in the runtime's cell ЧПФ, 74013), and print the string it
+  returns as `%s` does, right-justified in one more than the width (14 if
+  none), as АДСИС wrote reals; the precision is 4 if none. Without
+  `ftoa`, they print as an unknown conversion (`%Е`, `%F`) and still take
+  their argument. tests/c/48_printf has an `ftoa` that writes as АДСИС's
+  REAL did (` 2.50Е+00`); ftoa must not call printf or the file functions,
+  whose cells printf is using.
 - `fopen(name, mode)`: `name` is an archive file of the current archive
   (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
   file's beginning and stays within its zones. Up to 3 files are open at
