@@ -219,15 +219,19 @@ class Session:
                       f"--to-file={target}")
         return target.read_bytes()
 
-    def dispak(self, text, timeout=120):
-        """Run one ПУЛЬТ session; return its stdout as text."""
+    def dispak(self, text, timeout=120, native=True):
+        """Run one ПУЛЬТ session; return its stdout as text. native=False:
+        no -x, the printout among the terminal's lines, as it comes."""
         self.log.append("<<< " + text)
         try:
             # -p: ПУЛЬТ is a dialogue task (тел in pult.b6), whose printout
             # dispak would drop by default; listings and `па` go there.
             # -x: Э64 natively, so the printout comes after the session
-            # instead of among the terminal's lines
-            r = subprocess.run([DISPAK, "-x", "-p", str(ROOT / "pult.b6")], env=self.env,
+            # instead of among the terminal's lines (a program's output is
+            # then easy to take); a build goes without it, to see the
+            # compiler's messages where they come
+            r = subprocess.run([DISPAK, *(["-x"] if native else []), "-p",
+                                str(ROOT / "pult.b6")], env=self.env,
                                cwd=self.home, input=text.encode(),
                                capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired as e:
@@ -314,7 +318,7 @@ def build(args):
         n = s.put_source(src, files, () if c else ("-c", "-p", "-a"))
         cmd = "си" if c else "пас"
         out = s.dispak(f"арх вася,50,100\n{cmd} нов - па зонгп 500300 20\n" + "\n" * 8
-                       + "конец\n", timeout=args.timeout)
+                       + "конец\n", timeout=args.timeout, native=False)
         saved = re.search(r"ЗАПИСЬ (\d+) ЗОН С 500300", out)
         if not saved:
             (BUILD / "build.log").write_text("\n".join(s.log))
