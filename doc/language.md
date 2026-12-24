@@ -37,7 +37,9 @@ tools convert ASCII sources with `{`/`}` mapped to `_(`/`_)`.
   in ccom. Those bits are for masks, shifts, `==` and the logical
   operators; arithmetic on such words is undefined. A larger number is
   ЛЕКС=7; an octal digit above 7, or `0x` with no digit after it, ЛЕКС=9.
-  There are no `U` and `L` suffixes.
+  `U` and `L` may follow an integer, in any order and number: `U` makes
+  it `unsigned`, `L` changes nothing (СИ has no `long`; an `int` is the
+  word).
 - Character constants `'c'` have the GOST code of `c`. The escape character
   `≡` is typed as a backslash: `\n` is 0175 (line end), `\ooo` one to three
   octal digits, `\0` alone is 0377 (the string terminator), and `\c` is `c`

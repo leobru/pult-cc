@@ -73,7 +73,9 @@ check("пас with a directive", "ЛЕКС=10" in out.translate(str.maketrans("E
 
 with Session() as s:
     nzones = len(CC.read_bytes()) // ZONE_BYTES
-    s.put_source(ROOT / "cc.pas", [("ситран", CC)])
+    # the text as `pult.py build` puts it: spaces squeezed, % comments
+    # dropped, := one byte; with the comments it no longer fits НОВ(30)
+    s.put_source(ROOT / "cc.pas", [("ситран", CC)], ("-c", "-p", "-a"))
     out = s.dispak("арх вася,50,100\nпас нов - па зонгп ситран\nконец\n", timeout=300)
     m = re.search(r"ЗАПИСЬ (\d+) ЗОН С 50(\d+) ЗОНЫ\(СИТРАН", out)
     ok = m and int(m.group(1), 8) == nzones

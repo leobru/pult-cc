@@ -260,7 +260,7 @@ _);
 _const (*=a1*)block='БЛОК';
 dot='.';oparen='(';colon=':';semi=';';lt='<';gt='>';
 star='*';slash='/';minus='-'; plus='+';eq='=';qu='''';chE='E';
-chX='X';chB='B';chC='C';chD='D';chF='F';
+chX='X';chU='U';chB='B';chC='C';chD='D';chF='F';
 comma=',';cparen=')'; obrack='[';cbrack=']';
 % error sections
 sLEX='ЛЕКС';sSIN='СИНТ';sOPIS='ОПИС';sVYR='ВЫР';sOPER='ОПЕР';sVYZ='ВЫЗОВ';(*=a0*)
@@ -937,6 +937,9 @@ _var ex, n:int; neg:bool; p, f:real; _(
    _if neg _then rval := rval/p _else rval := rval*p
  _)
 _);
+(* L 3 *) _proced intSfx;                     % C's U and L after an integer: U unsigned, L nothing
+ _( _while (input@ = chU) | (input@ = chL) _do _(
+      _if input@ = chU _then ivUns := T; get(input) _) _);
 (* L 3 *) _proced skipB;                       % input past blanks
  _( _while (input@ = sp) | (input@ > '≡200') _do get(input) _);
 % A directive in the source: the driver СИ (page 33, back from drum 17:37)
@@ -1146,6 +1149,7 @@ _( (* getT *)
      pck(v31[0], cv.a);
      ival := cv.i;
      _if b = 8 _then realLit;                   % 0.5: the digits were 0
+     _if tokKind = tkInt _then intSfx;
      _goto 3;
    _);
    i := 10;
@@ -1155,6 +1159,7 @@ _( (* getT *)
      get(input);
    _until input@ > '9';
    realLit;
+   _if tokKind = tkInt _then intSfx;
    _goto 3;
  _);
  _if input@ = qu _then _(

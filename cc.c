@@ -110,6 +110,7 @@ enum {
   qu = '\'',
   chE = 'E',
   chX = 'X',
+  chU = 'U',
   chB = 'B',
   chC = 'C',
   chD = 'D',
@@ -1608,6 +1609,15 @@ void realLit(void)
       rval = neg ? rval / p : rval * p;
     }
 }
+void intSfx(void)
+{
+  while (((ich == chU)) || ((ich == chL)))
+    {
+      if (ich == chU)
+        ivUns = T;
+      ich = getchar();
+    }
+}
 void skipB(void)
 {
   while (((ich == sp)) || ((ich > '\200')))
@@ -1940,6 +1950,8 @@ void getT(void)
           if (b == 8)
             realLit();
           /* 0.5: the digits were 0 */
+          if (tokKind == tkInt)
+            intSfx();
           goto L3;
         }
       i = 10;
@@ -1953,6 +1965,8 @@ void getT(void)
         ich = getchar();
       } while (!(ich > '9'));
       realLit();
+      if (tokKind == tkInt)
+        intSfx();
       goto L3;
     }
   if (ich == qu)

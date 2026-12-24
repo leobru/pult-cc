@@ -63,5 +63,8 @@ int main() {
   printf("%o %o\n", 0x400000000001 << 1, 0x10000000001 << i);
   printf("%o\n", u & 0xF00000000000 | 0xF);
   printf("%e %d %d\n", 0.5, 0, 010);
+  /* U makes an int constant unsigned, L changes nothing, in any order */
+  printf("%d %d %d %d %d\n", 0x10U, 017UL, 10L, 5LU, 10U > 0);
+  printf("%o %o %o\n", 1U << 45, 1L << 45, 3ul << 46);
   return 0;
 }

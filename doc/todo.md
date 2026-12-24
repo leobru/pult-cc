@@ -30,7 +30,8 @@ what СИ does now, and how it would go.
    it lets header-style code through.
 5. Done 2026-12-20: **hex literals `0x...`**; an octal or hex literal with
    a bit above the 41 of an `int` is `unsigned` (Expression types;
-   tests/c/51_hex). Left: the `U` and `L` suffixes.
+   tests/c/51_hex). Done 2026-12-23: the `U` and `L` suffixes (`U`
+   unsigned, `L` nothing; tests/c/51_hex).
 6. **Runs of type specifiers**: `long`, `short`, `signed`,
    `unsigned long`, also in casts and `sizeof`; any run with
    `unsigned` is unsigned (Expression types). СИ: `int`, `char`,
