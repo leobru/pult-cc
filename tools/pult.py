@@ -224,8 +224,10 @@ class Session:
         self.log.append("<<< " + text)
         try:
             # -p: ПУЛЬТ is a dialogue task (тел in pult.b6), whose printout
-            # dispak would drop by default; listings and `па` go there
-            r = subprocess.run([DISPAK, "-p", str(ROOT / "pult.b6")], env=self.env,
+            # dispak would drop by default; listings and `па` go there.
+            # -x: Э64 natively, so the printout comes after the session
+            # instead of among the terminal's lines
+            r = subprocess.run([DISPAK, "-x", "-p", str(ROOT / "pult.b6")], env=self.env,
                                cwd=self.home, input=text.encode(),
                                capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired as e:
@@ -280,21 +282,21 @@ class Session:
 
 
 def extract(out):
-    """Program output: the lines after the translator's banner
-    (`СИ-АВТОКОД`, `ПАСКАЛЬ-АВТОКОД`) or the last autocode page header
-    (`АВТОКОД ... ЛИСТ`), whichever comes last, up to `ВСЕ СДЕЛАНО.` (or,
-    if the program stopped on an error, up to ПУЛЬТ's prompt `-`), without
-    blank lines at either end, trailing spaces or the terminal's CRs."""
+    """Program output: the terminal's lines after the translator's banner
+    (`СИ-АВТОКОД`, `ПАСКАЛЬ-АВТОКОД`), and СИПРЕП's count of errors after
+    it, up to `ВСЕ СДЕЛАНО.` or, if the
+    program stopped on an error, ПУЛЬТ's prompt `-`, without blank lines at
+    either end, trailing spaces or the terminal's CRs. The printout (dispak
+    -x) comes after the session."""
     lines = [l.rstrip() for l in out.replace("\r", "").splitlines()]
-    try:
-        end = max(i for i, l in enumerate(lines) if l.startswith("ВСЕ СДЕЛАНО"))
-    except ValueError:                           # the program stopped (ОШ.АДСИС):
-        end = len(lines)                         # up to ПУЛЬТ's prompt "-"
-        h = [i for i, l in enumerate(lines) if "АВТОКОД" in l]
-        if h:
-            end = next((i for i in range(h[-1] + 1, len(lines)) if lines[i] == "-"), end)
-    heads = [i for i, l in enumerate(lines[:end]) if "АВТОКОД" in l]
-    body = lines[heads[-1] + 1:end] if heads else lines[:end]
+    start = next((i + 1 for i, l in enumerate(lines)
+                  if re.match(r"-? *\S*-АВТОКОД ", l)), 0)
+    if start < len(lines) and re.match(r" *ПРЕПРОЦЕССОР: ", lines[start]):
+        start += 1                               # СИПРЕП's count of errors
+    end = next((i for i in range(start, len(lines))
+                if lines[i] == "-" or lines[i].startswith("ВСЕ СДЕЛАНО")),
+               len(lines))
+    body = lines[start:end]
     while body and not body[0]:
         body.pop(0)
     while body and not body[-1]:
