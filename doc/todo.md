@@ -26,13 +26,13 @@ what СИ does now, and how it would go.
    high-water mark, gTop, for the globals and the statics, addressed
    through М1; tests/c/62_static), but its initializer is a constant or a
    string, stored by the start-up, as СИ has no data image. Left: `extern`.
-4. **`const`, `volatile`, `_Noreturn` read and dropped** (`const`). Cheap;
+4. **`const`, `volatile` read and dropped** (`const`). Cheap;
    it lets header-style code through.
 5. Done 2026-12-20: **hex literals `0x...`**; an octal or hex literal with
    a bit above the 41 of an `int` is `unsigned` (Expression types;
    tests/c/51_hex). Left: the `U` and `L` suffixes.
 6. **Runs of type specifiers**: `long`, `short`, `signed`,
-   `unsigned long`, `long long`, also in casts and `sizeof`; any run with
+   `unsigned long`, also in casts and `sizeof`; any run with
    `unsigned` is unsigned (Expression types). СИ: `int`, `char`,
    `unsigned [int]`, `float`/`double`.
 7. Done 2026-12-17: **block-scoped declarations**, their frame words
@@ -48,7 +48,6 @@ what СИ does now, and how it would go.
    compiler and 178 of the Pascal-built one, and the C-built one no longer
    fit (K9: its stack overwrote НАБЛ's cells; K10: the INPUT buffer).
    Refusing prototypes in nested functions alone (ОПИС=30) cost 5 words.
-9. **`_Static_assert(c, "msg")`** (staticAssert). Small.
 
 ## 2. Types and expressions
 
@@ -149,6 +148,11 @@ what СИ does now, and how it would go.
       assume every level, which costs more than the estimate.
 
 ## Not to port
+
+- What came after C89 (struck on 2026-12-23): `_Static_assert` (item 9
+  was ccom's staticAssert), `_Noreturn`, `long long`. СИ's language is C89;
+  `static_assert` could not be had anyway, as it is `static` in six
+  characters.
 
 - Names of eight characters in two cases (Names): GOST has one case, and
   an `alfa` holds six characters.
