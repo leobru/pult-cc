@@ -182,6 +182,31 @@ class T:
 
 
 INT, CHAR, BOOL, ALFA, REAL = (T(k) for k in ('int', 'char', 'bool', 'alfa', 'real'))
+SET = T('set')
+# --generic: sets are words of their own (unsigned, | & & ~); for cc.pas
+# tools/ccfix.py rewrites the few set operations it has
+GENERIC = False
+ALL = '07777777777777777'                        # the set [0..47]
+
+
+def cnum(e):
+    """The value of a C integer literal (decimal or 0-octal), else None."""
+    e = e.strip()
+    m = re.fullmatch(r'(-?)\(?(0[0-7]*|[1-9]\d*)\)?', e)
+    if not m:
+        return None
+    v = int(m.group(2), 8) if m.group(2).startswith('0') else int(m.group(2))
+    return -v if m.group(1) else v
+
+
+def setword(items):
+    """A set of constant elements (pairs lo, hi) as a word: element k is the
+    bit 1 << 47-k, as in Pascal-autocode."""
+    w = 0
+    for lo, hi in items:
+        for k in range(lo, hi + 1):
+            w |= 1 << (47 - k)
+    return '0%o' % w if w else '0'
 
 # ---------------------------------------------------------------- translator
 
@@ -189,6 +214,7 @@ INT, CHAR, BOOL, ALFA, REAL = (T(k) for k in ('int', 'char', 'bool', 'alfa', 're
 class P2C:
     def __init__(self, toks, share=None):
         self.t = toks
+        self.helpers = set()                    # shift, card: written when used
         # routines nested in another (but programme, hoisted()) go to file
         # scope too, taking what they use of their parent's frame as var
         # parameters (OUTER); share is the first pass's answer, name -> [the
@@ -557,7 +583,7 @@ class P2C:
             return f'struct {ty.tname} *'
         if ty.kind == 'rec':
             return f'struct {ty.sname} '
-        if ty.kind == 'alfa':
+        if ty.kind == 'alfa' or ty.kind == 'set' and GENERIC:
             return 'unsigned '                       # a whole word: << keeps all 48 bits
         if ty.kind == 'real':
             return 'double '
@@ -643,6 +669,8 @@ class P2C:
             if out and self.share is not None:
                 for n in self.share.get(nm, ()):
                     v = self.lookup(n)
+                    if v is None:                # its own local, which a routine
+                        continue                 # nested in it uses (the closure)
                     params.append((n, v['cname'], v['type'], True))
                     extra.append(n)
             pinfo = dict(cname=cname, params=params, ret=ret, level=level, nm=nm, extra=extra)
@@ -964,7 +992,7 @@ class P2C:
                     if prev_asg:
                         return f'{ind}{lhs} = {prev_asg};', lhs
                     return f'{ind}{lhs} = 0; /* FIXME A := ; */', lhs
-                if self.isop('['):
+                if self.isop('[') and (lty is None or lty.kind != 'set'):
                     return self.constructor(ind, lhs, lty), None
                 rhs, rty = self.expr()
                 if lhs == 'ich':
@@ -1354,7 +1382,20 @@ class P2C:
             if nb.k == 'id' and norm(nb.v) == norm('letter') and \
                     re.fullmatch(r'\w+', a):
                 return f'({a} >= 040 && {a} <= 0114)', BOOL
-            raise SystemExit(f'_in {nb.v} of {a}: not translated')
+            self.i -= 1
+            if nb.k == 'op' and nb.v == '[':             # constant elements: compare
+                items = self.set_items()
+                if re.fullmatch(r'[\w.>\-\[\]]+', a):
+                    alts = [f'{a} == {lo}' if lo == hi else f'{a} >= {lo} && {a} <= {hi}'
+                            for lo, hi in items]
+                    return ' || '.join(f'({x})' if len(alts) > 1 and '&&' in x else x
+                                       for x in alts) if len(alts) == 1 else \
+                        '(' + ' || '.join(f'({x})' if '&&' in x else x for x in alts) + ')', BOOL
+                vals = [(cnum(lo), cnum(hi)) for lo, hi in items]
+                b = setword(vals)
+            else:
+                b, _ = self.simple()
+            return f'(({self.par(b, "<<")} << {self.par(a, "<<")} & 04000000000000000) != 0)', BOOL
         return a, at
 
     def simple(self):
@@ -1377,6 +1418,8 @@ class P2C:
                         a, at = f'{self.par(a, "||")} || {self.par(b, "||")}', BOOL
                     else:
                         a, at = f'({a} | {b})', INT
+                elif GENERIC and (at.kind == 'set' or bt.kind == 'set'):
+                    a, at = (f'({a} | {b})' if tk.v == '+' else f'({a} & ~{self.par(b, "~")})'), SET
                 else:
                     a, at = f'{a} {tk.v} {self.par(b, "+")}', INT
                 continue
@@ -1394,6 +1437,8 @@ class P2C:
                         a, at = f'{self.par(a, "&&")} && {self.par(b, "&&")}', BOOL
                     else:
                         a, at = f'({a} & {b})', INT
+                elif GENERIC and tk.v == '*' and (at.kind == 'set' or bt.kind == 'set'):
+                    a, at = f'({a} & {b})', SET
                 else:
                     a, at = f'{self.par(a, "*")} {tk.v} {self.par(b, "*")}', INT
                 continue
@@ -1403,6 +1448,22 @@ class P2C:
                 a, at = f'{self.par(a, "*")} {"/" if tk.v == "div" else "%"} {self.par(b, "*")}', INT
                 continue
             return a, at
+
+    def set_items(self):
+        """[a, b..c]: the pairs (lo, hi) of C texts."""
+        self.expect_op('[')
+        items = []
+        while not self.isop(']'):
+            a, _ = self.simple()
+            b = a
+            if self.isop('..'):
+                self.next()
+                b, _ = self.simple()
+            items.append((a, b))
+            if self.isop(','):
+                self.next()
+        self.next()
+        return items
 
     def par(self, e, op):
         if re.fullmatch(r"[\w\[\]\.\->*()'&]+", e) and ' ' not in e:
@@ -1429,12 +1490,19 @@ class P2C:
                 return f'!{self.par(e, "!")}', BOOL
             return f'~{self.par(e, "~")}', INT
         if tk.k == 'op' and tk.v == '[':
-            self.next()
-            items = []
-            while not self.isop(']'):
-                items.append(self.next().v)
-            self.next()
-            return f'0 /* FIXME set [{" ".join(map(str, items))}] */', T('set')
+            items = self.set_items()
+            vals = [(cnum(a), cnum(b)) for a, b in items]
+            if all(a is not None and b is not None for a, b in vals):
+                return setword(vals), SET
+            parts = []
+            for a, b in items:
+                if a == b:
+                    parts.append(f'(04000000000000000 >> {self.par(a, ">>")})')
+                elif cnum(b) == 47:
+                    parts.append(f'({ALL} >> {self.par(a, ">>")})')
+                else:
+                    parts.append(f'({ALL} >> {self.par(a, ">>")} & ~({ALL} >> {self.par(b, ">>")} >> 1))')
+            return ' | '.join(parts) if len(parts) > 1 else parts[0], SET
         if tk.k == 'kw' and tk.v == 'nil':
             self.next()
             return '0', INT
@@ -1464,6 +1532,20 @@ class P2C:
                 self.next()
                 a = self.args()
                 return f'({a[0][0]} & 1)', BOOL
+            if nm == norm('shift') and not self.lookup(tk.v):   # СД 64+n: n > 0 right
+                self.next()
+                a = self.args()
+                n = cnum(a[1][0])
+                if n is not None:
+                    return (f'({a[0][0]} >> {n})' if n >= 0 else f'({a[0][0]} << {-n})'), a[0][1]
+                self.helpers.add('shift')
+                return f'shift({a[0][0]}, {a[1][0]})', a[0][1]
+            if nm in (norm('card'), norm('minel')) and not self.lookup(tk.v):
+                self.next()
+                a = self.args()
+                f = 'card' if nm == norm('card') else 'minel'
+                self.helpers.add(f)
+                return f'{f}({a[0][0]})', INT
             if nm == norm('trunc'):                 # C's (int) truncates toward zero too
                 self.next()
                 a = self.args()
@@ -1575,6 +1657,15 @@ class P2C:
         out += self.type_lines
         out += ['int ich, och;                 /* input@, output@ */']
         out += [HELPERS]
+        if 'shift' in self.helpers:
+            out.append('/* shift(x, n): СД 64+n, right for n > 0, left for n < 0 */\n'
+                       'unsigned shift(unsigned x, int n) { if (n >= 0) return x >> n; return x << -n; }')
+        if 'minel' in self.helpers:
+            out.append('/* minel(s): the least element of a set, the highest bit */\n'
+                       'int minel(unsigned s) { int n; n = 0; while (s && !(s >> 47)) { n++; s = s << 1; } return n; }')
+        if 'card' in self.helpers:
+            out.append('/* card(s): the elements of a set */\n'
+                       'int card(unsigned s) { int n; n = 0; while (s) { n = n + (s >> 47); s = s << 1; } return n; }')
         out += self.glob_lines
         out += self.protos
         out += self.funcs
@@ -1644,7 +1735,17 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('src', nargs='?', default=str(ROOT / 'cc.pas'))
     ap.add_argument('-o', default=str(ROOT / 'build/cc-draft.c'))
+    ap.add_argument('--generic', action='store_true',
+                    help="another source than cc.pas: none of cc.pas's own lists "
+                    "(OWN, KEEP, PSAVE) and programme stays a routine")
     args = ap.parse_args()
+    if args.generic:
+        global HOIST, GENERIC
+        GENERIC = True
+        OWN.clear()
+        KEEP.clear()
+        PSAVE.clear()
+        HOIST = None
     text = Path(args.src).read_text()
     toks = lex(text)
     first = P2C(toks)                            # what the nested routines use
