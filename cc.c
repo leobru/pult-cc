@@ -1,4 +1,4 @@
-/*=K9*/
+/*=K10*/
 /* cc.c: СИ in C, made from cc.pas by tools/p2c.py and tools/ccfix.py */
 
 enum {

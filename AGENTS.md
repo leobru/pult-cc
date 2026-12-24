@@ -36,6 +36,11 @@ Write Git commit subjects in the past tense.
   cc.pas to suit the C translation; write the C version here. Each carries
   the CRC-32 of p2c's text of the function (`tools/ccfix.py --crc NAME`),
   and ccfix stops when cc.pas has changed it.
+- `pc.c`: КВСЕ, the Pascal-autocode translator, in СИ (doc/pascal.md):
+  made once from pasauto.pas by `tools/p2c.py --generic` and by hand, and
+  the master text since. build/pc.img (built by build/cc-c.img, for its
+  heap) compiles Pascal programs into the same words as КВСЕ
+  (`make checkpas`, tests/pascmp.py, tests/pascmp/*.pas).
 - `cpp.c`: СИПРЕП, the preprocessor, a program of its own in СИ
   (doc/driver.md, "The preprocessor"). СИТРАН calls for it at the first line
   that starts with `#`, through the driver's 01706. It cannot use directives
@@ -115,6 +120,8 @@ Write Git commit subjects in the past tense.
   (00002), the two binary patches and 14 unresolved differences.
 - `make test`: builds build/cc.img and build/si.img; runs tests/c through
   `си` and tests/pascal with the installed translator.
+- `make checkpas`: pc.img against КВСЕ on Pascal programs, image by
+  image, and on pasauto.pas itself (build/baseline.img).
 - `make checkdriver`: the `си` driver's error and `комп` paths, and
   building СИТРАН with `зонгп ситран` inside ПУЛЬТ (tests/driver.py).
 - `/*=L*/` at the start of a C source requests the autocode listing
@@ -149,7 +156,8 @@ Write Git commit subjects in the past tense.
 - `пас нов - па ...` sends the compiler's messages to the printout, which
   dispak `-q` suppresses; pult.py therefore runs dispak with `-p`, which
   a dialogue task needs, and `-x` (Э64 natively), so that the printout
-  comes after the session, not among the terminal's lines.
+  comes after the session, not among the terminal's lines; `pult.py build`
+  goes without `-x`, so the compiler's messages show where they come.
 - ПУЛЬТ is a dialogue task: pult.b6's passport has `тел`. Without it
   dispak answers СБОЙ's question for the terminal (Э71 of all ones) with
   0, 76413 stays 0, and the terminal formatter keeps its first table:
@@ -295,8 +303,10 @@ Write Git commit subjects in the past tense.
   text is overwritten (errors with names like `Q0000` late in cc.c), as
   happened on 2026-12-21 with k9, which the first cc.c had needed. On that
   day cc.c used 5292 words of heap at the fullest (block scopes free names
-  early). The C-built compiler is smaller and gets 1K more (p2c writes
-  `/*=K9*/`): with 8K its stack ran through page 27, 80 words short of
+  early). The C-built compiler is smaller and gets 2K more (p2c writes
+  `/*=K10*/`; the second K for pc.c, doc/pascal.md, on 2026-12-23, and the
+  stack, which then starts near 062600, still compiles cc.c and pc.c below
+  ПАСК at 066000): with 8K its stack ran through page 27, 80 words short of
   НАБЛ's cells at 57760-57777; overwritten, a program can no longer load
   СИАДС («СТОИТ МЛ»). So its heap must end above 057777, and the part in
   that page stay unused. The heap starts at ДХ plus the globals (012473

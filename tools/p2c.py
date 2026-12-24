@@ -222,6 +222,7 @@ class P2C:
         self.share = share
         self.uses = {}            # first pass: nested routine -> its parent's names it uses
         self.calls = {}           # first pass: nested routine -> the routines it calls
+        self.levels = {}          # first pass: routine -> its level
         self.rstack = []          # the routines being translated, a scope each
         self.i = 0
         self.types = {norm(k): v for k, v in (('integer', INT), ('int', INT), ('char', CHAR),
@@ -679,6 +680,7 @@ class P2C:
                 self.protos.append(self.proto(self.procs[self.cur['nm']]) + ';')
             self.fn_names.add(norm(cname))
             self.procs[nm] = pinfo
+            self.levels[nm] = level
             self.scope_procs.append(nm)
             if forward:
                 (self.cur['protos'] if self.cur and not self.cur.get('hoist') and not out
@@ -1083,7 +1085,10 @@ class P2C:
             self.withs.append(('(*' + wp + ')', rec))
             s, _ = self.statement(ind + '  ')
             self.withs.pop()
-            if path_uses(s, wp) >= 4:
+            # Pascal-autocode's with reads the fields through the pointer
+            # each time: a body that assigns the pointer must not see a pin
+            moved = re.search(rf'(?<![\w.>]){re.escape(m.group(1))} = (?!=)', s)
+            if path_uses(s, wp) >= 4 and not moved:
                 return (f'{ind}{{\n{ind}  register struct {rec.sname} *{wp} = {m.group(1)};\n'
                         f'{s}\n{ind}}}')
             self.i = save                             # not worth it: as before
@@ -1395,7 +1400,8 @@ class P2C:
                 b = setword(vals)
             else:
                 b, _ = self.simple()
-            return f'(({self.par(b, "<<")} << {self.par(a, "<<")} & 04000000000000000) != 0)', BOOL
+            # a set is all 48 bits: an int's << would keep 41
+            return f'(((unsigned){self.par(b, "<<")} << {self.par(a, "<<")} & 04000000000000000) != 0)', BOOL
         return a, at
 
     def simple(self):
@@ -1508,7 +1514,7 @@ class P2C:
             return '0', INT
         if tk.k == 'id':
             nm = norm(tk.v)
-            if nm in self.consts and not self.lookup(tk.v):
+            if nm in self.consts and not self.lookup(tk.v) and not self.with_field(tk.v):
                 self.next()
                 c = self.consts[nm]
                 return c[0], c[1]
@@ -1686,6 +1692,12 @@ class P2C:
 
 
 HOIST = norm('programme')    # the routine everything is nested in
+
+
+class Everything:
+    """A set that holds every name."""
+    def __contains__(self, x):
+        return True
 HOIST_BODY = 'pgbody'
 # programme's locals and parameters that a nested programme (funDef's) must
 # leave as they were, found with tools/pglive.py: the state of the function
@@ -1737,15 +1749,14 @@ def main():
     ap.add_argument('-o', default=str(ROOT / 'build/cc-draft.c'))
     ap.add_argument('--generic', action='store_true',
                     help="another source than cc.pas: none of cc.pas's own lists "
-                    "(OWN, KEEP, PSAVE) and programme stays a routine")
+                    "(OWN, KEEP), and a nested programme keeps all of pg")
     args = ap.parse_args()
     if args.generic:
-        global HOIST, GENERIC
+        global GENERIC, PSAVE
         GENERIC = True
         OWN.clear()
         KEEP.clear()
-        PSAVE.clear()
-        HOIST = None
+        PSAVE = Everything()       # what a nested programme must keep is not known
     text = Path(args.src).read_text()
     toks = lex(text)
     first = P2C(toks)                            # what the nested routines use
@@ -1756,21 +1767,28 @@ def main():
     share = {}
     for r, ns in first.uses.items():
         share[r] = set(ns) - OWN.get(r, set())
+    lev = first.levels
     changed = True                               # and what the siblings they call use
     while changed:
         changed = False
         for r, cs in first.calls.items():
             for c in cs:
+                # one that uses nothing itself may call one that does, but
+                # not through a call of its own parent
+                if c in share and r not in share and lev.get(c, 0) >= lev.get(r, 99):
+                    share[r] = set()
                 if c in share and r in share and c != r and not share[c] <= share[r]:
                     share[r] |= share[c]
                     changed = True
     share = {r: sorted(ns) for r, ns in share.items()}
     p = P2C(toks, share)
     m = re.match(r'\(\*=[^*]*?\bk(\d+)', text)
-    # 1K more than cc.pas's: the C-built compiler is smaller, and its stack,
-    # which lies above the heap, has to start above 057777. НАБЛ's cells at
-    # 57760-57777 (57770: the archive's name) must survive the compiler
-    p.kopt = int(m.group(1)) + 1 if m else None
+    # 2K more than cc.pas's for cc.c: the C-built compiler is smaller, and its
+    # stack, which lies above the heap, has to start above 057777. НАБЛ's
+    # cells at 57760-57777 (57770: the archive's name) must survive the
+    # compiler; and pc.c, the Pascal translator in C, needs the second K.
+    # Another source keeps its own K (pc.c: the stack ends below ПАСК)
+    p.kopt = (int(m.group(1)) + (0 if GENERIC else 2)) if m else None
     try:
         p.program()
     except SyntaxError as e:
