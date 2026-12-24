@@ -496,10 +496,13 @@ from the archive file СИАДС.
 - `fopen(name, mode)`: `name` is an archive file of the current archive
   (at most 6 characters), `mode` `"r"` or `"w"`. Writing starts at the
   file's beginning and stays within its zones. A missing name gives 0.
-- At most 3 FILEs are open at once, archive files and tmpfiles together:
+- At most N FILEs are open at once, archive files and tmpfiles together:
   `fopen` and `tmpfile` give NULL when all are in use, and `fclose` frees
-  one. A FILE is the address of a 6-word entry of the runtime's table
-  (doc/runtime.md, "Files").
+  one. N is 3, or what the driver's option `ФАЙЛЫ N` says (octal, as
+  every number of a ПУЛЬТ command: `си прог - файлы 12` gives 10). A
+  FILE is the address of a 6-word entry of a table on the stack, which
+  the start-up makes when the program calls fopen or tmpfile
+  (doc/runtime.md, "Files"; doc/driver.md, "The option ФАЙЛЫ").
 - `getc` gives `EOF` (−1) at the end of the text, the code 0172.
   `fclose` of a written file puts that code and writes its last zone; the
   end of the program does not close files.

@@ -59,7 +59,7 @@ def lng(m, op, a):
 
 
 СЧ, ЗП, НТЖ, ИЛИ, УИ, СЧИ, Э70 = 0o10, 0, 0o12, 0o15, 0o40, 0o42, 0o70
-МОДА, УИА, СЛИА, ПБ, ПВ = 0o22, 0o24, 0o25, 0o30, 0o31
+МОДА, УИА, СЛИА, ПЕ, ПБ, ПВ = 0o22, 0o24, 0o25, 0o27, 0o30, 0o31
 NOP = lng(0, МОДА, 0)
 
 TRANSLATOR = "СИТРАН"
@@ -90,6 +90,18 @@ PASS = [
     (lng(0, ПБ, 7), NOP),
 ]
 assert PP + len(PASS) == FILE and D25N < 0o1750
+# The option ФАЙЛЫ N: the number of FILEs, in word 4 of the program (СИАДС's
+# ЕФИ). ПАСК's table of options (00153-00236) is full, so its "no such
+# option" (00137) comes here first; 00247 is its handler of a number
+# option (ТЕЛЕ, ПЕЧ, ЛИСТ), which stores the number at М1 + М6.
+OPT, NFILES = 0o1742, 0o1747
+FILES = [
+    (ins(6, СЧ, 0o32), ins(6, НТЖ, NFILES - 1)),    # the option word
+    (lng(6, ПЕ, OPT + 3), lng(1, УИА, NFILES)),     # ФАЙЛЫ: its number here
+    (lng(6, ПБ, 0o247), NOP),
+    (lng(1, УИА, 5), lng(6, ПБ, 0o1022)),           # else, as ПАСК: error 5
+]
+assert OPT + len(FILES) == NFILES - 1 and D25N < OPT
 PATCHES = [
     # (address, old, new)
     (0o0472, insn(0o30101116, 0o32600526), insn(0o33001700, 0o02200000)),
@@ -99,7 +111,11 @@ PATCHES = [
     # the program, and on a crash СБОЙ then walks the stack as Pascal frames,
     # which a СИ program does not have: the store goes, and СБОЙ prints the
     # АВОСТ alone.
-    (0o0656, insn(0o30101243, 0o00000004), insn(0o30101243, NOP)),
+    # In its place word 4 gets the number of FILEs, 0 without ФАЙЛЫ.
+    (0o0656, insn(0o30101243, 0o00000004), insn(ins(6, СЧ, NFILES), ins(0, ЗП, 4))),
+    (0o0137, insn(lng(1, УИА, 5), lng(6, ПБ, 0o1022)), insn(lng(6, ПБ, OPT), NOP)),
+    *((OPT + i, 0, insn(*w)) for i, w in enumerate(FILES)),
+    (NFILES - 1, 0, gost("ФАЙЛЫ")),
     (0o1700, 0, insn(0o30101116, 0o32600526)),   # сч 1116(6); по 526(6)  no translation
     (0o1701, 0, insn(0o30101145, 0o32700473)),   # сч 1145(6); пе 473(6)  комп given
     (0o1702, 0, insn(0o30101144, 0o30000032)),   # сч 1144(6); зп 32(6)   CMD

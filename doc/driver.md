@@ -6,7 +6,7 @@ in the current archive:
 
 | file | zones | contents |
 |---|---|---|
-| СИ | 1 | the driver: a copy of ПАСК (2248:01050) with 9 words changed, build/si.img |
+| СИ | 1 | the driver: a copy of ПАСК (2248:01050) with 40 words changed, build/si.img |
 | СИТРАН | 7 (December 2026; grows with cc.pas) | the C translator, the image of cc.pas, build/cc.img |
 | СИПРЕП | 2 | the preprocessor, build/siprep.img; only for sources with directives |
 | СИАДС | 1 | the СИ runtime, build/siads.img (doc/runtime.md); programs that call printf or the file functions read it, and so does a СИТРАН built from cc.c, which prints with printf |
@@ -33,15 +33,43 @@ same lookup as for source files). СИ makes `комп СИТРАН` the default
 | address | ПАСК | СИ |
 |---|---|---|
 | 00472 (rdpasc) | `сч 1116(6); по 526(6)` | `пб 1700(6)` |
-| 00656 | `сч 1243(6); зп 4` | `сч 1243(6); мода`: no РАSСАL in word 4 |
+| 00137 | `уиа 5(1); пб 1022(6)` | `пб 1742(6)`: the option ФАЙЛЫ |
+| 00656 | `сч 1243(6); зп 4` | `сч 1747(6); зп 4`: the number of FILEs in word 4 |
 | 01144 | КВСЕ | СИТРАН |
 | 01145 | 400101 | 0: not looked up |
 | 01700-01705 | zero (`пам 310`) | hook, below |
+| 01706-01741 | zero | the preprocessor (below) |
+| 01742-01747 | zero | the option ФАЙЛЫ (below) |
 
 ПАСК puts the signature РАSСАL in word 4 of the program before it starts it.
 СБОЙ reads it on a crash and walks the stack as Pascal frames, printing
 each as «БЕЗ РМД» for a СИ program, whose frames are not Pascal's. Without
-the signature it prints the АВОСТ alone.
+the signature it prints the АВОСТ alone. СИ puts there the number of FILEs
+instead.
+
+## The option ФАЙЛЫ
+
+`си NAME - файлы N` gives the program N FILEs (doc/runtime.md, "Files"),
+which are 3 without it. N is octal, as every number in a ПУЛЬТ command
+(`файлы 12` is 10 FILEs), and below 01000. ПАСК's options are a table of
+words and handlers at 00153-00236, ended by a zero word, with no room
+left; its search ends at 00137, "no such option", which now goes to
+01742 first:
+
+```
+01742  сч 32(6)    ; нтж 1746(6)   the option word is ФАЙЛЫ?
+01743  пе 1745(6)  ; уиа 1747(1)   yes: the number goes to 01747
+01744  пб 247(6)                   ПАСК's handler of a number (ТЕЛЕ, ПЕЧ, ЛИСТ)
+01745  уиа 5(1)    ; пб 1022(6)    no: error 5, as ПАСК did
+01746  ФАЙЛЫ
+01747  0, or N
+```
+
+00247 takes the next word of the command (ПУЛЬТ's scanner has made it an
+integer, its kind 2), adds М6 to М1 and stores it there; anything else
+is ПАСК's error 6. At 00656, where ПАСК wrote РАSСАL, 01747 goes to word 4
+of the program, where СИАДС's ЕФИ reads it. tests/c/77_nfiles gives the
+option through 77_nfiles.options.
 
 ```
 01700  сч 1116(6)  ; по 526(6)     no translation (нтп): skip, as ПАСК did

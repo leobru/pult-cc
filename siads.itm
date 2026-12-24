@@ -251,7 +251,7 @@
 С;ЧПА:0,ЧПС:0,ЧПН:0,
 %
 % ---- files ----
-% A FILE is 6 words of the table ФТ (3 FILEs): 0 the descriptor of its
+% A FILE is 6 words of the table at ЧФА (ЧФН FILEs, ЕФИ): 0 the descriptor of its
 % current zone into page 33 (to read, Э70 has БЧТ added), 1 the zones after
 % it and, <<15, their number at fopen (a tmpfile's: БФЛ, its first pair
 % <<15, the current pair), 2 the word in it, 3 the byte in the word, 4 the mode (0 free, 1 read, 2 write,
@@ -380,11 +380,9 @@
 ПБФО2=,
 ФО1:СРБ14=У1ФОН,                      % w: r ^ 014
 СЧБ2=ЗЧЧНУ,
-ФО2:15ПАФТ=12ПА77776,                 % a free FILE, of 3
-ФО3:15СЧ4=У0ФО4,
-15СА6=12КЦФО3,
-ПБФОН=,
-ФО4:ВИ15=ЗЧЧТФ,
+ФО2:14ПВФСВ=,                         % a free FILE
+ВИ15=У0ФОН,
+ЗЧЧТФ=,
 СЧЧСТ=14ПВДКУ,
 СЧ=ЗЧЧЧС,
 ЗЧЧИН=ЗЧЧФЛ,
@@ -488,8 +486,35 @@
 % ---- data, in the smaller freed ranges ----
 % (fopen's cells are printf's: ЧЧС the name, ЧФЛ the end seen, ЧНУ the
 % mode, ЧШИ and ЧЗН М1 and М11 over 76006; ЧВЗ the return of every entry)
-Н;75650,С;ФТ:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,ФДЕ:0,
+Н;75672,С;ФДЕ:0,
 Л;ДЧФБ,
+%
+% ---- the FILEs: ЧФН entries of 6 words from ЧФА, on the stack ----
+% ЕФИ, which the start-up of a program that calls fopen or tmpfile calls
+% after СПТ, pushes them as zeros (free): as many as word 4 of the
+% program says, where the СИ driver puts its option ФАЙЛЫ N, or 3 if it
+% is 0 or not below 01000 (ПАСК's РАSСАL)
+Н;75650,К;
+ЕФИ:СЧ4=ЛУБМФ,
+У1ФИ1=СЧ4,
+У1ФИ2=,
+ФИ1:СЧБ3=,
+ФИ2:ЗЧЧФН=УИ15,
+ВИ17=ЗЧЧФА,
+ФИ3:СЧ=17ЗЧ,                          % an entry
+17ЗЧ=17ЗЧ,
+17ЗЧ=17ЗЧ,
+17ЗЧ=15СА-1,
+15И1ФИ3=16ПБ,
+% a free FILE, by its mode 0: in М15, or М15 0 if none; returns by М14,
+% uses М12
+ФСВ:СЧЧФА=УИ15,
+СЧЧФН=УИ12,
+ФС1:15СЧ4=14У0,
+15СА6=12СА-1,
+12И1ФС1=15ПА,
+14ПБ=,
+Н;75642,С;ЧФА:0,ЧФН:0,БМФ:7777777777777000,
 Н;75400,С;ДИН6:4002525252525253,ДИН3:4005252525252526,БНЧ:7767777777777777,
 Б66:66000,Б14:14,Б16:16,Б31:31,Б45:45,Б55:55,Б56:56,Б61:61,Б63:63,
 Б104:104,Б107:107,ЧКА:0,ЧКС:0,
@@ -699,11 +724,9 @@
 Н;75056,К;
 % tmpfile(): a FILE to write, NULL if no FILE is free
 ЕТФ:ВИ16=ЗЧЧВЗ,
-15ПАФТ=12ПА77776,                     % a free FILE, of 3
-ФТ3:15СЧ4=У0ФТ4,
-15СА6=12КЦФТ3,
-ПБФК6=,                               % none: NULL
-ФТ4:СЧ75222=У0ФТЕ,                    % a zone
+14ПВФСВ=,                             % a free FILE
+ВИ15=У0ФК6,                           % none: NULL
+СЧ75222=У0ФТЕ,                        % a zone
 УИ12=12СЧ,
 ЗЧ75222=СЧ,
 12ЗЧ=12СЧ1,                           % the pair ends the chain

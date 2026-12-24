@@ -27,7 +27,9 @@ after each run.
       (build/siads.img, made by tools/mkrt.py), and an empty 2-zone file
       ДАН for programs to write. A .pas file is compiled with
       `пас нов`; with --translator, IMG is first written over u40 0101- of a
-      private copy of 2248, so `пас` runs that translator.
+      private copy of 2248, so `пас` runs that translator. Without options
+      after --, those in SRC.options are given, if it exists; SRC.input
+      holds the lines the program reads from the terminal.
       Prints the program output (see extract()).
 """
 import argparse
@@ -353,6 +355,10 @@ def run_one(src, translator=None, options=(), timeout=60, log=None, cc=None,
         files = [*c_files(src, cc),
                  ("дан", bytes(2 * ZONE_BYTES))] if c else []   # for fopen(..., "w")
         s.put_source(src, files)
+        # SRC.options: the command's options when none are given
+        opt = Path(src).with_suffix(".options")
+        if not options and opt.exists():
+            options = opt.read_text(encoding="utf-8").split()
         cmd = " ".join(["си нов" if c else "пас нов", *options])
         # SRC.input: the lines the program reads from the terminal (bind)
         inp = Path(src).with_suffix(".input")

@@ -114,6 +114,7 @@ before every call through a pointer, which may reach the runtime).
 | `int putc(int c, FILE *f)`, `fputc` | РUТС | 75002 ЕЗП | 74040 | PF |
 | `FILE *tmpfile()` | ТМРFL | 75056 ЕТФ | — | |
 | `int rewind(FILE *f)` | RЕWND | 75541 ЕРВ | — | |
+| (the start-up: the FILEs) | FILES | 75650 ЕФИ | — | |
 
 - They are called as C functions: one parameter in A; two with the six
   link words reserved, the first pushed and the second in A; `printf`'s
@@ -204,13 +205,21 @@ most of it is the same for every call.
   too reads the catalog into page 34, so `fopen` reads INPUT's current zone
   ([75211] + [74221]) again afterwards. 76006 leaves a message pointer in
   М1 when the name is missing; М1 is restored, and `fopen` returns NULL.
-- **The FILE table:** a FILE is the address of one of three 6-word
-  entries of the table ФТ at 75650 (75650, 75656, 75664), in СИАДС's
-  page; `FILE` is `int`, and a program never reads the words itself. So
-  at most three FILEs are open at once, archive files and tmpfiles
-  together; `fopen` and `tmpfile` take the first entry whose mode is 0,
-  `fclose` gives it back, and with none free they return NULL. The
-  words, octal bits counted from 1 at the right:
+- **The FILE table:** a FILE is the address of one of the 6-word entries
+  of a table on the stack; `FILE` is `int`, and a program never reads the
+  words itself. СИАДС keeps only the table's start, ЧФА (75642), and the
+  number of entries, ЧФН (75643). ЕФИ (FILES, 75650) makes the table: the
+  start-up of a program that calls fopen or tmpfile calls it before main,
+  after СПТ's list of free zones, if there is one, as АДСИС's internal
+  files have their list there. ЕФИ takes the number from word 4 of the
+  program, where the СИ driver puts its option `ФАЙЛЫ N` (doc/driver.md),
+  or 3 if that is 0 or not below 01000 (РАSСАL, from ПАСК itself under
+  `пас - комп ситран`), and pushes the entries as zeros: 6 words each,
+  the stack staying above them. So at most N FILEs are open at once,
+  archive files and tmpfiles together; `fopen` and `tmpfile` take the
+  first entry whose mode is 0 (ФСВ), `fclose` gives it back, and with
+  none free they return NULL. The words, octal bits counted from 1 at the
+  right:
   - 0: the Э70 descriptor of the current zone, to write it from page 33
     (to read: + 74361, 0010000000000000). An archive file's is the one
     76006 gave, stepped by 1 a zone; a tmpfile's is 0330000000000 and the

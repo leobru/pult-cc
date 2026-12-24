@@ -104,7 +104,8 @@ Write Git commit subjects in the past tense.
 - `tools/adscov.py COV... [--free RANGES]`: the words of page 36 that ran,
   from dispak --coverage maps (how the freed ranges were found).
 - `tests/pascal/*.pas`, `tests/c/*.c` with `.expected` (and `.input`: the
-  lines the program reads from the terminal by bind): program output
+  lines the program reads from the terminal by bind; `.options`: the
+  command's options, as `- файлы 12`): program output
   between the last autocode page header and «ВСЕ СДЕЛАНО.».
 
 ## Checks

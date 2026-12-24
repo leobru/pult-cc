@@ -185,7 +185,7 @@ def assemble(src):
 # the runtime's entries and the names cc.pas's header gives their addresses
 # under (`РRNТF=74413,...`): compiled C calls them directly, not through a
 # vector slot, so they must not move unnoticed
-ENTRIES = {'ЕТФ': 'ТМРFL', 'ЕРВ': 'RЕWND', 'ЧПФ': 'ПФ', 'ТЕ': 'Ф', 'ЕПЧ': 'РRNТF', 'ЕЗП': 'РUТС', 'ЕФП': 'FРRNТ', 'ЕЧТ': 'GЕТС', 'ЕОТ': 'FОРЕN', 'ЕЗК': 'FСLОS'}
+ENTRIES = {'ЕФИ': 'FILES', 'ЕТФ': 'ТМРFL', 'ЕРВ': 'RЕWND', 'ЧПФ': 'ПФ', 'ТЕ': 'Ф', 'ЕПЧ': 'РRNТF', 'ЕЗП': 'РUТС', 'ЕФП': 'FРRNТ', 'ЕЧТ': 'GЕТС', 'ЕОТ': 'FОРЕN', 'ЕЗК': 'FСLОS'}
 
 
 def check_entries(out):
