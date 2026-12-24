@@ -150,6 +150,12 @@ unicode_to_gost (unsigned short val)
         case 0x83: return 0122;
         }
         break;
+    case 0x2a:                  /* slanted, as ITM prints 074 and 054 */
+        switch ((unsigned char) val) {
+        case 0x7d: return 0116;     /* ⩽ as ≤ */
+        case 0x7e: return 0117;     /* ⩾ as ≥ */
+        }
+        break;
     case 0x25:
         switch ((unsigned char) val) {
         case 0xc7: return 0127;
