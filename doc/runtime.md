@@ -49,7 +49,7 @@ Two checks found the ranges below.
 | 75236-75237 | DISPOSE's lists |
 | 75422, 75424-75472 | INTEGER, rewritten in place (its entry 75442 stays) |
 | 75317-75350 | WA and OWA, ALFA with a width, which only СБОЙ's dump of Pascal frames called (OWA); the СИ driver leaves no РАSСАL in word 4, so that dump never runs |
-| 75365-75376 | ГГ, rewritten in place: one shift into PO's packing word instead of a call of PO a byte |
+| 75365-75376 | ГГ, rewritten in place: one shift into PO's packing word instead of a call of PO a byte; when the bytes fill it (75317-), it stores the word in the buffer itself, as PO's 74264 does, and calls PO's 74271 only to write a full zone. On cc.c on 2026-12-23 that took 23 instructions a call to 18 (64% of 45K calls) and 50 to 38: 29.70M to 29.41M for the compile |
 | 75074, 75473-75647 | REAL printing (WR, OWR): reals are the program's `ftoa` |
 
 That makes 604 words, and the runtime uses 495 of them; mkrt.py also

@@ -13,7 +13,7 @@
 % Names: Ж АДСИС entries, Б constants, Ч cells, Д printf, Ф files, Е the
 % entries; none begins with the letters of a mnemonic.
 % АДСИС's entries, and constants of АДСИС that stay, by their values
-В;ЖПО=74257,ЖПК=74256,ЖМС=74254,ЖСЛ=74264,Б40=74216,ЖПР=74031,ЖР=74202,ЖТР=74141,ЖОШ=74010,
+В;ЖПО=74257,ЖПК=74256,ЖМС=74254,ЖСЛ=74264,ЖФЛ=74271,ЖУК=75224,ЖПБ=74255,Б40=74216,ЖПР=74031,ЖР=74202,ЖТР=74141,ЖОШ=74010,
 ЕД=74154,Б2=74155,Б3=74331,Б4=74163,Б6=74335,Б7=74332,
 Б13=75421,Б17=75202,Б77=74334,Б172=74302,Б175=75420,
 Б377=74330,Б2000=74327,БЕОФ=74204,БЧТ=74361,Д10=75423,
@@ -34,8 +34,8 @@
 % driver leaves no РАSСАL for it) and 74110-74112 (the set entries).
 Н;74061,С;Б100:100,Б110:110,Б126:126,ЧАП:0,ЧДС:0,ЧВЗ:0,
 Н;74071,С;ЧСИ:0,ЧНУ:0,ЧШИ:0,БКТ:3647517236475172,
-Н;74100,С;ЧГW:0,ЧГZ:0,ЧГК:0,ЧГR:0,
-Н;74110,С;ЧГТ:0,Б52:52,Б70:70,
+Н;74100,С;ЧГW:0,ЧГN:0,
+Н;74110,С;ЧГТ:0,Б70:70,
 %
 % ---- printf ----
 % After pas2c's printf.madlen (pas2c-metamorph/libc): flags and a width,
@@ -526,41 +526,40 @@
 %
 % ---- ГГ: an ALFA word without its leading zero bytes to OUTPUT ----
 % АДСИС's ГГ gave PO the bytes one at a time. This one ORs them into PO's
-% packing word in one shift: ВН finds how many there are (the highest
-% one bit of the word) and how many the packing word holds (of PO's mask,
-% 040 shifted right once a byte); when the bytes fill it, PO's 74264
-% stores the word. A word of zeros is one zero byte, as before. Link М14;
-% М15 and М16 are lost.
-% Z1 = zb+1, zb the leading zero bytes; K1 = k+1, k the bytes packed.
+% packing word P (74256) in one shift. ВН finds Z1 = zb+1, zb the leading
+% zero bytes (0 for a word of zeros), and n = 7-Z1 the bytes of the word.
+% PO's mask (74254) is 1 << (5-k), k the bytes packed: shifted right n
+% times it is 0 when the bytes fill P. Link М14; М15 and М16 are lost.
 Н;75365,К;
 ГГ:РА3=ЗЧЧГW,
 ВНБ7=ЛУБ70,                           % 8 Z1, 0 for a word of zeros
 У0ГГ0=УИ15,
-СД103=ЗЧЧГZ,
-СЧЖМС=ВН,                             % the mask's highest one: 42+K1
-АВБ52=ЗЧЧГК,
-АВЧГZ=У1ГГМ,                          % K1-Z1 = k-zb < 0: room for them
-ПБГГП=,
-Н;75317,К;
-% the bytes fit: P = P<<8n | w, n = 6-zb; the mask 1 << (5-k-n)
-ГГМ:УИ16=СЧЖПК,
+СД103=ОВБ7,                           % n
+УИ16=СЧЖМС,
+16СД100=У0ГГП,                        % mask >> n = 0: they fill P
+% they fit: P = P<<8n | w, the mask shifted
+ЗЧЖМС=СЧЖПК,
 15СД10=ЛСЧГW,
-ЗЧЖПК=СЧЕД,
-16СД101=ЗЧЖМС,
-14ПБ=,
-% they fill it, r = k-zb over: the word P<<8(6-k) | w>>8r to PO's 74264,
-% then P = w, the mask 040 >> r
-ГГП:ЗЧЧГR=СД75,
-УИ15=СЧЧГW,
-15СД100=ЗЧЧГТ,
-СЧЧГК=СД75,
-УИ15=СЧЖПК,
-15СД10=ЛСЧГТ,
-ЗЧЖПК=16ПВЖСЛ,
-СЧЧГR=УИ15,
-СЧБ40=15СД100,
-ЗЧЖМС=СЧЧГW,
 ЗЧЖПК=14ПБ,
+Н;75317,К;
+% they fill it, r = k+n-6 over: ВН of the mask is 43+k, with n 061+r. The
+% word P<<8(6-k) | w>>8r goes to the buffer as PO's 74264 puts it, P = w,
+% the mask 040 >> r. Shifts by an index take the low 7 bits of the address:
+% 8(061+r) = 0610+8r is 010+8r there, and 8 Z1 = 070-8n
+ГГП:ВИ16=ЗЧЧГN,
+СЧЖМС=ВНЧГN,                          % 061+r
+УИ16=СЧБ40,
+16СД17=ЗЧЖМС,                         % 040 >> r
+ВИ16=СД75,
+УИ16=СЧЖПК,
+15ИА0=16СД0,                          % P << 8n-8r = 48-8k
+ЗЧЧГТ=СЧЧГW,
+ЗЧЖПК=16СД70,                         % w >> 8r
+ЛСЧГТ=ИКЖУК,
+ЗЧ0=СЧЖУК,                            % at the buffer's pointer, which steps
+ЦСЕД=ЗЧЖУК,
+СРЖПБ=14У1,                          % the buffer not full: back
+14ПИ16=ПБЖФЛ,                         % full: PO writes the zone, returns by М16
 % a word of zeros: one zero byte through PO, which returns for ГГ
 ГГ0:1ЗЧ10=14ПИ16,
 ПБЖПО=,
