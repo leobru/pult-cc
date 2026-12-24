@@ -115,6 +115,10 @@ Write Git commit subjects in the past tense.
 
 ## Checks
 
+- `tools/check.sh [TEST ...]`: make test with both compilers, checkself's
+  self-compile, checkdriver and checkcapacity at once, and ccdiff on the
+  tests named; logs in build/check/.
+
 - `make baseline`: rebuilds tag pasauto-92d39cb and requires that exactly
   the words in tests/baseline-diff.txt differ from 2248:01101-01114: the date
   (00002), the two binary patches and 14 unresolved differences.

@@ -33,9 +33,12 @@ Once, mechanically, then by hand:
 
    cc.c stays as it was.
 3. **By hand** (pc.c).
-   - **code() blocks.** The 39 blocks became C: frame words differ in СИ,
-     where parameters start at word 6. Those already done for cc.c
-     (getDate, inverse, orExp64, putConst, dumpConst) were copied from it.
+   - **code() blocks.** The 39 blocks became C, or asm with СИ's frame
+     words (parameters start at word 6): getDate, inverse, putConst, time,
+     readZone, inCell, main's `ЗЧ75776` and `ПБZ0`, and the plain jumps
+     and calls (`ПБ76002`, `16ПВСТХТ`, `15ПВRI`). Those done for cc.c
+     before (getDate, inverse, orExp64, putConst, dumpConst) were copied
+     from it.
      T numbers build their word from the top (`ival >> 3 | digit << 45`),
      B and C numbers from the bottom. `x mod 2^k` makes its mask with
      `~(ALL << k)`, and `bitWidth`'s ВН is a loop.
@@ -72,7 +75,9 @@ Once, mechanically, then by hand:
      bits.
    - **Names that clash in C or in 6 characters:** the variable `unsigned`
      (unsMd), labels `case`/`caseX` and the second `loop`, `oneword`/
-     `onewordX`, `a`/`aX` in one function, `factor1`/`doStmt1`. A named
+     `onewordX`, `a`/`aX` in one function; the wrappers' bodies are
+     factBd and stmtBd, since `factor1` and `doStmt1` would be factor and
+     doStmt in 6 characters. A named
      statement in a then-branch got its braces. A string literal that
      spanned a line in pasauto has a space instead (ITM: МАРГА(0175) is
      017). Empty `_select` arms got a `;`.
@@ -106,4 +111,8 @@ functions, 812 variables.
   except the date word.
 
 `tools/pult.py run|test|build --translator build/pc.img` runs `пас` with pc
-in the place of КВСЕ on a private copy of 2248.
+in the place of КВСЕ on a private copy of 2248. pc calls nothing of СИАДС,
+so it needs no archive file СИАДС. On a difference tests/pascmp.py prints
+the first differing lines of the two autocode listings (option L+), the
+way the bugs above were found; `tools/dis.py IMG FROM TO` lists words of an
+image.
