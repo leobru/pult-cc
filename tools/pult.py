@@ -223,7 +223,9 @@ class Session:
         """Run one ПУЛЬТ session; return its stdout as text."""
         self.log.append("<<< " + text)
         try:
-            r = subprocess.run([DISPAK, str(ROOT / "pult.b6")], env=self.env,
+            # -p: ПУЛЬТ is a dialogue task (тел in pult.b6), whose printout
+            # dispak would drop by default; listings and `па` go there
+            r = subprocess.run([DISPAK, "-p", str(ROOT / "pult.b6")], env=self.env,
                                cwd=self.home, input=text.encode(),
                                capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired as e:
@@ -278,19 +280,20 @@ class Session:
 
 
 def extract(out):
-    """Program output: the lines after the last autocode page header
-    (`АВТОКОД ... ЛИСТ`) up to `ВСЕ СДЕЛАНО.` (or, if the program stopped
-    on an error, up to ПУЛЬТ's prompt `-`), without blank lines at
-    either end and without trailing spaces."""
-    lines = [l.rstrip() for l in out.splitlines()]
+    """Program output: the lines after the translator's banner
+    (`СИ-АВТОКОД`, `ПАСКАЛЬ-АВТОКОД`) or the last autocode page header
+    (`АВТОКОД ... ЛИСТ`), whichever comes last, up to `ВСЕ СДЕЛАНО.` (or,
+    if the program stopped on an error, up to ПУЛЬТ's prompt `-`), without
+    blank lines at either end, trailing spaces or the terminal's CRs."""
+    lines = [l.rstrip() for l in out.replace("\r", "").splitlines()]
     try:
         end = max(i for i, l in enumerate(lines) if l.startswith("ВСЕ СДЕЛАНО"))
     except ValueError:                           # the program stopped (ОШ.АДСИС):
         end = len(lines)                         # up to ПУЛЬТ's prompt "-"
-        h = [i for i, l in enumerate(lines) if "АВТОКОД" in l and "ЛИСТ" in l]
+        h = [i for i, l in enumerate(lines) if "АВТОКОД" in l]
         if h:
-            end = next((i for i in range(h[-1], len(lines)) if lines[i] == "-"), end)
-    heads = [i for i, l in enumerate(lines[:end]) if "АВТОКОД" in l and "ЛИСТ" in l]
+            end = next((i for i in range(h[-1] + 1, len(lines)) if lines[i] == "-"), end)
+    heads = [i for i, l in enumerate(lines[:end]) if "АВТОКОД" in l]
     body = lines[heads[-1] + 1:end] if heads else lines[:end]
     while body and not body[0]:
         body.pop(0)

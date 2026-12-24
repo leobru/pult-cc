@@ -147,7 +147,16 @@ Write Git commit subjects in the past tense.
   showing `1 1 1 0` / `.ОR51` came from another build. C char arrays are
   packed by СИ itself (ЛБ/ЗБ, doc/language.md).
 - `пас нов - па ...` sends the compiler's messages to the printout, which
-  dispak `-q` suppresses; pult.py therefore runs dispak without `-q`.
+  dispak `-q` suppresses; pult.py therefore runs dispak with `-p`, which
+  a dialogue task needs.
+- ПУЛЬТ is a dialogue task: pult.b6's passport has `тел`. Without it
+  dispak answers СБОЙ's question for the terminal (Э71 of all ones) with
+  0, 76413 stays 0, and the terminal formatter keeps its first table:
+  `!` as `.I`, `;` as `.,`, `∨` as `.ОR`, 65 characters a line. With a
+  terminal (012) `!` and `;` print as themselves, the other prefixes are
+  `_` (`_ОR`), and a line has 79 characters (re-pult doc/sboy.md, «Печать
+  и терминал»). The program's output then follows the translator's
+  banner (`СИ-АВТОКОД 0.1`) on the terminal, the printout interleaved.
 - MAXADR (apparently inclusive): 27777 for the Pascal tag, which fills
   all 014 zones; 30000 with the December fixes alone (ЗОНГП then wants 015).
 - The C translator is 7 zones (MAXADR 14164 of the 014 zones ПАСК can

@@ -115,7 +115,8 @@ Minimal C:
     `\` that a user types.
   - `^`, `~`, `%`, `!`, `|` and `&` already have distinct codes (0115, 0123,
     0126, 0133, 0120, 0121). 0133 only matters on output, where the
-    formatter prints `!` as `.I` without a terminal.
+    formatter prints `!` as `.I` without a terminal (not in ПУЛЬТ, a
+    dialogue task: AGENTS.md).
   - One lexer test covers every operator and digraph.
 
 ## Phase 2: Restructure the fork
